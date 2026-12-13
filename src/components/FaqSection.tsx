@@ -1,7 +1,7 @@
 import { useMemo, useState, type MouseEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { filterFaqItems, toggleFaqItem, type FaqFilter } from '../utils/faqLogic';
-import { useContent } from './LanguageProvider';
+import { useContent, useLang } from './LanguageProvider';
 import { SectionMarker } from './SectionMarker';
 import { WhatsAppCta } from './WhatsAppCta';
 
@@ -15,6 +15,8 @@ interface FaqSectionProps {
 
 export function FaqSection({ onNavigate, markerIndex = '007' }: FaqSectionProps) {
   const { faq, hero } = useContent();
+  const { lang } = useLang();
+  const isBn = lang === 'bn';
   const prefersReduced = useReducedMotion();
   const [activeFilter, setActiveFilter] = useState<FaqFilter>('all');
   const [openId, setOpenId] = useState<string | null>(faq.items[0]?.id ?? null);
@@ -54,7 +56,11 @@ export function FaqSection({ onNavigate, markerIndex = '007' }: FaqSectionProps)
             <p className="faq-intro">{faq.intro}</p>
           </div>
 
-          <div className="faq-filters" role="group" aria-label="Filter FAQ by topic">
+          <div
+            className="faq-filters"
+            role="group"
+            aria-label={isBn ? 'বিষয় অনুযায়ী প্রশ্ন ফিল্টার করুন' : 'Filter FAQ by topic'}
+          >
             {FILTER_ORDER.map((key) => {
               const isSelected = activeFilter === key;
               return (
@@ -137,14 +143,14 @@ export function FaqSection({ onNavigate, markerIndex = '007' }: FaqSectionProps)
               href="/pricing"
               onClick={(e) => handleNav('/pricing', e)}
             >
-              See full pricing <span aria-hidden="true">›</span>
+              {isBn ? 'সম্পূর্ণ মূল্য দেখুন' : 'See full pricing'} <span aria-hidden="true">›</span>
             </a>
             <a
               className="text-link"
               href="/contact"
               onClick={(e) => handleNav('/contact', e)}
             >
-              Project brief form <span aria-hidden="true">›</span>
+              {isBn ? 'প্রজেক্ট ব্রিফ ফর্ম' : 'Project brief form'} <span aria-hidden="true">›</span>
             </a>
           </div>
         </div>

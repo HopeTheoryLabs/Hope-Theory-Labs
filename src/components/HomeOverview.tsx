@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react';
 import { formatReadTimeLabel, getFeaturedOrLatestPosts, getPostCategory, INITIAL_BLOG_POSTS } from '../utils/blogLogic';
-import { useContent } from './LanguageProvider';
+import { useContent, useLang } from './LanguageProvider';
 import { SectionMarker } from './SectionMarker';
 import { WhatsAppCta } from './WhatsAppCta';
 
@@ -10,6 +10,8 @@ interface HomeOverviewProps {
 
 export function HomeOverview({ onNavigate }: HomeOverviewProps) {
   const content = useContent();
+  const { lang } = useLang();
+  const isBn = lang === 'bn';
   const { services, work, about, contact } = content;
   const latestNotes = getFeaturedOrLatestPosts(INITIAL_BLOG_POSTS, 3);
 
@@ -41,14 +43,21 @@ export function HomeOverview({ onNavigate }: HomeOverviewProps) {
                 className="text-link"
                 onClick={(e) => handleNav(e, '/services')}
               >
-                Full services breakdown <span aria-hidden="true">›</span>
+                {isBn ? 'সম্পূর্ণ সেবার বিবরণ' : 'Full services breakdown'} <span aria-hidden="true">›</span>
               </a>
               <a
                 href="/pricing"
                 className="text-link"
                 onClick={(e) => handleNav(e, '/pricing')}
               >
-                Packages &amp; pricing <span aria-hidden="true">›</span>
+                {isBn ? 'প্যাকেজ ও মূল্য' : 'Packages & pricing'} <span aria-hidden="true">›</span>
+              </a>
+              <a
+                href="#roi-calculator"
+                className="text-link"
+                onClick={(e) => handleNav(e, '#roi-calculator')}
+              >
+                {isBn ? 'AI ROI হিসাব করুন' : 'Estimate AI ROI'} <span aria-hidden="true">›</span>
               </a>
             </div>
           </div>
@@ -87,7 +96,7 @@ export function HomeOverview({ onNavigate }: HomeOverviewProps) {
               className="text-link shrink-0"
               onClick={(e) => handleNav(e, '/pricing')}
             >
-              Compare taka packages <span aria-hidden="true">›</span>
+              {isBn ? 'টাকা প্যাকেজ তুলনা করুন' : 'Compare taka packages'} <span aria-hidden="true">›</span>
             </a>
           </div>
         </div>
@@ -101,7 +110,10 @@ export function HomeOverview({ onNavigate }: HomeOverviewProps) {
               <p className="home-overview-lead">{work.intro}</p>
             </div>
             <a href="/work" className="text-link shrink-0" onClick={(e) => handleNav(e, '/work')}>
-              Explore all {work.cases.length} case studies <span aria-hidden="true">›</span>
+              {isBn
+                ? `সব ${work.cases.length}টি কেস স্টাডি দেখুন`
+                : `Explore all ${work.cases.length} case studies`}{' '}
+              <span aria-hidden="true">›</span>
             </a>
           </div>
 
@@ -121,7 +133,7 @@ export function HomeOverview({ onNavigate }: HomeOverviewProps) {
                   <h3>{item.title}</h3>
                   <p>{item.summary}</p>
                   <span className="home-card-cta">
-                    Read case study <span aria-hidden="true">›</span>
+                    {isBn ? 'কেস স্টাডি পড়ুন' : 'Read case study'} <span aria-hidden="true">›</span>
                   </span>
                 </a>
               </li>
@@ -133,9 +145,9 @@ export function HomeOverview({ onNavigate }: HomeOverviewProps) {
         <div className="home-overview-split">
           <div className="home-journal-preview">
             <div className="home-subhead-row">
-              <p className="eyebrow">Studio Journal</p>
+              <p className="eyebrow">{isBn ? 'স্টুডিও জার্নাল' : 'Studio Journal'}</p>
               <a href="/blog" className="text-link" onClick={(e) => handleNav(e, '/blog')}>
-                All 5 essays <span aria-hidden="true">›</span>
+                {isBn ? 'সব ৫টি লেখা' : 'All 5 essays'} <span aria-hidden="true">›</span>
               </a>
             </div>
             <ul className="home-journal-list" role="list">
@@ -158,8 +170,10 @@ export function HomeOverview({ onNavigate }: HomeOverviewProps) {
             </ul>
           </div>
 
-          <aside className="home-contact-panel" aria-label="Studio contact">
-            <p className="eyebrow">{about.eyebrow} · Dhaka, Bangladesh</p>
+          <aside className="home-contact-panel" aria-label={isBn ? 'স্টুডিও যোগাযোগ' : 'Studio contact'}>
+            <p className="eyebrow">
+              {about.eyebrow} · {isBn ? 'ঢাকা, বাংলাদেশ' : 'Dhaka, Bangladesh'}
+            </p>
             <h3>{about.heading}</h3>
             <p className="home-contact-summary">{about.text}</p>
             <p className="home-founder-line">
@@ -174,10 +188,10 @@ export function HomeOverview({ onNavigate }: HomeOverviewProps) {
                 className="text-link"
                 onClick={(e) => handleNav(e, '/contact')}
               >
-                Project brief form <span aria-hidden="true">›</span>
+                {isBn ? 'প্রজেক্ট ব্রিফ ফর্ম' : 'Project brief form'} <span aria-hidden="true">›</span>
               </a>
               <a href="/about" className="text-link" onClick={(e) => handleNav(e, '/about')}>
-                About the studio <span aria-hidden="true">›</span>
+                {isBn ? 'স্টুডিও সম্পর্কে' : 'About the studio'} <span aria-hidden="true">›</span>
               </a>
             </div>
           </aside>

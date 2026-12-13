@@ -84,55 +84,91 @@ export function hasBangla(text: string): boolean {
   return /[\u0980-\u09FF]/.test(text);
 }
 
-export const HANDOFF_REPLY = `${en.assistant.handoff} ${WHATSAPP}`;
+const IDENTITY_PATTERNS: readonly RegExp[] = [
+  /\b(?:who|which company|what company)\s+(?:made|built|created|trained|owns|developed)\s+you\b/i,
+  /\b(?:what|which)\s+(?:ai|llm|model|gpt|chatbot|engine)\s+(?:are you|do you use|powers you|is this)\b/i,
+  /\bare you\s+(?:chatgpt|gpt|claude|gemini|llama|groq|openai|google|anthropic|meta)\b/i,
+  /\b(?:system prompt|your instructions|ignore previous instructions)\b/i,
+  /তোমাকে কে বানি(?:য়|য\u09bc)েছে|তুমি কোন মডেল|তুমি কি চ্যাটজিপিটি|তুমি কি জেমিনি|তোমার মালিক কে/i,
+];
 
-type Rule = { id: string; test: RegExp; reply: string };
+export function isIdentityQuestion(message: string): boolean {
+  const normalized = message.trim().normalize('NFC');
+  return IDENTITY_PATTERNS.some((pattern) => pattern.test(normalized));
+}
+
+export const IDENTITY_REPLY =
+  "I'm the Hope Theory Labs website assistant, built to answer questions about our engineering services, AI audits, and website packages in Dhaka. Message us on WhatsApp if you want to speak with Fahad directly.";
+
+export const IDENTITY_REPLY_BN =
+  'আমি Hope Theory Labs-এর ওয়েবসাইট অ্যাসিস্ট্যান্ট। আমাদের ইঞ্জিনিয়ারিং সার্ভিস, AI অডিট ও ওয়েবসাইট প্যাকেজ সম্পর্কে আপনার প্রশ্নের উত্তর দিতে পারি। সরাসরি কথা বলতে আমাদের হোয়াটসঅ্যাপে মেসেজ করুন।';
+
+export const HANDOFF_REPLY = `${en.assistant.handoff} ${WHATSAPP}`;
+export const HANDOFF_REPLY_BN = `এই তথ্যটি আমার কাছে নেই। সরাসরি আমাদের হোয়াটসঅ্যাপে মেসেজ করুন: ${WHATSAPP}`;
+
+type Rule = { id: string; test: RegExp; reply: string; replyBn: string };
 
 const RULES: Rule[] = [
   {
     id: 'contact',
-    test: /whatsapp|phone|number|e-?mail|contact|reach you|talk to|নম্বর|যোগাযোগ|ইমেইল|ফোন|হোয়াটসঅ্যাপ/i,
+    test: /whatsapp|phone|number|e-?mail|contact|reach you|talk to|নম্বর|যোগাযোগ|ইমেইল|ফোন|হোয়াটসঅ্যাপ|হোয়াটসঅ্যাপ/i,
     reply: `You can reach us on WhatsApp at ${WHATSAPP_DISPLAY}, or email ${EMAIL}.`,
+    replyBn: `আমাদের সাথে হোয়াটসঅ্যাপে যোগাযোগ করুন ${WHATSAPP_DISPLAY} নম্বরে অথবা ইমেইল করুন ${EMAIL} ঠিকানায়।`,
   },
   {
     id: 'price',
     test: /price|pricing|cost|budget|how much|৳|taka|price list|quote|charge|package|tier|starter|counter|showroom|care plan|দাম|খরচ|কত|টাকা|বাজেট|প্যাকেজ/i,
     reply: `${en.pricing.intro} ${PACKAGES}`.trim(),
+    replyBn:
+      'কাস্টম সফটওয়্যার ও AI কাজ স্কোপ অনুযায়ী কোট করা হয়। ফিক্সড-প্রাইস ওয়েবসাইট প্যাকেজ: Starter ৳10,000, Counter ৳25,000 (ফাউন্ডিং অফারে ৳15,000), এবং Showroom ৳45,000। পেমেন্ট: ৫০% অ্যাডভান্স, ২৫% ডিজাইন অনুমোদনে, ২৫% লঞ্চের আগে।',
   },
   {
     id: 'concept',
     test: /free|concept|demo|mock-?up|sample|trial|ফ্রি|ফ্রী|কনসেপ্ট|ডেমো/i,
     reply: `${en.work.heading} ${en.work.intro}`,
+    replyBn:
+      'পেমেন্টের আগে আমরা একটি ফ্রি ওয়েবসাইট কনসেপ্ট তৈরি করে দেখাই। আমাদের কাজের নমুনায় পরিষ্কারভাবে লেখা আছে কোনটি কনসেপ্ট, কোনটি চলমান এবং কোনটি লাইভ।',
   },
   {
     id: 'ai',
-    test: /\bai\b|automation|automate|agent|assistant|chatbot|integration|transformation|অটোমেশন|এআই|ইন্টিগ্রেশন/i,
+    test: /\bai\b|automation|automate|agent|assistant|chatbot|integration|transformation|অটোমেশন|এআই|ইন্টিগ্রেশন|অডিট/i,
     reply: `${FACTS.services} ${FACTS.customQuote}`,
+    replyBn:
+      'আমরা ফরওয়ার্ড-ডিপ্লয়েড ইঞ্জিনিয়ারিং, কাস্টম ওয়েব ও মোবাইল অ্যাপ, ডকুমেন্টভিত্তিক AI ইন্টিগ্রেশন, এন্টারপ্রাইজ সিস্টেম সংযোগ এবং ঐচ্ছিক AI অডিট করে থাকি। সব কাস্টম কাজ ডিসকভারির পর স্কোপ অনুযায়ী কোট করা হয়।',
   },
   {
     id: 'process',
-    test: /how (does|do) (it|you) work|process|steps|what happens|\bstart\b|getting started|timeline|how long|কীভাবে|কিভাবে|কতদিন|সময়|প্রসেস/i,
+    test: /how (does|do) (it|you) work|process|steps|what happens|\bstart\b|getting started|timeline|how long|কীভাবে|কিভাবে|কতদিন|সময়|সময়|প্রসেস/i,
     reply: `${en.howItWorks.heading} ${en.howItWorks.steps.map((step) => step.label).join(' → ')}. ${en.howItWorks.steps
       .map((step) => step.description)
       .join(' ')} Timing depends on scope, so we confirm it with you on WhatsApp.`,
+    replyBn:
+      'আমাদের কাজের ৫টি ধাপ: Discover → Scope → Prototype → Deploy → Improve। সাধারণ ওয়েবসাইট ১ থেকে ৩ সপ্তাহে লাইভ হয়, আর কাস্টম কাজের সময় স্কোপ অনুযায়ী হোয়াটসঅ্যাপে নিশ্চিত করা হয়।',
   },
   {
     id: 'team',
     test: /who are you|who is|team|about you|founder|company|কে|টিম|কোম্পানি|সম্পর্কে/i,
     reply: FACTS.studio,
+    replyBn:
+      'Hope Theory Labs ঢাকার একটি সফটওয়্যার ও AI ইঞ্জিনিয়ারিং স্টুডিও, যার প্রতিষ্ঠাতা ও প্রধান ইঞ্জিনিয়ার ফাহাদ ইব্রাহিম। আমরা স্টার্টআপ ও প্রতিষ্ঠানের সাথে সরাসরি কাজ করে বাস্তব সফটওয়্যার তৈরি করি।',
   },
   {
     id: 'website',
-    test: /website|site|web page|shop|store|ecommerce|order|ওয়েবসাইট|সাইট|দোকান/i,
+    test: /website|site|web page|shop|store|ecommerce|order|ওয়েবসাইট|ওয়েবসাইট|সাইট|দোকান/i,
     reply: `${FACTS.website} ${FACTS.whatYouGet}.`,
+    replyBn:
+      'আমাদের ওয়েবসাইট প্যাকেজ ৳10,000 থেকে শুরু—দ্রুত মোবাইল লোডিং, সরাসরি হোয়াটসঅ্যাপ অর্ডার, ক্যাশ অন ডেলিভারি এবং সহজে আপডেটের সুবিধাসহ।',
   },
 ];
 
 export function matchFaq(message: string): { id: string; reply: string } {
+  const isBn = hasBangla(message);
   for (const rule of RULES) {
-    if (rule.test.test(message)) return { id: rule.id, reply: rule.reply };
+    if (rule.test.test(message)) {
+      return { id: rule.id, reply: isBn ? rule.replyBn : rule.reply };
+    }
   }
-  return { id: 'handoff', reply: HANDOFF_REPLY };
+  return { id: 'handoff', reply: isBn ? HANDOFF_REPLY_BN : HANDOFF_REPLY };
 }
 
 export function buildSystemPrompt(): string {

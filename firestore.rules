@@ -100,23 +100,46 @@ service cloud.firestore {
     function isValidBlogPost(data) {
       return data.keys().hasAll([
           'ownerId', 'title', 'slug', 'author', 'publishedDate',
-          'category', 'excerpt', 'content', 'status', 'createdAt', 'updatedAt'
+          'category', 'featured', 'excerpt', 'content', 'status',
+          'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
           'ownerId', 'title', 'slug', 'author', 'publishedDate',
-          'category', 'excerpt', 'content', 'status', 'createdAt', 'updatedAt'
+          'category', 'featured', 'excerpt', 'content', 'status',
+          'createdAt', 'updatedAt'
         ])
         && isValidId(data.ownerId)
         && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
         && data.slug is string && data.slug.size() >= 3 && data.slug.size() <= 160 && data.slug.matches('^[a-z0-9\\-]+$')
         && data.author is string && data.author.size() >= 2 && data.author.size() <= 80
         && data.publishedDate is string && data.publishedDate.size() == 10 && data.publishedDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
-        && data.category in ['Engineering', 'Storefronts', 'AI & Workspace', 'Release Notes']
+        && data.category in ['AI', 'Engineering', 'Company', 'Case Studies', 'Websites']
+        && data.featured is bool
         && data.excerpt is string && data.excerpt.size() <= 300
         && data.content is string && data.content.size() >= 20 && data.content.size() <= 20000
         && data.status in ['draft', 'published']
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
+    }
+
+    function isValidNewsletterSubscriber(data) {
+      return data.keys().hasAll(['email', 'source', 'subscribedAt'])
+        && data.keys().hasOnly(['email', 'source', 'subscribedAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$')
+        && data.source in ['blog', 'home', 'footer']
+        && data.subscribedAt is timestamp;
+    }
+
+    function isValidLead(data) {
+      return data.keys().hasAll(['name', 'contact', 'need', 'lang', 'createdAt'])
+        && data.keys().hasOnly(['name', 'contact', 'need', 'packageName', 'lang', 'createdAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.contact is string && data.contact.size() >= 5 && data.contact.size() <= 120
+        && data.need is string && data.need.size() >= 3 && data.need.size() <= 600
+        && (!('packageName' in data) || (data.packageName is string && data.packageName.size() <= 60))
+        && data.lang in ['en', 'bn']
+        && data.createdAt is timestamp;
     }
 
     // 4. Collection Rules
@@ -200,38 +223,48 @@ service cloud.firestore {
     match /blogPosts/{postId} {
       allow get: if isValidId(postId) && (
         existing().status == 'published' ||
-        isOwner(existing().ownerId) ||
         isAdmin()
       );
-      allow list: if resource.data.status == 'published' || (
-        isVerifiedUser() && (
-          resource.data.ownerId == request.auth.uid ||
-          request.auth.token.email == 'hopetheorylabs@gmail.com'
-        )
-      );
-      allow create: if isValidId(postId)
-        && isVerifiedUser()
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isVerifiedUser()
+        && isValidId(postId)
         && isValidBlogPost(incoming())
         && incoming().ownerId == request.auth.uid
         && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
-      allow update: if isValidId(postId)
-        && isVerifiedUser()
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerifiedUser()
+        && isValidId(postId)
         && isValidBlogPost(incoming())
         && incoming().ownerId == existing().ownerId
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && (
-          isAdmin() ||
-          (
-            isOwner(existing().ownerId)
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'title', 'slug', 'author', 'publishedDate',
-              'category', 'excerpt', 'content', 'status', 'updatedAt'
-            ])
-          )
-        );
-      allow delete: if isValidId(postId) && (isOwner(existing().ownerId) || isAdmin());
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'slug', 'author', 'publishedDate',
+          'category', 'featured', 'excerpt', 'content', 'status', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(postId) && isAdmin();
+    }
+
+    match /newsletterSubscribers/{subscriberId} {
+      allow get: if isVerifiedUser() && isValidId(subscriberId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(subscriberId)
+        && isValidNewsletterSubscriber(incoming())
+        && incoming().subscribedAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(subscriberId) && isAdmin();
+    }
+
+    match /leads/{leadId} {
+      allow get: if isVerifiedUser() && isValidId(leadId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(leadId)
+        && isValidLead(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(leadId) && isAdmin();
     }
   }
 }

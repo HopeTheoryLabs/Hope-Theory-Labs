@@ -10,7 +10,10 @@
     "start": "tsx server.ts",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/utils/siteLogic.test.ts"
+    "lint:rules": "eslint firestore.rules",
+    "test": "tsx --test src/utils/siteLogic.test.ts src/utils/roiCalculator.test.ts",
+    "test:invariants": "node scripts/check-assistant-kb.mjs && node scripts/check-whatsapp.mjs && node scripts/check-design-tokens.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@google/genai": "^3.3.0",
@@ -28,14 +31,18 @@
     "vite": "^8.3.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "@playwright/test": "^1.66.0",
+    "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.25.0",
+    "eslint": "^10.17.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
-    "typescript": "^7.0.2",
-    "@types/express": "^4.17.21"
+    "typescript": "^7.0.2"
   }
 }

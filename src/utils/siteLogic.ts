@@ -8,7 +8,8 @@ export type AppRoute =
   | '/pricing'
   | '/blog'
   | '/about'
-  | '/contact';
+  | '/contact'
+  | '/404';
 
 export interface ParsedRoute {
   route: AppRoute;
@@ -23,13 +24,16 @@ export const KNOWN_WORK_SLUGS = [
 ] as const;
 
 export function parseRoute(pathname: string): ParsedRoute {
-  const clean = pathname.replace(/\/+$/, '') || '/';
+  const clean = pathname.split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
+  if (clean === '/') {
+    return { route: '/', workSlug: null };
+  }
   if (clean.startsWith('/work/')) {
     const slug = decodeURIComponent(clean.slice('/work/'.length)).trim();
     if ((KNOWN_WORK_SLUGS as readonly string[]).includes(slug)) {
       return { route: '/work', workSlug: slug };
     }
-    return { route: '/work', workSlug: null };
+    return { route: '/404', workSlug: null };
   }
   if (
     clean === '/approach' ||
@@ -42,7 +46,7 @@ export function parseRoute(pathname: string): ParsedRoute {
   ) {
     return { route: clean, workSlug: null };
   }
-  return { route: '/', workSlug: null };
+  return { route: '/404', workSlug: null };
 }
 
 export function normalizeRoute(pathname: string): AppRoute {
@@ -58,6 +62,7 @@ const ROUTE_TITLES: Record<AppRoute, string> = {
   '/blog': 'Studio Journal — Hope Theory Labs',
   '/about': 'About — Hope Theory Labs',
   '/contact': 'Contact — Hope Theory Labs',
+  '/404': 'Page Not Found — Hope Theory Labs',
 };
 
 const WORK_SLUG_TITLES: Record<string, string> = {
@@ -160,14 +165,30 @@ export interface ContactBriefValidation {
   valid: boolean;
   errors: {
     name?: string;
+    contact?: string;
     need?: string;
   };
 }
 
-export function validateContactBrief(name: string, need: string): ContactBriefValidation {
+const CONTACT_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const CONTACT_PHONE_RE = /^\+?[\d][\d\s()\-]{6,19}$/;
+
+export function isValidClientContact(value: string): boolean {
+  const trimmed = value.trim();
+  return CONTACT_EMAIL_RE.test(trimmed) || CONTACT_PHONE_RE.test(trimmed);
+}
+
+export function validateContactBrief(
+  name: string,
+  need: string,
+  contact?: string,
+): ContactBriefValidation {
   const errors: ContactBriefValidation['errors'] = {};
   if (name.trim().length < 2) {
     errors.name = 'Please tell us your name.';
+  }
+  if (contact !== undefined && !isValidClientContact(contact)) {
+    errors.contact = 'Please enter a valid WhatsApp number or email address.';
   }
   if (need.trim().length < 5) {
     errors.need = 'Please tell us what you want it to achieve.';
@@ -181,7 +202,7 @@ export function validateContactBrief(name: string, need: string): ContactBriefVa
 export function buildContactWhatsAppHref(
   name: string,
   need: string,
-  options?: { workType?: string; timeframe?: string },
+  options?: { workType?: string; timeframe?: string; contact?: string },
 ): string {
   const cleanName = name.trim() || 'a visitor';
   const cleanNeed = need.trim();
@@ -194,6 +215,9 @@ export function buildContactWhatsAppHref(
   }
   if (options?.timeframe) {
     parts.push(`Timeline: ${options.timeframe}.`);
+  }
+  if (options?.contact?.trim()) {
+    parts.push(`Contact: ${options.contact.trim()}.`);
   }
   return `${whatsappLink}?text=${encodeURIComponent(parts.join(' '))}`;
 }

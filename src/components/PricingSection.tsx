@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { calculatePackageBreakdown, formatBdt, type PackageName } from '../utils/siteLogic';
-import { useContent } from './LanguageProvider';
+import { useContent, useLang } from './LanguageProvider';
 import { SectionMarker } from './SectionMarker';
 import { WhatsAppCta } from './WhatsAppCta';
 
 export function PricingSection({ isPageHeading = false }: { isPageHeading?: boolean }) {
   const { pricing } = useContent();
+  const { lang } = useLang();
+  const isBn = lang === 'bn';
   const [selectedTier, setSelectedTier] = useState<PackageName>('Counter');
   const [foundingOffer, setFoundingOffer] = useState(false);
   const [atCostDomain, setAtCostDomain] = useState(true);
@@ -17,6 +19,14 @@ export function PricingSection({ isPageHeading = false }: { isPageHeading?: bool
     atCostDomain,
     monthlyCare,
   });
+
+  const deliveryLabel = isBn
+    ? selectedTier === 'Starter'
+      ? 'ডেলিভারি: ৭–১০ দিন (৫০% অগ্রিম, ২৫% অনুমোদনে, ২৫% লঞ্চে)'
+      : selectedTier === 'Counter'
+        ? 'ডেলিভারি: ১০–১৪ দিন (৫০% অগ্রিম, ২৫% অনুমোদনে, ২৫% লঞ্চে)'
+        : 'ডেলিভারি: ১৪–২১ দিন (৫০% অগ্রিম, ২৫% অনুমোদনে, ২৫% লঞ্চে)'
+    : breakdown.deliverySummary;
 
   return (
     <section
@@ -49,7 +59,9 @@ export function PricingSection({ isPageHeading = false }: { isPageHeading?: bool
 
         {/* Supporting Fixed-Price Website Packages */}
         <div id="website-packages" className="pricing-packages-divider">
-          <p className="eyebrow">Separate offer · Available now</p>
+          <p className="eyebrow">
+            {isBn ? 'আলাদা অফার · এখনই পাওয়া যাচ্ছে' : 'Separate offer · Available now'}
+          </p>
           <h2 className="pricing-packages-title">{pricing.packagesHeading}</h2>
           <p className="pricing-intro">{pricing.packagesIntro}</p>
         </div>
@@ -86,10 +98,19 @@ export function PricingSection({ isPageHeading = false }: { isPageHeading?: bool
           })}
         </ul>
 
-        <div className="pricing-estimator" aria-label="Interactive milestone estimator">
+        <div
+          className="pricing-estimator"
+          aria-label={isBn ? 'ইন্টারেক্টিভ মাইলস্টোন হিসাব' : 'Interactive milestone estimator'}
+        >
           <div className="pricing-estimator-head">
-            <h3 className="pricing-estimator-title">Payment &amp; Founding Milestone Estimator</h3>
-            <div className="pricing-estimator-tabs" role="group" aria-label="Choose package">
+            <h3 className="pricing-estimator-title">
+              {isBn ? 'পেমেন্ট ও ফাউন্ডিং মাইলস্টোন হিসাব' : 'Payment & Founding Milestone Estimator'}
+            </h3>
+            <div
+              className="pricing-estimator-tabs"
+              role="group"
+              aria-label={isBn ? 'প্যাকেজ বেছে নিন' : 'Choose package'}
+            >
               {(['Starter', 'Counter', 'Showroom'] as PackageName[]).map((pkg) => (
                 <button
                   key={pkg}
@@ -111,7 +132,11 @@ export function PricingSection({ isPageHeading = false }: { isPageHeading?: bool
                   checked={foundingOffer}
                   onChange={(e) => setFoundingOffer(e.target.checked)}
                 />
-                <span>Apply Founding client rate (৳15,000 Counter with short review)</span>
+                <span>
+                  {isBn
+                    ? 'ফাউন্ডিং ক্লায়েন্ট রেট প্রয়োগ করুন (৳15,000 Counter, সংক্ষিপ্ত রিভিউসহ)'
+                    : 'Apply Founding client rate (৳15,000 Counter with short review)'}
+                </span>
               </label>
             )}
             <label className="pricing-est-check">
@@ -120,7 +145,11 @@ export function PricingSection({ isPageHeading = false }: { isPageHeading?: bool
                 checked={atCostDomain}
                 onChange={(e) => setAtCostDomain(e.target.checked)}
               />
-              <span>Domain &amp; hosting setup (at cost in your name)</span>
+              <span>
+                {isBn
+                  ? 'ডোমেইন ও হোস্টিং সেটআপ (আপনার নামে প্রকৃত খরচে)'
+                  : 'Domain & hosting setup (at cost in your name)'}
+              </span>
             </label>
             <label className="pricing-est-check">
               <input
@@ -128,31 +157,35 @@ export function PricingSection({ isPageHeading = false }: { isPageHeading?: bool
                 checked={monthlyCare}
                 onChange={(e) => setMonthlyCare(e.target.checked)}
               />
-              <span>Include monthly care inquiry</span>
+              <span>
+                {isBn ? 'মাসিক কেয়ার প্ল্যানের তথ্য যোগ করুন' : 'Include monthly care inquiry'}
+              </span>
             </label>
           </div>
           <div className="pricing-estimator-grid">
             <div className="pricing-est-metric is-total">
-              <span>Package Total</span>
+              <span>{isBn ? 'মোট প্যাকেজ মূল্য' : 'Package Total'}</span>
               <b>{formatBdt(breakdown.effectiveBdt)}</b>
             </div>
             <div className="pricing-est-metric">
-              <span>50% Deposit</span>
+              <span>{isBn ? '৫০% অগ্রিম' : '50% Deposit'}</span>
               <b>{formatBdt(breakdown.deposit50Bdt)}</b>
             </div>
             <div className="pricing-est-metric">
-              <span>25% Approval</span>
+              <span>{isBn ? '২৫% অনুমোদনে' : '25% Approval'}</span>
               <b>{formatBdt(breakdown.approval25Bdt)}</b>
             </div>
             <div className="pricing-est-metric">
-              <span>25% Launch</span>
+              <span>{isBn ? '২৫% লঞ্চে' : '25% Launch'}</span>
               <b>{formatBdt(breakdown.launch25Bdt)}</b>
             </div>
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-            <p className="m-0 text-sm text-[#a3acb8]">{breakdown.deliverySummary}</p>
+            <p className="m-0 text-sm text-[#a3acb8]">{deliveryLabel}</p>
             <WhatsAppCta href={breakdown.whatsappHref} size="sm">
-              Confirm {breakdown.tierName} on WhatsApp
+              {isBn
+                ? `WhatsApp-এ ${breakdown.tierName} নিশ্চিত করুন`
+                : `Confirm ${breakdown.tierName} on WhatsApp`}
             </WhatsAppCta>
           </div>
         </div>

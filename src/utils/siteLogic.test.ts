@@ -25,7 +25,7 @@ import {
   validateBlogPostInput,
   validateNewsletterEmail,
 } from './blogLogic';
-import { matchFaq, unknownPrice } from '../lib/assistant/kb';
+import { isIdentityQuestion, matchFaq, unknownPrice } from '../lib/assistant/kb';
 import {
   clampZoom,
   getNextZoom,
@@ -34,9 +34,18 @@ import {
   stepLightboxIndex,
 } from './lightboxLogic';
 import { filterFaqItems, toggleFaqItem } from './faqLogic';
+import {
+  buildSecurityHeaders,
+  createRateLimiter,
+  fingerprintIp,
+  injectRouteSeo,
+  resolveRouteSeo,
+} from './serverHelpers';
+import { createFrameMonitor, lowerTier } from '../components/experience/quality';
 import { en } from '../content/en';
+import { bn } from '../content/bn';
 
-test('parseRoute and normalizeRoute map valid routes, /work/:slug, and defaults cleanly', () => {
+test('parseRoute and normalizeRoute map valid routes, /work/:slug, and /404 cleanly', () => {
   assert.equal(normalizeRoute('/'), '/');
   assert.equal(normalizeRoute('/approach/'), '/approach');
   assert.equal(normalizeRoute('/services/'), '/services');
@@ -45,15 +54,16 @@ test('parseRoute and normalizeRoute map valid routes, /work/:slug, and defaults 
   assert.equal(normalizeRoute('/blog'), '/blog');
   assert.equal(normalizeRoute('/contact'), '/contact');
   assert.equal(normalizeRoute('/about'), '/about');
-  assert.equal(normalizeRoute('/unknown'), '/');
+  assert.equal(normalizeRoute('/unknown'), '/404');
 
   assert.deepEqual(parseRoute('/work/shonchoy'), { route: '/work', workSlug: 'shonchoy' });
   assert.deepEqual(parseRoute('/work/rollers-republic/'), { route: '/work', workSlug: 'rollers-republic' });
-  assert.deepEqual(parseRoute('/work/nonexistent'), { route: '/work', workSlug: null });
+  assert.deepEqual(parseRoute('/work/nonexistent'), { route: '/404', workSlug: null });
 
   assert.match(getPageTitle('/approach'), /Approach/);
   assert.match(getPageTitle('/work'), /Selected Work/);
   assert.match(getPageTitle('/work', 'shonchoy'), /Shonchoy/);
+  assert.match(getPageTitle('/404'), /Not Found/);
 });
 
 test('Rollers Republic phone cart increments, cycles cleanly, and builds WhatsApp order text', () => {
@@ -97,29 +107,44 @@ test('calculatePackageBreakdown enforces approved taka prices and 50/25/25 miles
   assert.equal(showroom.effectiveBdt, 45000);
 });
 
-test('validateContactBrief catches blank submissions and formats structured WhatsApp URLs', () => {
-  const invalid = validateContactBrief(' ', 'hi');
+test('validateContactBrief catches blank or malformed submissions and formats structured WhatsApp URLs', () => {
+  const invalid = validateContactBrief(' ', 'hi', 'bad');
   assert.equal(invalid.valid, false);
   assert.ok(invalid.errors.name);
+  assert.ok(invalid.errors.contact);
   assert.ok(invalid.errors.need);
 
-  const valid = validateContactBrief('Tariq', 'Automate invoice intake into our ERP.');
+  const valid = validateContactBrief('Tariq', 'Automate invoice intake into our ERP.', 'tariq@company.bd');
   assert.equal(valid.valid, true);
+  assert.equal(validateContactBrief('Tariq', 'Need a storefront quickly.', '+8801718463471').valid, true);
+
   const href = buildContactWhatsAppHref('Tariq', 'Automate invoice intake into our ERP.', {
     workType: 'AI integration or automation',
     timeframe: 'In 1–3 months',
+    contact: 'tariq@company.bd',
   });
   assert.match(href, /wa\.me\/8801718463471/);
   assert.match(decodeURIComponent(href), /AI integration or automation/);
   assert.match(decodeURIComponent(href), /In 1–3 months/);
+  assert.match(decodeURIComponent(href), /tariq@company\.bd/);
 });
 
-test('assistant KB FAQ matching and price hallucination guard work accurately', () => {
+test('assistant KB FAQ matching, bilingual Bangla replies, identity guard, and price guard work accurately', () => {
   const priceMatch = matchFaq('Compare website packages');
   assert.equal(priceMatch.id, 'price');
   assert.match(priceMatch.reply, /৳10,000/);
   assert.match(priceMatch.reply, /৳25,000/);
   assert.match(priceMatch.reply, /৳45,000/);
+
+  const bnPriceMatch = matchFaq('ওয়েবসাইট প্যাকেজের দাম কত?');
+  assert.equal(bnPriceMatch.id, 'price');
+  assert.match(bnPriceMatch.reply, /৳10,000/);
+  assert.match(bnPriceMatch.reply, /[\u0980-\u09FF]/);
+
+  assert.equal(isIdentityQuestion('Who made you?'), true);
+  assert.equal(isIdentityQuestion('Are you ChatGPT or Gemini?'), true);
+  assert.equal(isIdentityQuestion('তোমাকে কে বানিয়েছে?'), true);
+  assert.equal(isIdentityQuestion('How much does Counter cost?'), false);
 
   assert.equal(unknownPrice('Counter is ৳25,000 and Founding is ৳15,000.'), null);
   assert.equal(unknownPrice('Special offer only ৳9,500!'), '৳9,500');
@@ -200,4 +225,93 @@ test('FAQ filtering and accordion toggle handle pricing, timelines, and delivera
   assert.equal(toggleFaqItem(null, 'custom-pricing'), 'custom-pricing');
   assert.equal(toggleFaqItem('custom-pricing', 'custom-pricing'), null);
   assert.equal(toggleFaqItem('custom-pricing', 'audit-timeline'), 'audit-timeline');
+});
+
+test('serverHelpers SEO resolution, HTML injection, rate limiter, IP fingerprint, and security headers', () => {
+  const homeSeo = resolveRouteSeo('/', 'https://hopetheorylabs.vercel.app');
+  assert.equal(homeSeo.status, 200);
+  assert.equal(homeSeo.canonicalUrl, 'https://hopetheorylabs.vercel.app/');
+
+  const workSeo = resolveRouteSeo('/work/shonchoy', 'https://hopetheorylabs.vercel.app');
+  assert.equal(workSeo.status, 200);
+  assert.match(workSeo.title, /Shonchoy/);
+
+  const missingSeo = resolveRouteSeo('/does-not-exist', 'https://hopetheorylabs.vercel.app');
+  assert.equal(missingSeo.status, 404);
+  assert.equal(missingSeo.route, '/404');
+
+  const sampleHtml = `<!doctype html><html><head><title>Old</title><meta name="description" content="Old" /><meta property="og:title" content="Old" /><meta property="og:description" content="Old" /></head><body></body></html>`;
+  const injected = injectRouteSeo(sampleHtml, missingSeo);
+  assert.match(injected, /<title>Page Not Found — Hope Theory Labs<\/title>/);
+  assert.match(injected, /noindex, follow/);
+  assert.match(injected, /application\/ld\+json/);
+
+  const fp1 = fingerprintIp('203.0.113.10');
+  const fp2 = fingerprintIp('203.0.113.10');
+  const fp3 = fingerprintIp('203.0.113.11');
+  assert.equal(fp1, fp2);
+  assert.notEqual(fp1, fp3);
+  assert.equal(fp1.length, 8);
+
+  const limiter = createRateLimiter(2, 60_000);
+  assert.equal(limiter.check('k1', 1000).allowed, true);
+  assert.equal(limiter.check('k1', 2000).allowed, true);
+  assert.equal(limiter.check('k1', 3000).allowed, false);
+  assert.equal(limiter.check('k1', 62_000).allowed, true);
+
+  const headers = buildSecurityHeaders(true);
+  assert.equal(headers['X-Content-Type-Options'], 'nosniff');
+  assert.equal(headers['Referrer-Policy'], 'strict-origin-when-cross-origin');
+  assert.match(headers['Strict-Transport-Security'] || '', /max-age=/);
+});
+
+test('Bangla translations are enabled, complete, and preserve structural parity with English', () => {
+  assert.equal(en.header.banglaEnabled, true);
+  assert.equal(bn.header.banglaEnabled, true);
+  assert.equal(bn.header.nav.length, en.header.nav.length);
+  assert.equal(bn.services.pillars.length, en.services.pillars.length);
+  assert.equal(bn.pricing.tiers.length, en.pricing.tiers.length);
+  assert.equal(bn.pricing.aiCards.length, en.pricing.aiCards.length);
+  assert.equal(bn.work.cases.length, en.work.cases.length);
+  assert.equal(bn.faq.items.length, en.faq.items.length);
+  assert.match(bn.hero.heading, /[\u0980-\u09FF]/);
+  assert.match(bn.services.heading, /[\u0980-\u09FF]/);
+  assert.match(bn.faq.heading, /[\u0980-\u09FF]/);
+  assert.match(bn.assistant.intro, /[\u0980-\u09FF]/);
+});
+
+test('WebGL frame monitor detects sustained slow frames, ignores tab-hidden spikes, and downgrades cleanly', () => {
+  assert.equal(lowerTier('high'), 'mid');
+  assert.equal(lowerTier('mid'), 'low');
+  assert.equal(lowerTier('low'), 'low');
+
+  let downgradeCalls = 0;
+  const monitor = createFrameMonitor(
+    () => {
+      downgradeCalls += 1;
+    },
+    { windowSize: 10, thresholdMs: 40, maxSampleMs: 250, cooldownFrames: 10 },
+  );
+
+  // Fast frames never downgrade
+  for (let i = 0; i < 15; i++) {
+    assert.equal(monitor.sample(16.6), false);
+  }
+  assert.equal(downgradeCalls, 0);
+
+  // Huge tab-switch spike is ignored
+  assert.equal(monitor.sample(1200), false);
+  assert.equal(downgradeCalls, 0);
+
+  // Sustained slow frames trigger downgrade once, then respect cooldown
+  for (let i = 0; i < 10; i++) {
+    monitor.sample(55);
+  }
+  assert.equal(downgradeCalls, 1);
+  assert.equal(monitor.getDowngradeCount(), 1);
+
+  for (let i = 0; i < 8; i++) {
+    assert.equal(monitor.sample(60), false);
+  }
+  assert.equal(downgradeCalls, 1);
 });

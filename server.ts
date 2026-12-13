@@ -4,96 +4,58 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer as createViteServer } from 'vite';
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { en } from './src/content/en.js';
 import {
   buildSystemPrompt,
   HANDOFF_REPLY,
+  HANDOFF_REPLY_BN,
   hasBangla,
+  IDENTITY_REPLY,
+  IDENTITY_REPLY_BN,
+  isIdentityQuestion,
   matchFaq,
   unknownPrice,
   WHATSAPP,
 } from './src/lib/assistant/kb.js';
 import {
-  deriveExcerpt,
-  INITIAL_BLOG_POSTS,
-  normalizeBlogPost,
-  slugifyTitle,
-  sortBlogPostsDesc,
-  validateBlogPostInput,
-  validateNewsletterEmail,
-  type BlogPost,
-} from './src/utils/blogLogic.js';
+  buildSecurityHeaders,
+  createRateLimiter,
+  fingerprintIp,
+  injectRouteSeo,
+  resolveRouteSeo,
+} from './src/utils/serverHelpers.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const BLOG_STORE_PATH = path.resolve(__dirname, 'data', 'blog-posts.json');
-const NEWSLETTER_STORE_PATH = path.resolve(__dirname, 'data', 'newsletter-subscribers.json');
-
-interface NewsletterSubscriber {
-  email: string;
-  subscribedAt: string;
-}
-
-function loadSubscribers(): NewsletterSubscriber[] {
-  try {
-    if (fs.existsSync(NEWSLETTER_STORE_PATH)) {
-      const raw = fs.readFileSync(NEWSLETTER_STORE_PATH, 'utf8');
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        return parsed.filter(
-          (item): item is NewsletterSubscriber =>
-            Boolean(item && typeof item.email === 'string' && typeof item.subscribedAt === 'string'),
-        );
-      }
-    }
-  } catch {
-    // Fall back to empty subscriber list
-  }
-  return [];
-}
-
-function saveSubscribers(subscribers: NewsletterSubscriber[]): void {
-  try {
-    const dir = path.dirname(NEWSLETTER_STORE_PATH);
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(NEWSLETTER_STORE_PATH, JSON.stringify(subscribers, null, 2), 'utf8');
-  } catch {
-    // Keep serving from memory if disk write is restricted
-  }
-}
-
-function loadBlogPosts(): BlogPost[] {
-  try {
-    if (fs.existsSync(BLOG_STORE_PATH)) {
-      const raw = fs.readFileSync(BLOG_STORE_PATH, 'utf8');
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        return sortBlogPostsDesc(parsed.map((item) => normalizeBlogPost(item as BlogPost)));
-      }
-    }
-  } catch {
-    // Fall back to initial seeded posts
-  }
-  saveBlogPosts(INITIAL_BLOG_POSTS);
-  return sortBlogPostsDesc(INITIAL_BLOG_POSTS);
-}
-
-function saveBlogPosts(posts: BlogPost[]): void {
-  try {
-    const dir = path.dirname(BLOG_STORE_PATH);
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(BLOG_STORE_PATH, JSON.stringify(sortBlogPostsDesc(posts), null, 2), 'utf8');
-  } catch {
-    // Keep serving from memory if disk write is restricted
-  }
-}
 
 const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_RE = /^\+?[\d][\d\s()\-]{6,19}$/;
+
+const WINDOW_MS = 10 * 60 * 1000;
+const chatLimiter = createRateLimiter(20, WINDOW_MS);
+const leadLimiter = createRateLimiter(5, WINDOW_MS);
+
+function logEvent(event: string, fields: Record<string, string | number | boolean | null>): void {
+  try {
+    console.log(JSON.stringify({ event, ...fields }));
+  } catch {
+    /* ignore */
+  }
+}
+
+function getClientIp(req: express.Request): string {
+  const forwarded = req.headers['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.trim()) {
+    return forwarded.split(',')[0]?.trim() || 'unknown';
+  }
+  const realIp = req.headers['x-real-ip'];
+  if (typeof realIp === 'string' && realIp.trim()) return realIp.trim();
+  return req.socket.remoteAddress || 'unknown';
+}
 
 function sanitizeReply(reply: string): string {
   return reply
@@ -105,11 +67,47 @@ function sanitizeReply(reply: string): string {
     .slice(0, 1200);
 }
 
+async function askGroq(
+  turns: Array<{ role: 'user' | 'assistant'; content: string }>,
+  system: string,
+): Promise<string | null> {
+  const key = process.env.GROQ_API_KEY?.trim();
+  if (!key) return null;
+  try {
+    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${key}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'llama-3.1-8b-instant',
+        temperature: 0.3,
+        max_tokens: 320,
+        messages: [{ role: 'system', content: system }, ...turns],
+      }),
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) {
+      logEvent('chat.provider', { provider: 'groq', status: response.status });
+      return null;
+    }
+    const data = (await response.json()) as {
+      choices?: { message?: { content?: string } }[];
+    };
+    const reply = data.choices?.[0]?.message?.content?.trim();
+    return reply || null;
+  } catch {
+    logEvent('chat.provider', { provider: 'groq', status: 0 });
+    return null;
+  }
+}
+
 async function askGemini(
   turns: Array<{ role: 'user' | 'assistant'; content: string }>,
   system: string,
 ): Promise<string | null> {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) return null;
   try {
     const ai = new GoogleGenAI({
@@ -122,180 +120,129 @@ async function askGemini(
     }));
     const latest = turns[turns.length - 1]?.content ?? '';
     const chat = ai.chats.create({
-      model: 'gemini-3.1-flash-lite',
+      model: 'gemini-4-hydrogen',
       history,
-      config: { systemInstruction: system },
+      config: {
+        systemInstruction: system,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+      },
     });
     const response = await chat.sendMessage({ message: latest.slice(0, 1000) });
     return response.text?.trim() || null;
   } catch {
+    logEvent('chat.provider', { provider: 'gemini', status: 0 });
     return null;
+  }
+}
+
+function escapeEmailHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+async function sendResendLeadEmail(lead: {
+  name: string;
+  contact: string;
+  need: string;
+  packageName?: string;
+  lang: 'en' | 'bn';
+}): Promise<boolean> {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const to = process.env.LEAD_NOTIFY_EMAIL?.trim() || en.contact.email;
+  const from = process.env.RESEND_FROM_EMAIL?.trim() || 'Hope Theory Labs <onboarding@resend.dev>';
+  if (!apiKey || !to) return false;
+
+  const lines = [
+    `Name: ${lead.name}`,
+    `Contact: ${lead.contact}`,
+    `Needs: ${lead.need}`,
+  ];
+  if (lead.packageName) lines.push(`Interested in: ${lead.packageName}`);
+  lines.push(`Language: ${lead.lang}`);
+  lines.push('', 'Saved via Hope Theory Labs website.');
+
+  const html = [
+    `<div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;padding:20px;border:1px solid #e5e7eb;border-radius:10px;">`,
+    `<p style="margin:0 0 8px;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#9a6f1f;">New Client Lead · Hope Theory Labs</p>`,
+    `<h2 style="margin:0 0 16px;font-size:20px;color:#111827;">${escapeEmailHtml(lead.name)}</h2>`,
+    `<p style="margin:0 0 8px;font-size:14px;color:#374151;"><strong>Contact:</strong> ${escapeEmailHtml(lead.contact)}</p>`,
+    lead.packageName
+      ? `<p style="margin:0 0 8px;font-size:14px;color:#374151;"><strong>Scope / Package:</strong> ${escapeEmailHtml(lead.packageName)}</p>`
+      : '',
+    `<p style="margin:0 0 8px;font-size:14px;color:#374151;"><strong>Language:</strong> ${escapeEmailHtml(lead.lang.toUpperCase())}</p>`,
+    `<div style="margin:14px 0 0;padding:12px 14px;background:#f9fafb;border-radius:8px;font-size:14px;line-height:1.55;color:#111827;">${escapeEmailHtml(lead.need)}</div>`,
+    `</div>`,
+  ].join('');
+
+  const payload: Record<string, unknown> = {
+    from,
+    to: [to],
+    subject: `New website enquiry — ${lead.name}`,
+    text: lines.join('\n'),
+    html,
+  };
+  if (EMAIL_RE.test(lead.contact)) {
+    payload.reply_to = lead.contact;
+  }
+
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${apiKey}`,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) {
+      logEvent('lead.resend_error', { status: response.status });
+    }
+    return response.ok;
+  } catch {
+    logEvent('lead.resend_error', { status: 0 });
+    return false;
   }
 }
 
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '2mb' }));
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '512kb' }));
 
-  let blogPosts: BlogPost[] = loadBlogPosts();
-  let subscribers: NewsletterSubscriber[] = loadSubscribers();
+  const securityHeaders = buildSecurityHeaders(isProduction);
+  app.use((_req, res, next) => {
+    for (const [key, value] of Object.entries(securityHeaders)) {
+      res.setHeader(key, value);
+    }
+    next();
+  });
 
   app.get('/api/health', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
     res.json({ ok: true, service: 'hope-theory-labs', timestamp: new Date().toISOString() });
   });
 
-  app.get('/api/posts', (_req, res) => {
-    res.json({ posts: sortBlogPostsDesc(blogPosts) });
-  });
-
-  app.post('/api/posts', (req, res) => {
-    const body = req.body as Record<string, unknown> | undefined;
-    const rawCat =
-      typeof body?.category === 'string' && body.category.trim()
-        ? body.category.trim().slice(0, 32)
-        : typeof body?.tag === 'string' && body.tag.trim()
-          ? body.tag.trim().slice(0, 32)
-          : 'Engineering';
-    const draft = {
-      title: typeof body?.title === 'string' ? body.title.trim().slice(0, 140) : '',
-      author: typeof body?.author === 'string' ? body.author.trim().slice(0, 80) : '',
-      date:
-        typeof body?.date === 'string' && body.date.trim()
-          ? body.date.trim().slice(0, 10)
-          : new Date().toISOString().slice(0, 10),
-      category: rawCat,
-      content: typeof body?.content === 'string' ? body.content.trim().slice(0, 15000) : '',
-    };
-    const check = validateBlogPostInput(draft);
-    if (!check.valid) {
-      res.status(400).json({ error: 'validation_failed', errors: check.errors });
-      return;
-    }
-
-    const baseSlug = slugifyTitle(draft.title);
-    const id = `post-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-    const slugExists = blogPosts.some((p) => p.slug === baseSlug);
-    const newPost: BlogPost = {
-      id,
-      slug: slugExists ? `${baseSlug}-${id.slice(-4)}` : baseSlug,
-      title: draft.title,
-      author: draft.author,
-      date: draft.date,
-      category: draft.category,
-      tag: draft.category,
-      featured: Boolean(body?.featured),
-      excerpt: deriveExcerpt(draft.content),
-      content: draft.content,
-      updatedAt: new Date().toISOString(),
-    };
-
-    blogPosts = sortBlogPostsDesc([newPost, ...blogPosts]);
-    saveBlogPosts(blogPosts);
-    res.status(201).json({ post: newPost });
-  });
-
-  app.put('/api/posts/:id', (req, res) => {
-    const { id } = req.params;
-    const existing = blogPosts.find((p) => p.id === id);
-    if (!existing) {
-      res.status(404).json({ error: 'not_found' });
-      return;
-    }
-
-    const body = req.body as Record<string, unknown> | undefined;
-    const nextCat =
-      typeof body?.category === 'string' && body.category.trim()
-        ? body.category.trim().slice(0, 32)
-        : typeof body?.tag === 'string' && body.tag.trim()
-          ? body.tag.trim().slice(0, 32)
-          : existing.category || existing.tag || 'Engineering';
-    const draft = {
-      title: typeof body?.title === 'string' ? body.title.trim().slice(0, 140) : existing.title,
-      author: typeof body?.author === 'string' ? body.author.trim().slice(0, 80) : existing.author,
-      date: typeof body?.date === 'string' ? body.date.trim().slice(0, 10) : existing.date,
-      category: nextCat,
-      content: typeof body?.content === 'string' ? body.content.trim().slice(0, 15000) : existing.content,
-    };
-
-    const check = validateBlogPostInput(draft);
-    if (!check.valid) {
-      res.status(400).json({ error: 'validation_failed', errors: check.errors });
-      return;
-    }
-
-    const updated: BlogPost = {
-      ...existing,
-      title: draft.title,
-      author: draft.author,
-      date: draft.date,
-      category: draft.category,
-      tag: draft.category,
-      featured: typeof body?.featured === 'boolean' ? body.featured : Boolean(existing.featured),
-      excerpt: deriveExcerpt(draft.content),
-      content: draft.content,
-      updatedAt: new Date().toISOString(),
-    };
-
-    blogPosts = sortBlogPostsDesc(blogPosts.map((p) => (p.id === id ? updated : p)));
-    saveBlogPosts(blogPosts);
-    res.json({ post: updated });
-  });
-
-  app.delete('/api/posts/:id', (req, res) => {
-    const { id } = req.params;
-    const exists = blogPosts.some((p) => p.id === id);
-    if (!exists) {
-      res.status(404).json({ error: 'not_found' });
-      return;
-    }
-    blogPosts = blogPosts.filter((p) => p.id !== id);
-    saveBlogPosts(blogPosts);
-    res.json({ ok: true, id });
-  });
-
-  app.get('/api/newsletter', (_req, res) => {
-    res.json({ ok: true, count: subscribers.length });
-  });
-
-  app.post('/api/newsletter', (req, res) => {
-    const body = req.body as Record<string, unknown> | undefined;
-    const rawEmail = typeof body?.email === 'string' ? body.email : '';
-    const check = validateNewsletterEmail(rawEmail);
-    if (!check.valid) {
-      res.status(400).json({ ok: false, error: 'invalid_email', message: check.error });
-      return;
-    }
-
-    const exists = subscribers.some((s) => s.email === check.email);
-    if (exists) {
-      res.json({
-        ok: true,
-        subscribed: true,
-        alreadySubscribed: true,
-        count: subscribers.length,
-        message: "You're already subscribed for studio notes.",
-      });
-      return;
-    }
-
-    const entry: NewsletterSubscriber = {
-      email: check.email,
-      subscribedAt: new Date().toISOString(),
-    };
-    subscribers = [entry, ...subscribers];
-    saveSubscribers(subscribers);
-
-    res.status(201).json({
-      ok: true,
-      subscribed: true,
-      alreadySubscribed: false,
-      count: subscribers.length,
-      message: 'Subscribed — new engineering & case study notes will arrive in your inbox.',
-    });
+  app.get('/api/chat', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    res.json({ ok: true, service: 'chat' });
   });
 
   app.post('/api/chat', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
     try {
+      const ipKey = `chat:${fingerprintIp(getClientIp(req))}`;
+      const limit = chatLimiter.check(ipKey);
+      if (!limit.allowed) {
+        logEvent('chat.limited', { retryAfterSec: limit.retryAfterSec });
+        res.setHeader('Retry-After', String(limit.retryAfterSec));
+        res.status(429).json({ error: 'rate_limited', message: en.assistant.rateLimited });
+        return;
+      }
+
       const body = req.body as {
         messages?: Array<{ role?: unknown; content?: unknown }>;
         message?: unknown;
@@ -316,7 +263,11 @@ async function startServer() {
           }
         }
       } else if (typeof body?.message === 'string' && body.message.trim()) {
-        turns.push({ role: 'user', content: body.message.trim().slice(0, 1000) });
+        if (body.message.trim().length > 1000) {
+          res.status(400).json({ error: 'too_long', message: en.assistant.tooLong });
+          return;
+        }
+        turns.push({ role: 'user', content: body.message.trim() });
       }
 
       const last = turns[turns.length - 1];
@@ -326,8 +277,25 @@ async function startServer() {
       }
 
       const lang = hasBangla(last.content) ? 'bn' : 'en';
-      let reply = await askGemini(turns, buildSystemPrompt());
-      let source = 'gemini';
+
+      if (isIdentityQuestion(last.content)) {
+        logEvent('chat.identity_guard', { lang });
+        res.json({
+          reply: lang === 'bn' ? IDENTITY_REPLY_BN : IDENTITY_REPLY,
+          source: 'policy:identity',
+          lang,
+        });
+        return;
+      }
+
+      const system = buildSystemPrompt();
+      let reply = await askGroq(turns, system);
+      let source = 'groq';
+
+      if (!reply) {
+        reply = await askGemini(turns, system);
+        source = 'gemini';
+      }
 
       if (!reply) {
         const faq = matchFaq(last.content);
@@ -336,59 +304,150 @@ async function startServer() {
       }
 
       if (unknownPrice(reply)) {
-        reply = HANDOFF_REPLY;
+        logEvent('chat.price_guard', { source });
+        reply = lang === 'bn' ? HANDOFF_REPLY_BN : HANDOFF_REPLY;
         source = 'guard';
       }
 
-      const clean = sanitizeReply(reply) || HANDOFF_REPLY;
+      const clean = sanitizeReply(reply) || (lang === 'bn' ? HANDOFF_REPLY_BN : HANDOFF_REPLY);
+      logEvent('chat.ok', { source, lang, turns: turns.length });
       res.json({ reply: clean, source, lang });
     } catch {
+      logEvent('chat.crash', { status: 1 });
       res.json({ reply: HANDOFF_REPLY, source: 'handoff', lang: 'en' });
     }
   });
 
-  app.post('/api/lead', (req, res) => {
-    const body = req.body as Record<string, unknown> | undefined;
-    if (!body || typeof body !== 'object') {
-      res.status(400).json({ error: 'bad_request' });
-      return;
-    }
-
-    if (typeof body.website === 'string' && body.website.trim().length > 0) {
-      res.json({ ok: true, saved: false, notified: false });
-      return;
-    }
-
-    const name = typeof body.name === 'string' ? body.name.trim().slice(0, 80) : '';
-    const contact = typeof body.contact === 'string' ? body.contact.trim().slice(0, 120) : '';
-    const need = typeof body.need === 'string' ? body.need.trim().slice(0, 600) : '';
-
-    if (!name || !contact || !need) {
-      res.status(400).json({ error: 'missing_fields', message: en.assistant.enquiry.required });
-      return;
-    }
-
-    if (!EMAIL_RE.test(contact) && !PHONE_RE.test(contact)) {
-      res.status(400).json({ error: 'bad_contact', message: en.assistant.enquiry.required });
-      return;
-    }
-
-    const message = `Hi Hope Theory Labs, I'm ${name}. ${need} Contact: ${contact}`;
-    const whatsapp = `${WHATSAPP}?text=${encodeURIComponent(message)}`;
-    res.json({ ok: true, saved: true, notified: false, whatsapp });
+  app.get('/api/lead', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    res.json({ ok: true, service: 'lead' });
   });
+
+  app.post('/api/lead', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    try {
+      const body = req.body as Record<string, unknown> | undefined;
+      if (!body || typeof body !== 'object') {
+        res.status(400).json({ error: 'bad_request' });
+        return;
+      }
+
+      if (typeof body.website === 'string' && body.website.trim().length > 0) {
+        logEvent('lead.honeypot', {});
+        res.json({ ok: true, saved: false, notified: false });
+        return;
+      }
+
+      const name = typeof body.name === 'string' ? body.name.trim().slice(0, 80) : '';
+      const contact = typeof body.contact === 'string' ? body.contact.trim().slice(0, 120) : '';
+      const need = typeof body.need === 'string' ? body.need.trim().slice(0, 600) : '';
+      const packageName = typeof body.package === 'string' ? body.package.trim().slice(0, 60) : '';
+      const lang: 'en' | 'bn' = body.lang === 'bn' ? 'bn' : 'en';
+      const firestoreSaved = body.firestoreSaved === true;
+
+      if (!name || !contact || !need) {
+        res.status(400).json({ error: 'missing_fields', message: en.assistant.enquiry.required });
+        return;
+      }
+
+      if (!EMAIL_RE.test(contact) && !PHONE_RE.test(contact)) {
+        res.status(400).json({ error: 'bad_contact', message: en.assistant.enquiry.required });
+        return;
+      }
+
+      const message = `Hi Hope Theory Labs, I'm ${name}. ${need} Contact: ${contact}`;
+      const whatsapp = `${WHATSAPP}?text=${encodeURIComponent(message)}`;
+
+      const ipKey = `lead:${fingerprintIp(getClientIp(req))}`;
+      const limit = leadLimiter.check(ipKey);
+      if (!limit.allowed) {
+        logEvent('lead.limited', { retryAfterSec: limit.retryAfterSec });
+        res.setHeader('Retry-After', String(limit.retryAfterSec));
+        res.status(429).json({
+          ok: false,
+          error: 'rate_limited',
+          saved: firestoreSaved,
+          notified: false,
+          whatsapp,
+        });
+        return;
+      }
+
+      const notified = await sendResendLeadEmail({
+        name,
+        contact,
+        need,
+        packageName: packageName || undefined,
+        lang,
+      });
+
+      const delivered = firestoreSaved || notified;
+      logEvent('lead.result', { saved: firestoreSaved, notified, lang });
+
+      // Never fake ok:true if neither Firestore persistence nor Resend email succeeded.
+      res.status(delivered ? 200 : 503).json({
+        ok: delivered,
+        saved: firestoreSaved,
+        notified,
+        whatsapp,
+      });
+    } catch {
+      logEvent('lead.crash', { status: 1 });
+      res.status(503).json({
+        ok: false,
+        error: 'server_error',
+        saved: false,
+        notified: false,
+        whatsapp: WHATSAPP,
+      });
+    }
+  });
+
+  const canonicalOrigin =
+    process.env.APP_URL?.trim() && process.env.APP_URL !== 'MY_APP_URL'
+      ? process.env.APP_URL.trim()
+      : 'https://hopetheorylabs.vercel.app';
 
   if (!isProduction) {
     const vite = await createViteServer({
       server: { middlewareMode: true },
-      appType: 'spa',
+      appType: 'custom',
     });
     app.use(vite.middlewares);
+
+    app.use('*', async (req, res, next) => {
+      try {
+        if (req.originalUrl.startsWith('/api/')) {
+          res.status(404).json({ error: 'not_found' });
+          return;
+        }
+        const rawHtml = fs.readFileSync(path.resolve(__dirname, 'index.html'), 'utf8');
+        const seo = resolveRouteSeo(req.originalUrl, canonicalOrigin);
+        const withMeta = injectRouteSeo(rawHtml, seo);
+        const transformed = await vite.transformIndexHtml(req.originalUrl, withMeta);
+        res.status(seo.status).setHeader('Content-Type', 'text/html; charset=utf-8').end(transformed);
+      } catch (err) {
+        vite.ssrFixStacktrace(err as Error);
+        next(err);
+      }
+    });
   } else {
     const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+    const distHtml = fs.readFileSync(path.join(distPath, 'index.html'), 'utf8');
+    app.use(
+      express.static(distPath, {
+        index: false,
+        maxAge: '1d',
+      }),
+    );
+    app.get('*', (req, res) => {
+      if (req.originalUrl.startsWith('/api/')) {
+        res.status(404).json({ error: 'not_found' });
+        return;
+      }
+      const seo = resolveRouteSeo(req.originalUrl, canonicalOrigin);
+      const html = injectRouteSeo(distHtml, seo);
+      res.status(seo.status).setHeader('Content-Type', 'text/html; charset=utf-8').send(html);
     });
   }
 

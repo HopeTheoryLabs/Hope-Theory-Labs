@@ -1,6 +1,6 @@
 import { useMemo, useState, type MouseEvent } from 'react';
 import { ArchitectureDiagram, SERVICE_DIAGRAMS } from './ArchitectureDiagram';
-import { useContent } from './LanguageProvider';
+import { useContent, useLang } from './LanguageProvider';
 import { LightboxModal, type LightboxItem } from './LightboxModal';
 import { SectionMarker } from './SectionMarker';
 import { WhatsAppCta } from './WhatsAppCta';
@@ -69,6 +69,8 @@ export function FeatureGrid({ onNavigate }: FeatureGridProps) {
 
 export function ServicesDetailPage({ onNavigate }: FeatureGridProps) {
   const content = useContent();
+  const { lang } = useLang();
+  const isBn = lang === 'bn';
   const { services } = content;
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
@@ -140,7 +142,7 @@ export function ServicesDetailPage({ onNavigate }: FeatureGridProps) {
                             className="diagram-preview-svg"
                           />
                           <span className="preview-expand-chip" aria-hidden="true">
-                            Inspect diagram ⤢
+                            {isBn ? 'ডায়াগ্রাম দেখুন ⤢' : 'Inspect diagram ⤢'}
                           </span>
                         </div>
                       </button>
@@ -151,7 +153,7 @@ export function ServicesDetailPage({ onNavigate }: FeatureGridProps) {
                           className="diagram-inline-btn"
                           onClick={() => setLightboxIndex(galleryIdx)}
                         >
-                          Open lightbox <span aria-hidden="true">⤢</span>
+                          {isBn ? 'বড় করে দেখুন' : 'Open lightbox'} <span aria-hidden="true">⤢</span>
                         </button>
                       </div>
                     </div>
@@ -197,7 +199,7 @@ export function ServicesDetailPage({ onNavigate }: FeatureGridProps) {
             href="/approach"
             onClick={(e) => handleNav('/approach', e)}
           >
-            See how we work <span aria-hidden="true">›</span>
+            {isBn ? 'আমাদের কাজের পদ্ধতি দেখুন' : 'See how we work'} <span aria-hidden="true">›</span>
           </a>
         </div>
 

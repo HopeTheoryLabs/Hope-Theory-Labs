@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AssistantCopy } from '../../content/types';
 import { matchFaq } from '../../lib/assistant/kb';
+import { submitLeadToFirestore } from '../../lib/firestoreStore';
 
 export interface AssistantPanelProps {
   copy: AssistantCopy;
@@ -51,6 +52,15 @@ export default function AssistantPanel({ copy, whatsapp, email, calcomUrl, onClo
   const push = useCallback((role: Role, content: string) => {
     setBubbles((current) => [...current, { id: nextId.current++, role, content }]);
   }, []);
+
+  useEffect(() => {
+    setBubbles((current) => {
+      if (current.length === 1 && current[0]?.id === 0 && current[0].content !== copy.intro) {
+        return [{ id: 0, role: 'assistant', content: copy.intro }];
+      }
+      return current;
+    });
+  }, [copy.intro]);
 
   useEffect(() => {
     if (mode === 'chat') inputRef.current?.focus();
@@ -185,7 +195,17 @@ export default function AssistantPanel({ copy, whatsapp, email, calcomUrl, onClo
     setSaving(true);
     setNote(null);
     const lang = hasBangla(`${form.name} ${form.contact} ${form.need}`) ? 'bn' : 'en';
+    let firestoreSaved = false;
     try {
+      if (!honeypot.trim()) {
+        firestoreSaved = await submitLeadToFirestore({
+          name: form.name,
+          contact: form.contact,
+          need: form.need,
+          lang,
+        });
+      }
+
       const response = await fetch('/api/lead', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -195,13 +215,25 @@ export default function AssistantPanel({ copy, whatsapp, email, calcomUrl, onClo
           need: form.need,
           lang,
           website: honeypot,
+          firestoreSaved,
         }),
       });
-      const data = (await response.json().catch(() => null)) as { ok?: boolean; saved?: boolean } | null;
-      if (response.ok && (data?.saved || data?.ok)) setNote({ kind: 'saved', text: copy.enquiry.saved });
-      else setNote({ kind: 'failed', text: copy.enquiry.saveFailed });
+      const data = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        saved?: boolean;
+        notified?: boolean;
+      } | null;
+      if (firestoreSaved || (response.ok && (data?.saved || data?.notified || data?.ok))) {
+        setNote({ kind: 'saved', text: copy.enquiry.saved });
+      } else {
+        setNote({ kind: 'failed', text: copy.enquiry.saveFailed });
+      }
     } catch {
-      setNote({ kind: 'failed', text: copy.enquiry.saveFailed });
+      if (firestoreSaved) {
+        setNote({ kind: 'saved', text: copy.enquiry.saved });
+      } else {
+        setNote({ kind: 'failed', text: copy.enquiry.saveFailed });
+      }
     } finally {
       setSaving(false);
     }

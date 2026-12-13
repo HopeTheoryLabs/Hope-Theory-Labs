@@ -1,29 +1,23 @@
-# Security Specification & Hardening Audit — Hope Theory Labs
+# Hope Theory Labs — Firestore Security Specification (Phase 0 TDD)
 
 ## 1. Data Invariants
-1. **Default Deny**: Every document path not explicitly matched is denied (`allow read, write: if false;`).
-2. **Verified Identity**: All writes and private reads require `request.auth != null && request.auth.token.email_verified == true`.
-3. **Owner Binding & Immutability**: `ownerId` must equal `request.auth.uid` on `create` and cannot be modified on `update`.
-4. **PII Isolation**: User email and WhatsApp phone live exclusively in `/users/{userId}/private/{docId}`, readable and writable only by `userId == request.auth.uid` or verified admin (`hopetheorylabs@gmail.com`).
-5. **Terminal State Locking**: Once a `ProjectBrief` reaches `status == 'approved'`, non-admin users cannot mutate it further.
-6. **Temporal Integrity**: `createdAt` and `updatedAt` must equal `request.time` on `create`; `updatedAt == request.time` and `createdAt == existing().createdAt` on `update`.
-7. **Strict Key & Volumetric Validation**: Every string enforces `size()` bounds matching `firebase-blueprint.json`, and every `create` / `update` uses `hasOnly()` / `affectedKeys().hasOnly()`.
-8. **Query Enforcement**: Every `allow list` validates `resource.data.ownerId == request.auth.uid` (or `isAdmin()`) directly in rules without relying on client filters.
+1. **Global Deny-by-Default**: Every unmapped path is denied for read and write.
+2. **Admin-Only Studio Journal Mutations**: Published `blogPosts` (`status == 'published'`) are readable by visitors; drafts and all `create` / `update` / `delete` mutations require a verified Google Auth admin (`request.auth.token.email == 'hopetheorylabs@gmail.com' && request.auth.token.email_verified == true` or membership in `admins/{uid}`).
+3. **Strict PII Isolation**: `newsletterSubscribers`, `leads`, and `users/{uid}/private/{docId}` never allow non-admin / non-owner `get` or `list`. Visitors may only `create` bounded, schema-validated `newsletterSubscribers` and `leads` documents with server-enforced `request.time`.
+4. **Validation Blueprint Synchronicity**: Every `create` and `update` call passes through `isValid[Entity]()` enforcing exact allowed keys (`hasOnly`), required keys (`hasAll`), string `.size()` bounds, regex patterns, and enum checks.
+5. **Immutable Audit Fields**: `ownerId` and `createdAt` can never change on update; `updatedAt` must equal `request.time`.
+6. **Path Variable Hardening**: Every single-document operation validates `isValidId(docId)` (`^[a-zA-Z0-9_\-]+$`, max 128 chars).
 
-## 2. The "Dirty Dozen" Adversarial Payloads (Must Return PERMISSION_DENIED)
-1. **Unauthenticated Create**: `POST /projectBriefs/brief_1` with `auth: null`.
-2. **Unverified Email Write**: `POST /projectBriefs/brief_2` with `auth.token.email_verified: false`.
-3. **Identity Spoofing**: `POST /projectBriefs/brief_3` by user `uid_A` with `ownerId: "uid_B"`.
-4. **Shadow Field Injection**: `POST /users/uid_A` with `{ ownerId: "uid_A", displayName: "Ali", preferredTier: "Pro", isAdmin: true, createdAt: serverTime, updatedAt: serverTime }`.
-5. **ID Poisoning**: `POST /projectBriefs/` with a 200-char ID or invalid characters (`../admin`).
-6. **Oversized Payload (Denial of Wallet)**: `POST /projectBriefs/brief_4` with `requirements` string of 5,000 chars (> `maxLength: 1000`).
-7. **Client Timestamp Forgery**: `POST /projectBriefs/brief_5` with `createdAt` set to a past client timestamp instead of `request.time`.
-8. **PII Cross-User Read**: `GET /users/uid_B/private/contact` authenticated as `uid_A`.
-9. **Blanket List Scraping**: `LIST /projectBriefs` by `uid_A` without `where("ownerId", "==", "uid_A")`.
-10. **Terminal State Bypass**: `UPDATE /projectBriefs/brief_approved` by `uid_A` attempting to change `estimatedBdt` after `status == 'approved'`.
-11. **Owner Reassignment Update**: `UPDATE /projectBriefs/brief_6` by `uid_A` attempting to set `ownerId: "uid_B"`.
-12. **Admin Email Spoof**: `GET /projectBriefs/brief_other` with `email: "hopetheorylabs@gmail.com"` and `email_verified: false`.
-13. **Draft Blog Post Leak**: Unauthenticated or non-owner `GET /blogPosts/draft_1` where `status == 'draft'`.
-14. **Cross-Author Blog Edit**: `UPDATE /blogPosts/post_A` by `uid_B` attempting to overwrite `content` or `ownerId`.
-15. **Oversized Blog Markdown Injection**: `POST /blogPosts/post_big` with `content` > 20,000 characters or invalid `publishedDate` format.
-
+## 2. The "Dirty Dozen" Adversarial Payloads (Must All Return `PERMISSION_DENIED`)
+1. **Unauthenticated Blog Create**: Anonymous client writes `{ title: "Hacked", ... }` to `/blogPosts/p1`.
+2. **Non-Admin Verified User Blog Create**: Signed-in non-admin user (`other@gmail.com`) attempts to create a `blogPosts` entry.
+3. **Email Spoofing Attack**: Token claims `email: "hopetheorylabs@gmail.com"` with `email_verified: false` attempting admin write or lead read.
+4. **Shadow Field Injection on Blog Update**: Admin sends extra `"isAdmin": true` ghost field to `/blogPosts/p1`.
+5. **Immutable Timestamp Tampering**: Admin attempts to alter `createdAt` or `ownerId` during `blogPosts` update.
+6. **Draft Leakage**: Anonymous visitor tries `get` or `list` on a `blogPosts` document where `status == 'draft'`.
+7. **Newsletter PII Scraping**: Anonymous or regular signed-in user attempts `get` or `list` on `/newsletterSubscribers`.
+8. **Newsletter Payload Bomb / Invalid Email**: Visitor submits `{ email: "not-an-email", source: "blog", subscribedAt: request.time }` or 10KB string to `/newsletterSubscribers/sub1`.
+9. **Lead PII Scraping**: Anonymous or non-admin user attempts `get` or `list` on `/leads`.
+10. **Lead Update / Tampering**: Visitor attempts to `update` or `delete` an existing `/leads/{id}` document.
+11. **Lead Client-Spoofed Timestamp**: Visitor creates `/leads/lead1` with backdated `createdAt` instead of `serverTimestamp()`.
+12. **Path ID Poisoning**: Attacker writes to `/leads/<200-char-invalid-id-with-spaces>` or `/newsletterSubscribers/bad$id`.

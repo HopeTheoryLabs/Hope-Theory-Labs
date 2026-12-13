@@ -1,0 +1,354 @@
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getCountFromServer,
+  getDocs,
+  limit,
+  query,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import {
+  deriveExcerpt,
+  INITIAL_BLOG_POSTS,
+  normalizeBlogPost,
+  slugifyTitle,
+  sortBlogPostsDesc,
+  validateNewsletterEmail,
+  type BlogPost,
+  type BlogPostDraft,
+} from '../utils/blogLogic';
+import {
+  db,
+  emailToSubscriberDocId,
+  handleFirestoreError,
+  OperationType,
+} from './firebase';
+
+const VALID_CATEGORIES = new Set(['AI', 'Engineering', 'Company', 'Case Studies', 'Websites']);
+
+function normalizeCategory(raw: string): string {
+  const trimmed = raw.trim();
+  return VALID_CATEGORIES.has(trimmed) ? trimmed : 'Engineering';
+}
+
+function formatTimestampIso(value: unknown): string {
+  if (value instanceof Timestamp) {
+    return value.toDate().toISOString();
+  }
+  if (typeof value === 'string' && value.trim()) return value;
+  return new Date().toISOString();
+}
+
+export interface StoredBlogPost extends BlogPost {
+  status?: 'draft' | 'published';
+  ownerId?: string;
+}
+
+export async function fetchBlogPostsFromFirestore(
+  includeDrafts: boolean,
+): Promise<{ posts: StoredBlogPost[]; fromFirestore: boolean }> {
+  const path = 'blogPosts';
+  try {
+    const colRef = collection(db, path);
+    const q = includeDrafts
+      ? query(colRef, limit(50))
+      : query(colRef, where('status', '==', 'published'), limit(50));
+
+    const snap = await getDocs(q);
+    if (snap.empty) {
+      return { posts: [], fromFirestore: true };
+    }
+
+    const mapped: StoredBlogPost[] = snap.docs.map((d) => {
+      const data = d.data();
+      const category = normalizeCategory(String(data.category ?? 'Engineering'));
+      const base = normalizeBlogPost({
+        id: d.id,
+        slug: String(data.slug ?? slugifyTitle(String(data.title ?? d.id))),
+        title: String(data.title ?? ''),
+        author: String(data.author ?? 'Hope Theory Labs'),
+        date: String(data.publishedDate ?? new Date().toISOString().slice(0, 10)),
+        category,
+        tag: category,
+        featured: Boolean(data.featured),
+        excerpt: String(data.excerpt ?? ''),
+        content: String(data.content ?? ''),
+        updatedAt: formatTimestampIso(data.updatedAt),
+      });
+      return {
+        ...base,
+        status: data.status === 'draft' ? 'draft' : 'published',
+        ownerId: typeof data.ownerId === 'string' ? data.ownerId : undefined,
+      };
+    });
+
+    return { posts: sortBlogPostsDesc(mapped), fromFirestore: true };
+  } catch (error) {
+    console.warn('[firestore] could not load blogPosts, using studio archive fallback:', error);
+    return { posts: [], fromFirestore: false };
+  }
+}
+
+export async function saveBlogPostToFirestore(params: {
+  uid: string;
+  draft: BlogPostDraft & { status?: 'draft' | 'published'; featured?: boolean };
+  editingId: string | null;
+}): Promise<StoredBlogPost> {
+  const { uid, draft, editingId } = params;
+  const title = draft.title.trim().slice(0, 140);
+  const author = draft.author.trim().slice(0, 80);
+  const publishedDate = /^\d{4}-\d{2}-\d{2}$/.test(draft.date.trim())
+    ? draft.date.trim()
+    : new Date().toISOString().slice(0, 10);
+  const category = normalizeCategory(draft.category);
+  const content = draft.content.trim().slice(0, 20000);
+  const excerpt = deriveExcerpt(content).slice(0, 300);
+  const status: 'draft' | 'published' = draft.status === 'draft' ? 'draft' : 'published';
+  const featured = Boolean(draft.featured);
+
+  const rawSlug = slugifyTitle(title).slice(0, 140);
+  const slug = rawSlug.length >= 3 ? rawSlug : `note-${Date.now().toString(36)}`;
+
+  if (editingId) {
+    const docPath = `blogPosts/${editingId}`;
+    try {
+      await updateDoc(doc(db, 'blogPosts', editingId), {
+        title,
+        slug,
+        author,
+        publishedDate,
+        category,
+        featured,
+        excerpt,
+        content,
+        status,
+        updatedAt: serverTimestamp(),
+      });
+      return {
+        id: editingId,
+        slug,
+        title,
+        author,
+        date: publishedDate,
+        category,
+        tag: category,
+        featured,
+        excerpt,
+        content,
+        status,
+        ownerId: uid,
+        updatedAt: new Date().toISOString(),
+      };
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, docPath);
+    }
+  }
+
+  const newId = `post-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const docPath = `blogPosts/${newId}`;
+  try {
+    await setDoc(doc(db, 'blogPosts', newId), {
+      ownerId: uid,
+      title,
+      slug,
+      author,
+      publishedDate,
+      category,
+      featured,
+      excerpt,
+      content,
+      status,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return {
+      id: newId,
+      slug,
+      title,
+      author,
+      date: publishedDate,
+      category,
+      tag: category,
+      featured,
+      excerpt,
+      content,
+      status,
+      ownerId: uid,
+      updatedAt: new Date().toISOString(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, docPath);
+  }
+}
+
+export async function deleteBlogPostFromFirestore(postId: string): Promise<void> {
+  const docPath = `blogPosts/${postId}`;
+  try {
+    await deleteDoc(doc(db, 'blogPosts', postId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, docPath);
+  }
+}
+
+export async function seedInitialBlogPostsToFirestore(uid: string): Promise<StoredBlogPost[]> {
+  const path = 'blogPosts';
+  try {
+    const batch = writeBatch(db);
+    const seeded: StoredBlogPost[] = [];
+    for (const post of INITIAL_BLOG_POSTS.slice(0, 5)) {
+      const category = normalizeCategory(post.category ?? post.tag ?? 'Engineering');
+      const ref = doc(db, path, post.id);
+      batch.set(ref, {
+        ownerId: uid,
+        title: post.title.slice(0, 140),
+        slug: post.slug.slice(0, 160),
+        author: post.author.slice(0, 80),
+        publishedDate: post.date.slice(0, 10),
+        category,
+        featured: Boolean(post.featured),
+        excerpt: post.excerpt.slice(0, 300),
+        content: post.content.slice(0, 20000),
+        status: 'published',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      seeded.push({ ...post, category, tag: category, status: 'published', ownerId: uid });
+    }
+    await batch.commit();
+    return sortBlogPostsDesc(seeded);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function subscribeNewsletterInFirestore(
+  rawEmail: string,
+  source: 'blog' | 'home' | 'footer' = 'blog',
+): Promise<{ ok: boolean; alreadySubscribed: boolean; error?: string }> {
+  const check = validateNewsletterEmail(rawEmail);
+  if (!check.valid) {
+    return { ok: false, alreadySubscribed: false, error: check.error };
+  }
+
+  const docId = emailToSubscriberDocId(check.email);
+  const docPath = `newsletterSubscribers/${docId}`;
+
+  try {
+    await setDoc(doc(db, 'newsletterSubscribers', docId), {
+      email: check.email.slice(0, 160),
+      source,
+      subscribedAt: serverTimestamp(),
+    });
+    return { ok: true, alreadySubscribed: false };
+  } catch (error) {
+    const code = (error as { code?: string })?.code ?? '';
+    const msg = error instanceof Error ? error.message : String(error);
+    // Because updates are strictly denied on newsletterSubscribers, attempting to re-create
+    // the same deterministic email ID returns permission-denied when already subscribed.
+    if (code === 'permission-denied' || msg.includes('PERMISSION_DENIED') || msg.includes('Missing or insufficient permissions')) {
+      return { ok: true, alreadySubscribed: true };
+    }
+    console.error('[firestore] newsletter subscribe failed:', docPath, error);
+    return {
+      ok: false,
+      alreadySubscribed: false,
+      error: 'Could not save your subscription right now. Please try again shortly.',
+    };
+  }
+}
+
+export async function submitLeadToFirestore(lead: {
+  name: string;
+  contact: string;
+  need: string;
+  packageName?: string;
+  lang: 'en' | 'bn';
+}): Promise<boolean> {
+  const name = lead.name.trim().slice(0, 80);
+  const contact = lead.contact.trim().slice(0, 120);
+  const need = lead.need.trim().slice(0, 600);
+  if (!name || contact.length < 5 || need.length < 3) return false;
+
+  const leadId = `lead-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+  const payload: Record<string, unknown> = {
+    name,
+    contact,
+    need,
+    lang: lead.lang === 'bn' ? 'bn' : 'en',
+    createdAt: serverTimestamp(),
+  };
+  if (lead.packageName?.trim()) {
+    payload.packageName = lead.packageName.trim().slice(0, 60);
+  }
+
+  try {
+    await setDoc(doc(db, 'leads', leadId), payload);
+    return true;
+  } catch (error) {
+    console.error('[firestore] lead submit failed:', error);
+    return false;
+  }
+}
+
+export interface StoredLead {
+  id: string;
+  name: string;
+  contact: string;
+  need: string;
+  packageName?: string;
+  lang: 'en' | 'bn';
+  createdAt: string;
+}
+
+export async function fetchLeadsFromFirestore(): Promise<StoredLead[]> {
+  const path = 'leads';
+  try {
+    const q = query(collection(db, path), limit(50));
+    const snap = await getDocs(q);
+    const items: StoredLead[] = snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        name: String(data.name ?? ''),
+        contact: String(data.contact ?? ''),
+        need: String(data.need ?? ''),
+        packageName: typeof data.packageName === 'string' ? data.packageName : undefined,
+        lang: data.lang === 'bn' ? 'bn' : 'en',
+        createdAt: formatTimestampIso(data.createdAt),
+      };
+    });
+    return items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function deleteLeadFromFirestore(leadId: string): Promise<void> {
+  const docPath = `leads/${leadId}`;
+  try {
+    await deleteDoc(doc(db, 'leads', leadId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, docPath);
+  }
+}
+
+export async function fetchAdminCounts(): Promise<{ subscribers: number; leads: number } | null> {
+  try {
+    const [subSnap, leadSnap] = await Promise.all([
+      getCountFromServer(collection(db, 'newsletterSubscribers')),
+      getCountFromServer(collection(db, 'leads')),
+    ]);
+    return {
+      subscribers: subSnap.data().count,
+      leads: leadSnap.data().count,
+    };
+  } catch {
+    return null;
+  }
+}

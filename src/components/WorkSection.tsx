@@ -8,7 +8,7 @@ import {
   type PhoneCart,
 } from '../utils/siteLogic';
 import { ArchitectureDiagram, WORK_DIAGRAMS, type DiagramMeta } from './ArchitectureDiagram';
-import { useContent } from './LanguageProvider';
+import { useContent, useLang } from './LanguageProvider';
 import { LightboxModal, type LightboxItem } from './LightboxModal';
 import { SectionMarker } from './SectionMarker';
 import { WhatsAppCta } from './WhatsAppCta';
@@ -63,9 +63,11 @@ function buildWorkGalleryItems(cases: WorkCaseStudy[]): {
 function DiagramPreviewCard({
   diagram,
   onInspect,
+  isBn,
 }: {
   diagram: DiagramMeta;
   onInspect: () => void;
+  isBn: boolean;
 }) {
   return (
     <div className="diagram-preview-card">
@@ -73,19 +75,21 @@ function DiagramPreviewCard({
         type="button"
         className="diagram-preview-trigger"
         onClick={onInspect}
-        aria-label={`Inspect ${diagram.title} in lightbox`}
+        aria-label={
+          isBn ? `লাইটবক্সে ${diagram.title} দেখুন` : `Inspect ${diagram.title} in lightbox`
+        }
       >
         <div className="diagram-preview-frame">
           <ArchitectureDiagram id={diagram.id} className="diagram-preview-svg" />
           <span className="preview-expand-chip" aria-hidden="true">
-            Inspect blueprint ⤢
+            {isBn ? 'ব্লুপ্রিন্ট দেখুন ⤢' : 'Inspect blueprint ⤢'}
           </span>
         </div>
       </button>
       <div className="diagram-preview-foot">
         <span className="diagram-preview-code">{diagram.code}</span>
         <button type="button" className="diagram-inline-btn" onClick={onInspect}>
-          Expand diagram <span aria-hidden="true">⤢</span>
+          {isBn ? 'ডায়াগ্রাম বড় করুন' : 'Expand diagram'} <span aria-hidden="true">⤢</span>
         </button>
       </div>
     </div>
@@ -99,9 +103,11 @@ function GamePreview({
   playLabel,
   onInspectScreenshot,
   onInspectDiagram,
+  isBn,
 }: NonNullable<WorkCaseStudy['gamePreview']> & {
   onInspectScreenshot?: () => void;
   onInspectDiagram?: () => void;
+  isBn: boolean;
 }) {
   const [imgBroken, setImgBroken] = useState(false);
 
@@ -111,7 +117,9 @@ function GamePreview({
         type="button"
         className="game-preview-trigger"
         onClick={onInspectScreenshot}
-        aria-label={`Open full screenshot preview: ${imageAlt}`}
+        aria-label={
+          isBn ? `সম্পূর্ণ স্ক্রিনশট দেখুন: ${imageAlt}` : `Open full screenshot preview: ${imageAlt}`
+        }
       >
         <div className="game-preview-bezel">
           {!imgBroken ? (
@@ -134,7 +142,7 @@ function GamePreview({
           )}
           <div className="game-preview-scan" aria-hidden="true" />
           <span className="preview-expand-chip" aria-hidden="true">
-            Expand preview ⤢
+            {isBn ? 'প্রিভিউ বড় করুন ⤢' : 'Expand preview ⤢'}
           </span>
         </div>
       </button>
@@ -144,7 +152,7 @@ function GamePreview({
         </a>
         {onInspectDiagram && (
           <button type="button" className="diagram-inline-btn" onClick={onInspectDiagram}>
-            Engine blueprint <span aria-hidden="true">⤢</span>
+            {isBn ? 'ইঞ্জিন ব্লুপ্রিন্ট' : 'Engine blueprint'} <span aria-hidden="true">⤢</span>
           </button>
         )}
       </div>
@@ -158,7 +166,11 @@ function PhoneDemo({
   cta,
   message,
   onInspectDiagram,
-}: NonNullable<WorkCaseStudy['phoneDemo']> & { onInspectDiagram?: () => void }) {
+  isBn,
+}: NonNullable<WorkCaseStudy['phoneDemo']> & {
+  onInspectDiagram?: () => void;
+  isBn: boolean;
+}) {
   const [cart, setCart] = useState<PhoneCart>({});
   const totalCount = countPhoneItems(cart);
   const liveMessage = buildPhoneWhatsAppMessage(cart, message);
@@ -175,7 +187,7 @@ function PhoneDemo({
           <span>● ● ▰</span>
         </div>
         <div className="phone-store-name">
-          {storeName} <span>SHOP</span>
+          {storeName} <span>{isBn ? 'শপ' : 'SHOP'}</span>
         </div>
         {items.map((item) => {
           const qty = cart[item] ?? 0;
@@ -184,11 +196,19 @@ function PhoneDemo({
               type="button"
               className="phone-product-btn"
               key={item}
-              aria-label={`Add ${item} to order`}
+              aria-label={isBn ? `অর্ডারে ${item} যোগ করুন` : `Add ${item} to order`}
               onClick={() => setCart((prev) => incrementPhoneItem(prev, item))}
             >
               <span>{item}</span>
-              <b>{qty > 0 ? `${qty} × ADDED` : '+ ADD'}</b>
+              <b>
+                {qty > 0
+                  ? isBn
+                    ? `${qty} × যোগ করা`
+                    : `${qty} × ADDED`
+                  : isBn
+                    ? '+ যোগ করুন'
+                    : '+ ADD'}
+              </b>
             </button>
           );
         })}
@@ -196,10 +216,18 @@ function PhoneDemo({
           {liveMessage}
         </div>
         <div className="phone-message-hint">
-          <span>{totalCount > 0 ? `${totalCount} item(s) selected` : 'Tap items to test cart'}</span>
+          <span>
+            {totalCount > 0
+              ? isBn
+                ? `${totalCount}টি আইটেম নির্বাচিত`
+                : `${totalCount} item(s) selected`
+              : isBn
+                ? 'কার্ট পরীক্ষা করতে আইটেম ট্যাপ করুন'
+                : 'Tap items to test cart'}
+          </span>
           {totalCount > 0 && (
             <button type="button" className="phone-reset-btn" onClick={() => setCart({})}>
-              Clear
+              {isBn ? 'মুছুন' : 'Clear'}
             </button>
           )}
         </div>
@@ -210,7 +238,8 @@ function PhoneDemo({
       </div>
       {onInspectDiagram && (
         <button type="button" className="diagram-inline-btn phone-blueprint-btn" onClick={onInspectDiagram}>
-          Inspect architecture diagram <span aria-hidden="true">⤢</span>
+          {isBn ? 'আর্কিটেকচার ডায়াগ্রাম দেখুন' : 'Inspect architecture diagram'}{' '}
+          <span aria-hidden="true">⤢</span>
         </button>
       )}
     </div>
@@ -224,6 +253,8 @@ interface WorkSectionProps {
 
 export function WorkSection({ isPageHeading = false, onNavigate }: WorkSectionProps) {
   const { work } = useContent();
+  const { lang } = useLang();
+  const isBn = lang === 'bn';
   const Heading = isPageHeading ? 'h1' : 'h2';
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
@@ -275,11 +306,11 @@ export function WorkSection({ isPageHeading = false, onNavigate }: WorkSectionPr
                 <p>{item.summary}</p>
                 <dl className="work-case-facts">
                   <div>
-                    <dt>The problem</dt>
+                    <dt>{isBn ? 'সমস্যা' : 'The problem'}</dt>
                     <dd>{item.problem}</dd>
                   </div>
                   <div>
-                    <dt>What it demonstrates</dt>
+                    <dt>{isBn ? 'এটি যা প্রমাণ করে' : 'What it demonstrates'}</dt>
                     <dd>{item.demonstrates}</dd>
                   </div>
                 </dl>
@@ -326,13 +357,14 @@ export function WorkSection({ isPageHeading = false, onNavigate }: WorkSectionPr
                     href={`/work/${item.slug}`}
                     onClick={(e) => handleNav(`/work/${item.slug}`, e)}
                   >
-                    Open case page <span aria-hidden="true">›</span>
+                    {isBn ? 'কেস পেজ খুলুন' : 'Open case page'} <span aria-hidden="true">›</span>
                   </a>
                 </p>
               </div>
               {item.gamePreview ? (
                 <GamePreview
                   {...item.gamePreview}
+                  isBn={isBn}
                   onInspectScreenshot={
                     shotIdx !== undefined ? () => setLightboxIndex(shotIdx) : undefined
                   }
@@ -343,6 +375,7 @@ export function WorkSection({ isPageHeading = false, onNavigate }: WorkSectionPr
               ) : item.phoneDemo ? (
                 <PhoneDemo
                   {...item.phoneDemo}
+                  isBn={isBn}
                   onInspectDiagram={
                     diagIdx !== undefined ? () => setLightboxIndex(diagIdx) : undefined
                   }
@@ -350,6 +383,7 @@ export function WorkSection({ isPageHeading = false, onNavigate }: WorkSectionPr
               ) : diagram && diagIdx !== undefined ? (
                 <DiagramPreviewCard
                   diagram={diagram}
+                  isBn={isBn}
                   onInspect={() => setLightboxIndex(diagIdx)}
                 />
               ) : null}
@@ -376,6 +410,8 @@ export function WorkCaseDetail({
   onNavigate: (href: string) => void;
 }) {
   const { work, hero } = useContent();
+  const { lang } = useLang();
+  const isBn = lang === 'bn';
   const item = work.cases.find((c) => c.slug === slug) ?? work.cases[0];
   const others = work.cases.filter((c) => c.slug !== item.slug);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -400,7 +436,7 @@ export function WorkCaseDetail({
       <SectionMarker index={`work / ${item.slug}`} />
       <div className="work-detail-inner scene-copy">
         <a href="/work" className="text-link work-back-link" onClick={(e) => handleNav('/work', e)}>
-          <span aria-hidden="true">‹</span> Back to all work
+          <span aria-hidden="true">‹</span> {isBn ? 'সব কাজে ফিরে যান' : 'Back to all work'}
         </a>
 
         <div className="work-detail-layout">
@@ -417,16 +453,18 @@ export function WorkCaseDetail({
 
             <dl className="work-case-facts">
               <div>
-                <dt>The problem</dt>
+                <dt>{isBn ? 'সমস্যা' : 'The problem'}</dt>
                 <dd>{item.problem}</dd>
               </div>
               <div>
-                <dt>What it demonstrates</dt>
+                <dt>{isBn ? 'এটি যা প্রমাণ করে' : 'What it demonstrates'}</dt>
                 <dd>{item.demonstrates}</dd>
               </div>
             </dl>
 
-            <h2 className="work-detail-subhead">Verified deliverables</h2>
+            <h2 className="work-detail-subhead">
+              {isBn ? 'যাচাইকৃত ডেলিভারেবল' : 'Verified deliverables'}
+            </h2>
             <ul className="work-deliverables">
               {item.deliverables.map((line) => (
                 <li key={line}>{line}</li>
@@ -455,7 +493,7 @@ export function WorkCaseDetail({
                 </a>
               )}
               <WhatsAppCta href={hero.whatsappLink} size="sm">
-                Discuss a similar build
+                {isBn ? 'অনুরূপ প্রজেক্ট নিয়ে কথা বলুন' : 'Discuss a similar build'}
               </WhatsAppCta>
             </div>
           </div>
@@ -463,6 +501,7 @@ export function WorkCaseDetail({
           {item.gamePreview ? (
             <GamePreview
               {...item.gamePreview}
+              isBn={isBn}
               onInspectScreenshot={
                 shotIdx !== undefined ? () => setLightboxIndex(shotIdx) : undefined
               }
@@ -473,6 +512,7 @@ export function WorkCaseDetail({
           ) : item.phoneDemo ? (
             <PhoneDemo
               {...item.phoneDemo}
+              isBn={isBn}
               onInspectDiagram={
                 diagIdx !== undefined ? () => setLightboxIndex(diagIdx) : undefined
               }
@@ -480,13 +520,14 @@ export function WorkCaseDetail({
           ) : diagram && diagIdx !== undefined ? (
             <DiagramPreviewCard
               diagram={diagram}
+              isBn={isBn}
               onInspect={() => setLightboxIndex(diagIdx)}
             />
           ) : null}
         </div>
 
         <div className="work-detail-more">
-          <p className="eyebrow">More from the studio</p>
+          <p className="eyebrow">{isBn ? 'স্টুডিওর আরও কাজ' : 'More from the studio'}</p>
           <ul className="home-work-grid work-more-grid" role="list">
             {others.map((other) => (
               <li key={other.slug}>

@@ -1,30 +1,125 @@
 import { useState, type FormEvent } from 'react';
+import { submitLeadToFirestore } from '../lib/firestoreStore';
 import { buildContactWhatsAppHref, validateContactBrief } from '../utils/siteLogic';
-import { useContent } from './LanguageProvider';
+import { useContent, useLang } from './LanguageProvider';
 import { SectionMarker } from './SectionMarker';
 
 export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) {
   const content = useContent();
+  const { lang } = useLang();
+  const isBn = lang === 'bn';
+
   const [name, setName] = useState('');
-  const [workType, setWorkType] = useState('Not sure yet');
+  const [contactInfo, setContactInfo] = useState('');
+  const [workType, setWorkType] = useState(content.contact.typeOptions[0] ?? 'Not sure yet');
   const [need, setNeed] = useState('');
   const [timeframe, setTimeframe] = useState(
     content.contact.timeframeOptions[0] ?? 'As soon as possible',
   );
-  const [errors, setErrors] = useState<{ name?: string; need?: string }>({});
+  const [honeypot, setHoneypot] = useState('');
+  const [errors, setErrors] = useState<{ name?: string; contact?: string; need?: string }>({});
+  const [submitting, setSubmitting] = useState(false);
   const [readyHref, setReadyHref] = useState<string | null>(null);
+  const [deliveryStatus, setDeliveryStatus] = useState<{
+    saved: boolean;
+    notified: boolean;
+    message: string;
+  } | null>(null);
   const Heading = isPageHeading ? 'h1' : 'h2';
 
-  function sendMessage(event: FormEvent<HTMLFormElement>) {
+  async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const check = validateContactBrief(name, need);
+    const check = validateContactBrief(name, need, contactInfo);
     setErrors(check.errors);
     if (!check.valid) {
       setReadyHref(null);
+      setDeliveryStatus(null);
       return;
     }
-    const href = buildContactWhatsAppHref(name, need, { workType, timeframe });
+
+    setSubmitting(true);
+    setDeliveryStatus(null);
+    const trimmedName = name.trim();
+    const trimmedContact = contactInfo.trim();
+    const trimmedNeed = need.trim();
+    const fullNeed = `${trimmedNeed} (${isBn ? 'সময়সীমা' : 'Timeline'}: ${timeframe})`.slice(0, 600);
+    const href = buildContactWhatsAppHref(trimmedName, trimmedNeed, {
+      workType,
+      timeframe,
+      contact: trimmedContact,
+    });
     setReadyHref(href);
+
+    let firestoreSaved = false;
+    let notified = false;
+
+    try {
+      if (!honeypot.trim()) {
+        firestoreSaved = await submitLeadToFirestore({
+          name: trimmedName,
+          contact: trimmedContact,
+          need: fullNeed,
+          packageName: workType.slice(0, 60),
+          lang,
+        });
+      }
+
+      const response = await fetch('/api/lead', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: trimmedName,
+          contact: trimmedContact,
+          need: fullNeed,
+          package: workType.slice(0, 60),
+          lang,
+          website: honeypot,
+          firestoreSaved,
+        }),
+      });
+      const data = (await response.json().catch(() => null)) as {
+        notified?: boolean;
+      } | null;
+      notified = Boolean(data?.notified);
+    } catch {
+      /* Firestore status + WhatsApp fallback remain available */
+    } finally {
+      setSubmitting(false);
+    }
+
+    if (firestoreSaved && notified) {
+      setDeliveryStatus({
+        saved: true,
+        notified: true,
+        message: isBn
+          ? `${trimmedName}, আপনার প্রজেক্ট ব্রিফ সংরক্ষিত হয়েছে এবং আমাদের টিমে ইমেইল অ্যালার্ট পাঠানো হয়েছে। দ্রুত আলোচনার জন্য WhatsApp-এও পাঠাতে পারেন।`
+          : `Saved for ${trimmedName} and emailed to the studio team. You can also continue directly on WhatsApp below.`,
+      });
+    } else if (firestoreSaved) {
+      setDeliveryStatus({
+        saved: true,
+        notified: false,
+        message: isBn
+          ? `${trimmedName}, আপনার প্রজেক্ট ব্রিফ স্টুডিও ইনবক্সে সংরক্ষিত হয়েছে। তাৎক্ষণিক উত্তরের জন্য WhatsApp-এ পাঠান।`
+          : `Saved to the studio inbox for ${trimmedName}. Open WhatsApp below if you want an immediate reply.`,
+      });
+    } else if (notified) {
+      setDeliveryStatus({
+        saved: false,
+        notified: true,
+        message: isBn
+          ? `${trimmedName}, আপনার ব্রিফ ইমেইলে পাঠানো হয়েছে। চাইলে WhatsApp-এও শুরু করতে পারেন।`
+          : `Email alert sent for ${trimmedName}. You can also open WhatsApp below.`,
+      });
+    } else {
+      setDeliveryStatus({
+        saved: false,
+        notified: false,
+        message: isBn
+          ? `${trimmedName}, আপনার WhatsApp ব্রিফ প্রস্তুত আছে—নিচের বাটনে ক্লিক করে পাঠান।`
+          : `WhatsApp brief prepared for ${trimmedName}. Use the button below to send it directly.`,
+      });
+    }
   }
 
   return (
@@ -39,12 +134,13 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
           <p className="eyebrow">{content.contact.eyebrow}</p>
           <Heading id="contact-heading">{content.contact.heading}</Heading>
           <p>{content.contact.note}</p>
-          <form className="contact-form" onSubmit={sendMessage} noValidate>
+          <form className="contact-form" onSubmit={(e) => void sendMessage(e)} noValidate>
             <label>
               {content.contact.nameLabel}
               <input
                 name="name"
                 autoComplete="name"
+                maxLength={80}
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
@@ -55,6 +151,26 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
             {errors.name && (
               <p className="contact-field-error" role="alert">
                 {errors.name}
+              </p>
+            )}
+
+            <label>
+              {isBn ? 'WhatsApp নম্বর বা ইমেইল' : 'WhatsApp number or email'}
+              <input
+                name="contact"
+                autoComplete="email"
+                maxLength={120}
+                placeholder={isBn ? '017XXXXXXXX বা you@company.com' : '017XXXXXXXX or you@company.com'}
+                value={contactInfo}
+                onChange={(e) => {
+                  setContactInfo(e.target.value);
+                  if (errors.contact) setErrors((prev) => ({ ...prev, contact: undefined }));
+                }}
+              />
+            </label>
+            {errors.contact && (
+              <p className="contact-field-error" role="alert">
+                {errors.contact}
               </p>
             )}
 
@@ -78,6 +194,7 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
               <textarea
                 name="need"
                 rows={3}
+                maxLength={540}
                 value={need}
                 onChange={(e) => {
                   setNeed(e.target.value);
@@ -106,23 +223,42 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
               </select>
             </label>
 
+            <input
+              type="text"
+              name="website"
+              className="contact-hp"
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              value={honeypot}
+              onChange={(e) => setHoneypot(e.target.value)}
+            />
+
             <div className="contact-form-actions">
-              <button className="primary-cta" type="submit">
-                {content.contact.submit}
+              <button className="primary-cta" type="submit" disabled={submitting}>
+                {submitting
+                  ? isBn
+                    ? 'সংরক্ষণ হচ্ছে…'
+                    : 'Saving brief…'
+                  : isBn
+                    ? 'ব্রিফ পাঠান ও সংরক্ষণ করুন'
+                    : 'Save brief & prepare WhatsApp'}
               </button>
             </div>
           </form>
 
           {readyHref && (
             <div className="contact-preview-box" role="status">
-              <span>WhatsApp brief prepared for {name.trim()}.</span>
+              <span className="contact-delivery-note">
+                {deliveryStatus?.message ?? `WhatsApp brief prepared for ${name.trim()}.`}
+              </span>
               <a
                 className="primary-cta"
                 href={readyHref}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Open WhatsApp Chat ›
+                {isBn ? 'WhatsApp চ্যাট খুলুন ›' : 'Open WhatsApp Chat ›'}
               </a>
             </div>
           )}

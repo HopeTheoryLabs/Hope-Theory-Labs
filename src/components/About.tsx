@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import { useContent } from './LanguageProvider';
+import { useContent, useLang } from './LanguageProvider';
 import { SectionMarker } from './SectionMarker';
 
 interface AboutProps {
@@ -9,6 +9,8 @@ interface AboutProps {
 
 export function About({ isPageHeading = false, onNavigate }: AboutProps) {
   const content = useContent();
+  const { lang } = useLang();
+  const isBn = lang === 'bn';
   const Heading = isPageHeading ? 'h1' : 'h2';
 
   const handleNav = (href: string, e: MouseEvent<HTMLAnchorElement>) => {
@@ -50,13 +52,13 @@ export function About({ isPageHeading = false, onNavigate }: AboutProps) {
         {onNavigate && (
           <div className="about-actions">
             <a href="/services" className="text-link" onClick={(e) => handleNav('/services', e)}>
-              Explore services <span aria-hidden="true">›</span>
+              {isBn ? 'সেবাসমূহ দেখুন' : 'Explore services'} <span aria-hidden="true">›</span>
             </a>
             <a href="/work" className="text-link" onClick={(e) => handleNav('/work', e)}>
-              Selected work <span aria-hidden="true">›</span>
+              {isBn ? 'নির্বাচিত কাজ' : 'Selected work'} <span aria-hidden="true">›</span>
             </a>
             <a href="/contact" className="text-link" onClick={(e) => handleNav('/contact', e)}>
-              Start a conversation <span aria-hidden="true">›</span>
+              {isBn ? 'কথা শুরু করুন' : 'Start a conversation'} <span aria-hidden="true">›</span>
             </a>
           </div>
         )}

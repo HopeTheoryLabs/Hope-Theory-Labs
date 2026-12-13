@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { NoToneMapping, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
-import { QUALITY } from './quality';
+import { createFrameMonitor, lowerTier, QUALITY } from './quality';
 import { SceneRig } from './scene/rig';
 import { experienceActions, frameState, registerInvalidator, type QualityTier } from './store';
 
@@ -20,6 +20,8 @@ declare global {
       dpr: number;
       isSoftwareGl: boolean;
       renderer: string;
+      readonly avgFrameMs: number;
+      readonly downgrades: number;
       readonly progress: { t: number; pp: number; scrollY: number };
       readonly frames: number;
     };
@@ -55,10 +57,11 @@ export default function ExperienceCanvas({
       return;
     }
 
+    let currentTier: QualityTier = initialTier;
     renderer.toneMapping = NoToneMapping;
     renderer.setClearColor(0x000000, 0);
-    const dpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, QUALITY[initialTier].maxDpr);
-    renderer.setPixelRatio(dpr);
+    let currentDpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, QUALITY[currentTier].maxDpr);
+    renderer.setPixelRatio(currentDpr);
 
     const width = Math.max(1, container.clientWidth || window.innerWidth);
     const height = Math.max(1, container.clientHeight || window.innerHeight);
@@ -74,12 +77,26 @@ export default function ExperienceCanvas({
     const camera = new PerspectiveCamera(50, width / height, 0.1, 100);
     camera.position.set(0, 0, 11);
 
-    const rig = new SceneRig(initialTier);
+    const rig = new SceneRig(currentTier);
     scene.add(rig.coreGroup);
     scene.add(rig.flowGroup);
     scene.add(rig.stars);
 
-    experienceActions.setTier(initialTier);
+    experienceActions.setTier(currentTier);
+
+    const frameMonitor = createFrameMonitor(() => {
+      const nextTier = lowerTier(currentTier);
+      if (nextTier === currentTier) return;
+      currentTier = nextTier;
+      currentDpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, QUALITY[currentTier].maxDpr);
+      renderer.setPixelRatio(currentDpr);
+      rig.setTier(currentTier);
+      experienceActions.setTier(currentTier);
+      if (window.__htlExperience) {
+        window.__htlExperience.tier = currentTier;
+        window.__htlExperience.dpr = currentDpr;
+      }
+    });
 
     let failed = false;
     const fail = (reason: string) => {
@@ -101,10 +118,16 @@ export default function ExperienceCanvas({
     const glCtx = renderer.getContext();
     const info = glCtx.getParameter(glCtx.VERSION) as string;
     window.__htlExperience = {
-      tier: initialTier,
-      dpr,
+      tier: currentTier,
+      dpr: currentDpr,
       isSoftwareGl,
       renderer: typeof info === 'string' ? info : 'webgl',
+      get avgFrameMs() {
+        return frameMonitor.getAverageMs();
+      },
+      get downgrades() {
+        return frameMonitor.getDowngradeCount();
+      },
       get frames() {
         return renderer.info.render.frame;
       },
@@ -156,8 +179,13 @@ export default function ExperienceCanvas({
     const drawOneFrame = () => {
       if (disposed || failed) return;
       const now = performance.now();
-      const dt = (now - lastTime) / 1000;
+      const deltaMs = now - lastTime;
+      const dt = deltaMs / 1000;
       lastTime = now;
+
+      if (!isSoftwareGl && !propsRef.current.reduced && currentTier !== 'low') {
+        frameMonitor.sample(deltaMs);
+      }
 
       const dx = frameState.dragDx;
       frameState.dragDx = 0;
@@ -222,6 +250,7 @@ export default function ExperienceCanvas({
         requestDemandRender();
       } else {
         lastTime = performance.now();
+        frameMonitor.reset();
         tick();
       }
     };
@@ -244,6 +273,7 @@ export default function ExperienceCanvas({
       if (document.hidden) {
         window.cancelAnimationFrame(rafId);
         window.clearTimeout(timerId);
+        frameMonitor.reset();
       } else {
         startLoop();
       }

@@ -77,3 +77,76 @@ export function detectTier(isSoftwareGl: boolean): QualityTier {
   if (cores >= 8 && width >= 1024) return 'high';
   return 'mid';
 }
+
+export interface FrameMonitorOptions {
+  windowSize?: number;
+  thresholdMs?: number;
+  maxSampleMs?: number;
+  cooldownFrames?: number;
+}
+
+export interface FrameMonitor {
+  sample: (deltaMs: number) => boolean;
+  reset: () => void;
+  getAverageMs: () => number;
+  getDowngradeCount: () => number;
+}
+
+export function createFrameMonitor(
+  onDowngrade: (avgMs: number) => void,
+  options?: FrameMonitorOptions,
+): FrameMonitor {
+  const windowSize = Math.max(8, options?.windowSize ?? 30);
+  const thresholdMs = options?.thresholdMs ?? 42;
+  const maxSampleMs = options?.maxSampleMs ?? 250;
+  const cooldownFrames = Math.max(10, options?.cooldownFrames ?? 45);
+
+  const samples: number[] = [];
+  let sum = 0;
+  let cooldown = 0;
+  let downgrades = 0;
+
+  return {
+    sample(deltaMs: number): boolean {
+      if (!Number.isFinite(deltaMs) || deltaMs <= 0 || deltaMs > maxSampleMs) {
+        return false;
+      }
+
+      if (cooldown > 0) {
+        cooldown -= 1;
+        return false;
+      }
+
+      samples.push(deltaMs);
+      sum += deltaMs;
+      if (samples.length > windowSize) {
+        sum -= samples.shift() ?? 0;
+      }
+
+      if (samples.length < windowSize) return false;
+
+      const avg = sum / samples.length;
+      if (avg > thresholdMs) {
+        downgrades += 1;
+        samples.length = 0;
+        sum = 0;
+        cooldown = cooldownFrames;
+        onDowngrade(avg);
+        return true;
+      }
+      return false;
+    },
+    reset() {
+      samples.length = 0;
+      sum = 0;
+      cooldown = 0;
+    },
+    getAverageMs() {
+      return samples.length > 0 ? Math.round((sum / samples.length) * 10) / 10 : 0;
+    },
+    getDowngradeCount() {
+      return downgrades;
+    },
+  };
+}
+

@@ -46,6 +46,7 @@ function setLangEverywhere(lang: Lang) {
     /* ignore */
   }
   document.documentElement.lang = lang;
+  document.documentElement.dataset.lang = lang;
   for (const notify of listeners) notify();
 }
 
@@ -62,6 +63,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = lang;
+    document.documentElement.dataset.lang = lang;
   }, [lang]);
 
   const [bn, setBn] = useState<SiteContent | null>(bnCache);

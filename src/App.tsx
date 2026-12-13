@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { About } from './components/About';
+import { AiRoiCalculator } from './components/AiRoiCalculator';
 import { AssistantLauncher } from './components/assistant/AssistantLauncher';
 import { BlogSection } from './components/BlogSection';
 import { Contact } from './components/Contact';
@@ -8,6 +9,7 @@ import { Experience } from './components/experience/Experience';
 import { measureSections } from './components/experience/useNarrativeTracking';
 import { FaqSection } from './components/FaqSection';
 import { ServicesDetailPage } from './components/FeatureGrid';
+import { FirebaseProvider } from './components/FirebaseProvider';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
@@ -17,6 +19,7 @@ import { LanguageProvider, useContent, useLang } from './components/LanguageProv
 import { LivingFlow } from './components/LivingFlow';
 import { MethodSection } from './components/MethodSection';
 import { NarrativeRail } from './components/NarrativeRail';
+import { NotFound } from './components/NotFound';
 import { PricingSection } from './components/PricingSection';
 import { Reveal } from './components/Reveal';
 import { ShiftSection } from './components/ShiftSection';
@@ -33,6 +36,7 @@ const HASH_TO_ROUTE: Record<string, { route: AppRoute; scrollId?: string }> = {
   flow: { route: '/', scrollId: 'flow' },
   how: { route: '/', scrollId: 'how' },
   'studio-overview': { route: '/', scrollId: 'studio-overview' },
+  'roi-calculator': { route: '/', scrollId: 'roi-calculator' },
   faq: { route: '/', scrollId: 'faq' },
   services: { route: '/services' },
   work: { route: '/work' },
@@ -162,7 +166,10 @@ function Shell() {
                 <HomeOverview onNavigate={navigate} />
               </Reveal>
               <Reveal>
-                <FaqSection onNavigate={navigate} markerIndex="007" />
+                <AiRoiCalculator onNavigate={navigate} markerIndex="007" />
+              </Reveal>
+              <Reveal>
+                <FaqSection onNavigate={navigate} markerIndex="008" />
               </Reveal>
             </motion.div>
           )}
@@ -197,6 +204,7 @@ function Shell() {
               transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
             >
               <ServicesDetailPage onNavigate={navigate} />
+              <AiRoiCalculator onNavigate={navigate} markerIndex="roi" />
             </motion.div>
           )}
 
@@ -225,6 +233,7 @@ function Shell() {
               transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
             >
               <PricingSection isPageHeading />
+              <AiRoiCalculator onNavigate={navigate} markerIndex="roi" />
               <FaqSection onNavigate={navigate} markerIndex="faq" />
             </motion.div>
           )}
@@ -264,6 +273,18 @@ function Shell() {
               <About isPageHeading onNavigate={navigate} />
             </motion.div>
           )}
+
+          {route === '/404' && (
+            <motion.div
+              key="not-found"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <NotFound onNavigate={navigate} />
+            </motion.div>
+          )}
         </AnimatePresence>
       </main>
 
@@ -273,6 +294,7 @@ function Shell() {
         copy={content.assistant}
         whatsapp={whatsappLink}
         email={content.contact.email}
+        calcomUrl={import.meta.env.VITE_CALCOM_URL?.trim() || undefined}
       />
     </div>
   );
@@ -281,9 +303,11 @@ function Shell() {
 export function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <LanguageProvider>
-        <Shell />
-      </LanguageProvider>
+      <FirebaseProvider>
+        <LanguageProvider>
+          <Shell />
+        </LanguageProvider>
+      </FirebaseProvider>
     </MotionConfig>
   );
 }

@@ -175,7 +175,7 @@
     },
     "BlogPost": {
       "title": "BlogPost",
-      "description": "Markdown blog or news article created and managed by an authenticated user or studio admin.",
+      "description": "Markdown studio journal article managed strictly by authenticated studio admins.",
       "type": "object",
       "properties": {
         "ownerId": {
@@ -208,7 +208,10 @@
         },
         "category": {
           "type": "string",
-          "enum": ["Engineering", "Storefronts", "AI & Workspace", "Release Notes"]
+          "enum": ["AI", "Engineering", "Company", "Case Studies", "Websites"]
+        },
+        "featured": {
+          "type": "boolean"
         },
         "excerpt": {
           "type": "string",
@@ -240,12 +243,71 @@
         "author",
         "publishedDate",
         "category",
+        "featured",
         "excerpt",
         "content",
         "status",
         "createdAt",
         "updatedAt"
       ]
+    },
+    "NewsletterSubscriber": {
+      "title": "NewsletterSubscriber",
+      "description": "Studio dispatch subscriber email. Visitors may create a validated record; reads are admin-only for PII isolation.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["blog", "home", "footer"]
+        },
+        "subscribedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "source", "subscribedAt"]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Client enquiry submitted via the website assistant or contact form. Create-only for visitors; read-only for studio admin.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "contact": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "need": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 600
+        },
+        "packageName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "lang": {
+          "type": "string",
+          "enum": ["en", "bn"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "contact", "need", "lang", "createdAt"]
     }
   },
   "firestore": {
@@ -267,7 +329,15 @@
     },
     "/blogPosts/{postId}": {
       "schema": { "$ref": "#/entities/BlogPost" },
-      "description": "Markdown blog and news posts; published posts are publicly readable while drafts and mutations are owner/admin scoped."
+      "description": "Markdown studio journal posts; published posts are publicly readable while drafts and all writes require verified Google Auth studio admin."
+    },
+    "/newsletterSubscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/NewsletterSubscriber" },
+      "description": "Write-only visitor newsletter signups with strict schema validation; admin-only reads for PII protection."
+    },
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "Write-only visitor project enquiries with strict schema validation; admin-only reads for PII protection."
     }
   }
 }

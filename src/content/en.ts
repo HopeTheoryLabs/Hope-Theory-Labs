@@ -18,7 +18,7 @@ export const en: SiteContent = {
     menu: 'Menu',
     skip: 'Skip to content',
     language: 'Site language',
-    banglaEnabled: false,
+    banglaEnabled: true,
   },
   hero: {
     eyebrow: 'Forward-deployed engineering (FDE) · Dhaka, Bangladesh',

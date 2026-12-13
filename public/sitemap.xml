@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://hopetheorylabs.vercel.app/</loc>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-  </url>
+  <url><loc>https://hopetheorylabs.vercel.app/</loc></url>
+  <url><loc>https://hopetheorylabs.vercel.app/approach</loc></url>
+  <url><loc>https://hopetheorylabs.vercel.app/services</loc></url>
+  <url><loc>https://hopetheorylabs.vercel.app/work</loc></url>
+  <url><loc>https://hopetheorylabs.vercel.app/work/shonchoy</loc></url>
+  <url><loc>https://hopetheorylabs.vercel.app/work/rollers-republic</loc></url>
+  <url><loc>https://hopetheorylabs.vercel.app/work/emberfall</loc></url>
+  <url><loc>https://hopetheorylabs.vercel.app/work/hope-theory-labs-site</loc></url>
+  <url><loc>https://hopetheorylabs.vercel.app/pricing</loc></url>
+  <url><loc>https://hopetheorylabs.vercel.app/blog</loc></url>
+  <url><loc>https://hopetheorylabs.vercel.app/about</loc></url>
+  <url><loc>https://hopetheorylabs.vercel.app/contact</loc></url>
 </urlset>

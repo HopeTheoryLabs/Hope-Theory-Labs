@@ -42,18 +42,13 @@ export interface AssistantCopy {
   };
 }
 
-export type WorkCaseTag = 'Concept' | 'Shipped' | 'In progress';
+export type WorkCaseTag = 'Concept' | 'Shipped' | 'In progress' | 'কনসেপ্ট' | 'লাইভ' | 'চলমান';
 
 export interface WorkCaseStudy {
   slug: string;
   title: string;
   tag: WorkCaseTag;
-  discipline:
-    | 'Website'
-    | 'Browser game'
-    | 'Retail operations'
-    | 'AI integration'
-    | 'AI transformation';
+  discipline: string;
   summary: string;
   problem: string;
   demonstrates: string;

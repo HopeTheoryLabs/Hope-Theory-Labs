@@ -7,6 +7,7 @@ export interface BlogPost {
   category: string;
   tag?: string;
   featured?: boolean;
+  status?: 'published' | 'draft';
   excerpt: string;
   content: string;
   updatedAt: string;

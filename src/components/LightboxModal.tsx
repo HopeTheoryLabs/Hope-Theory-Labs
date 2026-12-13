@@ -8,6 +8,7 @@ import {
   stepLightboxIndex,
 } from '../utils/lightboxLogic';
 import { ArchitectureDiagram, type ArchitectureDiagramId } from './ArchitectureDiagram';
+import { useLang } from './LanguageProvider';
 
 export interface LightboxItem {
   id: string;
@@ -39,6 +40,8 @@ export function LightboxModal({
   onClose,
   onChangeIndex,
 }: LightboxModalProps) {
+  const { lang } = useLang();
+  const isBn = lang === 'bn';
   const isOpen = activeIndex !== null && items.length > 0;
   const safeIndex = isOpen ? Math.min(Math.max(activeIndex, 0), items.length - 1) : 0;
   const current = isOpen ? items[safeIndex] : null;
@@ -143,7 +146,7 @@ export function LightboxModal({
                 <button
                   type="button"
                   className="lightbox-tool-btn"
-                  aria-label="Zoom out"
+                  aria-label={isBn ? 'জুম কমান' : 'Zoom out'}
                   disabled={zoom <= LIGHTBOX_MIN_ZOOM}
                   onClick={() => setZoom((z) => getNextZoom(z, 'out'))}
                 >
@@ -152,7 +155,7 @@ export function LightboxModal({
                 <button
                   type="button"
                   className="lightbox-zoom-readout"
-                  aria-label="Reset zoom to 100%"
+                  aria-label={isBn ? 'জুম ১০০% রিসেট করুন' : 'Reset zoom to 100%'}
                   onClick={() => setZoom(getNextZoom(zoom, 'reset'))}
                 >
                   {Math.round(zoom * 100)}%
@@ -160,7 +163,7 @@ export function LightboxModal({
                 <button
                   type="button"
                   className="lightbox-tool-btn"
-                  aria-label="Zoom in"
+                  aria-label={isBn ? 'জুম বাড়ান' : 'Zoom in'}
                   disabled={zoom >= LIGHTBOX_MAX_ZOOM}
                   onClick={() => setZoom((z) => getNextZoom(z, 'in'))}
                 >
@@ -170,10 +173,10 @@ export function LightboxModal({
                   ref={closeBtnRef}
                   type="button"
                   className="lightbox-close-btn"
-                  aria-label="Close preview"
+                  aria-label={isBn ? 'প্রিভিউ বন্ধ করুন' : 'Close preview'}
                   onClick={onClose}
                 >
-                  Close <span aria-hidden="true">×</span>
+                  {isBn ? 'বন্ধ করুন' : 'Close'} <span aria-hidden="true">×</span>
                 </button>
               </div>
             </header>
@@ -183,7 +186,7 @@ export function LightboxModal({
                 <button
                   type="button"
                   className="lightbox-nav-btn lightbox-nav-prev"
-                  aria-label="Previous preview"
+                  aria-label={isBn ? 'আগের প্রিভিউ' : 'Previous preview'}
                   onClick={() => onChangeIndex(stepLightboxIndex(safeIndex, -1, items.length))}
                 >
                   ‹
@@ -221,7 +224,7 @@ export function LightboxModal({
                 <button
                   type="button"
                   className="lightbox-nav-btn lightbox-nav-next"
-                  aria-label="Next preview"
+                  aria-label={isBn ? 'পরের প্রিভিউ' : 'Next preview'}
                   onClick={() => onChangeIndex(stepLightboxIndex(safeIndex, 1, items.length))}
                 >
                   ›
