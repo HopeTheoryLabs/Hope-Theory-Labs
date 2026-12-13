@@ -4,9 +4,10 @@ import { useContent } from './LanguageProvider';
 
 interface FooterProps {
   onNavigate?: (href: string) => void;
+  onPrefetch?: (href: string) => void;
 }
 
-export function Footer({ onNavigate }: FooterProps) {
+export function Footer({ onNavigate, onPrefetch }: FooterProps) {
   const content = useContent();
   const ref = useRef<HTMLElement>(null);
 
@@ -40,7 +41,13 @@ export function Footer({ onNavigate }: FooterProps) {
       </div>
       <nav className="footer-nav" aria-label={content.footer.navLabel}>
         {content.footer.nav.map((item) => (
-          <a key={item.href} href={item.href} onClick={(e) => handleLinkClick(e, item.href)}>
+          <a
+            key={item.href}
+            href={item.href}
+            onMouseEnter={() => onPrefetch?.(item.href)}
+            onFocus={() => onPrefetch?.(item.href)}
+            onClick={(e) => handleLinkClick(e, item.href)}
+          >
             {item.label}
           </a>
         ))}

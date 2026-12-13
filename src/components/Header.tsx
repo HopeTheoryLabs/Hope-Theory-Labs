@@ -8,21 +8,49 @@ import { WhatsAppCta } from './WhatsAppCta';
 interface HeaderProps {
   currentRoute: AppRoute;
   onNavigate: (href: string) => void;
+  onPrefetch?: (href: string) => void;
 }
 
-export function Header({ currentRoute, onNavigate }: HeaderProps) {
+export function Header({ currentRoute, onNavigate, onPrefetch }: HeaderProps) {
   const content = useContent();
   const { header } = content;
+  const headerRef = useRef<HTMLElement>(null);
   const detailsRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
+    let wasScrolled: boolean | null = null;
     const onScroll = () => {
-      const node = document.querySelector('.site-header');
-      if (node) node.classList.toggle('is-scrolled', window.scrollY > 40);
+      const node = headerRef.current;
+      if (!node) return;
+      const isScrolled = window.scrollY > 40;
+      if (isScrolled !== wasScrolled) {
+        wasScrolled = isScrolled;
+        node.classList.toggle('is-scrolled', isScrolled);
+      }
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && detailsRef.current?.open) {
+        detailsRef.current.open = false;
+      }
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      const menu = detailsRef.current;
+      if (menu?.open && e.target instanceof Node && !menu.contains(e.target)) {
+        menu.open = false;
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
   }, []);
 
   const handleLinkClick = (e: MouseEvent<HTMLAnchorElement>, href: string) => {
@@ -32,8 +60,12 @@ export function Header({ currentRoute, onNavigate }: HeaderProps) {
     onNavigate(href);
   };
 
+  const handlePrefetch = (href: string) => {
+    onPrefetch?.(href);
+  };
+
   return (
-    <header className="site-header">
+    <header ref={headerRef} className="site-header">
       <a
         href={header.homeHref}
         className="site-wordmark"
@@ -53,6 +85,8 @@ export function Header({ currentRoute, onNavigate }: HeaderProps) {
               href={item.href}
               className={isCurrent ? 'is-current' : undefined}
               aria-current={isCurrent ? 'page' : undefined}
+              onMouseEnter={() => handlePrefetch(item.href)}
+              onFocus={() => handlePrefetch(item.href)}
               onClick={(e) => handleLinkClick(e, item.href)}
             >
               {item.label}
@@ -64,6 +98,8 @@ export function Header({ currentRoute, onNavigate }: HeaderProps) {
           href={header.cta.href}
           className={`nav-contact${currentRoute === header.cta.href ? ' is-current' : ''}`}
           aria-current={currentRoute === header.cta.href ? 'page' : undefined}
+          onMouseEnter={() => handlePrefetch(header.cta.href)}
+          onFocus={() => handlePrefetch(header.cta.href)}
           onClick={(e) => handleLinkClick(e, header.cta.href)}
         >
           {header.cta.label}

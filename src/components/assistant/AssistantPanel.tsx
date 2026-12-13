@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AssistantCopy } from '../../content/types';
 import { matchFaq } from '../../lib/assistant/kb';
 import { submitLeadToFirestore } from '../../lib/firestoreStore';
+import { isSafeExternalUrl } from '../../utils/siteLogic';
 
 export interface AssistantPanelProps {
   copy: AssistantCopy;
@@ -48,6 +49,14 @@ export default function AssistantPanel({ copy, whatsapp, email, calcomUrl, onClo
   const inputRef = useRef<HTMLInputElement>(null);
   const fieldRef = useRef<HTMLInputElement>(null);
   const summaryRef = useRef<HTMLAnchorElement>(null);
+  const chatAbortRef = useRef<AbortController | null>(null);
+  const safeCalcomUrl = isSafeExternalUrl(calcomUrl) ? calcomUrl!.trim() : undefined;
+
+  useEffect(() => {
+    return () => {
+      chatAbortRef.current?.abort();
+    };
+  }, []);
 
   const push = useCallback((role: Role, content: string) => {
     setBubbles((current) => [...current, { id: nextId.current++, role, content }]);
@@ -123,14 +132,19 @@ export default function AssistantPanel({ copy, whatsapp, email, calcomUrl, onClo
     setBubbles(history);
     setDraft('');
     setBusy(true);
+    chatAbortRef.current?.abort();
+    const controller = new AbortController();
+    chatAbortRef.current = controller;
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           messages: history.slice(-12).map(({ role, content }) => ({ role, content })),
         }),
       });
+      if (controller.signal.aborted) return;
       if (response.status === 429) {
         push('assistant', copy.rateLimited);
         return;
@@ -139,9 +153,10 @@ export default function AssistantPanel({ copy, whatsapp, email, calcomUrl, onClo
       const data = (await response.json()) as { reply?: string };
       push('assistant', data.reply?.trim() || matchFaq(message).reply);
     } catch {
+      if (controller.signal.aborted) return;
       push('assistant', matchFaq(message).reply);
     } finally {
-      setBusy(false);
+      if (!controller.signal.aborted) setBusy(false);
     }
   };
 
@@ -328,8 +343,8 @@ export default function AssistantPanel({ copy, whatsapp, email, calcomUrl, onClo
               {busy ? copy.sending : copy.send}
             </button>
           </form>
-          {calcomUrl ? (
-            <a className="asst-book" href={calcomUrl} target="_blank" rel="noopener noreferrer">
+          {safeCalcomUrl ? (
+            <a className="asst-book" href={safeCalcomUrl} target="_blank" rel="noopener noreferrer">
               {copy.booking}
             </a>
           ) : null}

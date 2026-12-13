@@ -1,14 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
-import { About } from './components/About';
 import { AiRoiCalculator } from './components/AiRoiCalculator';
 import { AssistantLauncher } from './components/assistant/AssistantLauncher';
-import { BlogSection } from './components/BlogSection';
-import { Contact } from './components/Contact';
 import { Experience } from './components/experience/Experience';
 import { measureSections } from './components/experience/useNarrativeTracking';
 import { FaqSection } from './components/FaqSection';
-import { ServicesDetailPage } from './components/FeatureGrid';
 import { FirebaseProvider } from './components/FirebaseProvider';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
@@ -19,15 +15,58 @@ import { LanguageProvider, useContent, useLang } from './components/LanguageProv
 import { LivingFlow } from './components/LivingFlow';
 import { MethodSection } from './components/MethodSection';
 import { NarrativeRail } from './components/NarrativeRail';
-import { NotFound } from './components/NotFound';
-import { PricingSection } from './components/PricingSection';
 import { Reveal } from './components/Reveal';
 import { ShiftSection } from './components/ShiftSection';
 import { StickyWhatsApp } from './components/StickyWhatsApp';
 import { StudioAtmosphere } from './components/StudioAtmosphere';
-import { WorkCaseDetail, WorkSection } from './components/WorkSection';
 import { whatsappLink } from './content/types';
 import { getPageTitle, parseRoute, type AppRoute, type ParsedRoute } from './utils/siteLogic';
+
+const loadAbout = () => import('./components/About');
+const loadBlog = () => import('./components/BlogSection');
+const loadContact = () => import('./components/Contact');
+const loadServices = () => import('./components/FeatureGrid');
+const loadPricing = () => import('./components/PricingSection');
+const loadWork = () => import('./components/WorkSection');
+const loadNotFound = () => import('./components/NotFound');
+
+const About = lazy(() => loadAbout().then((m) => ({ default: m.About })));
+const BlogSection = lazy(() => loadBlog().then((m) => ({ default: m.BlogSection })));
+const Contact = lazy(() => loadContact().then((m) => ({ default: m.Contact })));
+const ServicesDetailPage = lazy(() =>
+  loadServices().then((m) => ({ default: m.ServicesDetailPage })),
+);
+const PricingSection = lazy(() => loadPricing().then((m) => ({ default: m.PricingSection })));
+const WorkSection = lazy(() => loadWork().then((m) => ({ default: m.WorkSection })));
+const WorkCaseDetail = lazy(() => loadWork().then((m) => ({ default: m.WorkCaseDetail })));
+const NotFound = lazy(() => loadNotFound().then((m) => ({ default: m.NotFound })));
+
+const ROUTE_PREFETCHERS: Partial<Record<AppRoute, () => Promise<unknown>>> = {
+  '/about': loadAbout,
+  '/blog': loadBlog,
+  '/contact': loadContact,
+  '/services': loadServices,
+  '/pricing': loadPricing,
+  '/work': loadWork,
+};
+
+const prefetchedRoutes = new Set<AppRoute>();
+
+function prefetchRoute(href: string) {
+  if (!href || href.startsWith('#') || href.startsWith('/#')) return;
+  const parsed = parseRoute(href);
+  if (prefetchedRoutes.has(parsed.route)) return;
+  const loader = ROUTE_PREFETCHERS[parsed.route];
+  if (!loader) return;
+  prefetchedRoutes.add(parsed.route);
+  void loader().catch(() => {
+    prefetchedRoutes.delete(parsed.route);
+  });
+}
+
+function RouteFallback() {
+  return <div className="route-loading-spacer" aria-hidden="true" />;
+}
 
 const HASH_TO_ROUTE: Record<string, { route: AppRoute; scrollId?: string }> = {
   top: { route: '/' },
@@ -62,12 +101,17 @@ function Shell() {
   }, [route, workSlug]);
 
   useEffect(() => {
+    let timer = 0;
     const onPopState = () => {
       setLocation(parseRoute(window.location.pathname));
-      window.setTimeout(() => measureSections(), 60);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => measureSections(), 60);
     };
     window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('popstate', onPopState);
+    };
   }, []);
 
   const navigate = useCallback(
@@ -131,7 +175,7 @@ function Shell() {
       <a href="#main" className="skip-link">
         {content.header.skip}
       </a>
-      <Header currentRoute={route} onNavigate={navigate} />
+      <Header currentRoute={route} onNavigate={navigate} onPrefetch={prefetchRoute} />
       <StudioAtmosphere />
       {(route === '/' || route === '/approach') && (
         <NarrativeRail mode={route === '/' ? 'home' : 'approach'} />
@@ -203,7 +247,9 @@ function Shell() {
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
             >
-              <ServicesDetailPage onNavigate={navigate} />
+              <Suspense fallback={<RouteFallback />}>
+                <ServicesDetailPage onNavigate={navigate} />
+              </Suspense>
               <AiRoiCalculator onNavigate={navigate} markerIndex="roi" />
             </motion.div>
           )}
@@ -216,11 +262,13 @@ function Shell() {
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
             >
-              {workSlug ? (
-                <WorkCaseDetail slug={workSlug} onNavigate={navigate} />
-              ) : (
-                <WorkSection isPageHeading onNavigate={navigate} />
-              )}
+              <Suspense fallback={<RouteFallback />}>
+                {workSlug ? (
+                  <WorkCaseDetail slug={workSlug} onNavigate={navigate} />
+                ) : (
+                  <WorkSection isPageHeading onNavigate={navigate} />
+                )}
+              </Suspense>
             </motion.div>
           )}
 
@@ -232,7 +280,9 @@ function Shell() {
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
             >
-              <PricingSection isPageHeading />
+              <Suspense fallback={<RouteFallback />}>
+                <PricingSection isPageHeading />
+              </Suspense>
               <AiRoiCalculator onNavigate={navigate} markerIndex="roi" />
               <FaqSection onNavigate={navigate} markerIndex="faq" />
             </motion.div>
@@ -246,7 +296,9 @@ function Shell() {
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
             >
-              <BlogSection isPageHeading onNavigate={navigate} />
+              <Suspense fallback={<RouteFallback />}>
+                <BlogSection isPageHeading onNavigate={navigate} />
+              </Suspense>
             </motion.div>
           )}
 
@@ -258,7 +310,9 @@ function Shell() {
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
             >
-              <Contact isPageHeading />
+              <Suspense fallback={<RouteFallback />}>
+                <Contact isPageHeading />
+              </Suspense>
             </motion.div>
           )}
 
@@ -270,7 +324,9 @@ function Shell() {
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
             >
-              <About isPageHeading onNavigate={navigate} />
+              <Suspense fallback={<RouteFallback />}>
+                <About isPageHeading onNavigate={navigate} />
+              </Suspense>
             </motion.div>
           )}
 
@@ -282,13 +338,15 @@ function Shell() {
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
             >
-              <NotFound onNavigate={navigate} />
+              <Suspense fallback={<RouteFallback />}>
+                <NotFound onNavigate={navigate} />
+              </Suspense>
             </motion.div>
           )}
         </AnimatePresence>
       </main>
 
-      <Footer onNavigate={navigate} />
+      <Footer onNavigate={navigate} onPrefetch={prefetchRoute} />
       <StickyWhatsApp href={content.hero.whatsappLink} label={content.hero.primaryCta} />
       <AssistantLauncher
         copy={content.assistant}

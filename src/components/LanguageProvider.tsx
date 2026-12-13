@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -14,7 +15,22 @@ export type Lang = 'en' | 'bn';
 
 const LANG_STORAGE_KEY = 'htl-lang';
 let bnCache: SiteContent | null = null;
-const loadBn = () => import('../content/bn').then((m) => (bnCache = m.bn));
+let bnPromise: Promise<SiteContent | null> | null = null;
+const loadBn = (): Promise<SiteContent | null> => {
+  if (bnCache) return Promise.resolve(bnCache);
+  if (!bnPromise) {
+    bnPromise = import('../content/bn')
+      .then((m) => {
+        bnCache = m.bn;
+        return m.bn;
+      })
+      .catch(() => {
+        bnPromise = null;
+        return null;
+      });
+  }
+  return bnPromise;
+};
 
 const listeners = new Set<() => void>();
 
@@ -70,8 +86,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (lang !== 'bn' || bn) return;
     let cancelled = false;
-    loadBn().then((content) => {
-      if (!cancelled) setBn(content);
+    void loadBn().then((loaded) => {
+      if (!cancelled && loaded) setBn(loaded);
     });
     return () => {
       cancelled = true;
@@ -81,12 +97,12 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const setLang = useCallback((next: Lang) => setLangEverywhere(next), []);
   const activeLang: Lang = lang === 'bn' && bn ? 'bn' : 'en';
   const content = activeLang === 'bn' && bn ? bn : en;
-
-  return (
-    <LanguageContext.Provider value={{ lang: activeLang, setLang, content }}>
-      {children}
-    </LanguageContext.Provider>
+  const value = useMemo(
+    () => ({ lang: activeLang, setLang, content }),
+    [activeLang, setLang, content],
   );
+
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 
 export function useContent(): SiteContent {

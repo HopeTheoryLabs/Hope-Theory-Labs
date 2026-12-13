@@ -4,11 +4,30 @@ import { experienceActions, frameState, invalidateFrame } from './store';
 
 const REDUCED_QUERY = '(prefers-reduced-motion: reduce)';
 
+let cachedTops: number[] = [];
+
+function computeScrollProgress(scrollY: number) {
+  frameState.scrollY = scrollY;
+  frameState.ppTarget = stageProgress(scrollY, cachedTops);
+
+  const sections = frameState.sections;
+  const maxIndex = Math.max(0, sections.length - 1);
+  let t = 0;
+  for (let i = 0; i < sections.length; i++) {
+    if (scrollY >= sections[i].top) t = i;
+  }
+  const next = sections[Math.min(t + 1, maxIndex)];
+  const cur = sections[t];
+  if (next && cur && scrollY > cur.top && next.top > cur.top) {
+    t += (scrollY - cur.top) / (next.top - cur.top);
+  }
+  frameState.t = t;
+}
+
 export function measureSections() {
   const scrollY = window.scrollY;
   frameState.vh = window.innerHeight;
   frameState.vw = window.innerWidth;
-  frameState.scrollY = scrollY;
 
   const sections = [];
   const tops: number[] = [];
@@ -24,19 +43,8 @@ export function measureSections() {
     tops.push(top);
   }
   frameState.sections = sections;
-  frameState.ppTarget = stageProgress(scrollY, tops);
-
-  const maxIndex = Math.max(0, sections.length - 1);
-  let t = 0;
-  for (let i = 0; i < sections.length; i++) {
-    if (scrollY >= sections[i].top) t = i;
-  }
-  const next = sections[Math.min(t + 1, maxIndex)];
-  const cur = sections[t];
-  if (next && cur && scrollY > cur.top && next.top > cur.top) {
-    t += (scrollY - cur.top) / (next.top - cur.top);
-  }
-  frameState.t = t;
+  cachedTops = tops;
+  computeScrollProgress(scrollY);
 }
 
 export function useNarrativeTracking() {
@@ -57,7 +65,11 @@ export function useNarrativeTracking() {
     };
 
     const onScroll = () => {
-      measureSections();
+      if (cachedTops.length === 0) {
+        measureSections();
+      } else {
+        computeScrollProgress(window.scrollY);
+      }
       invalidateFrame();
     };
 
@@ -103,21 +115,23 @@ export function useNarrativeTracking() {
       pd = false;
     };
 
+    const onPointerCancel = () => {
+      pd = false;
+    };
+
     const onPointerLeave = () => {
       frameState.pointer.active = false;
     };
 
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', scheduleMeasure);
+    window.addEventListener('resize', scheduleMeasure, { passive: true });
     window.addEventListener('orientationchange', scheduleMeasure);
     window.addEventListener('load', scheduleMeasure);
     document.fonts?.ready.then(scheduleMeasure).catch(() => {});
-    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('pointerup', onPointerUp);
-    window.addEventListener('pointercancel', () => {
-      pd = false;
-    });
+    window.addEventListener('pointerup', onPointerUp, { passive: true });
+    window.addEventListener('pointercancel', onPointerCancel);
     document.documentElement.addEventListener('pointerleave', onPointerLeave);
     window.addEventListener('blur', onPointerLeave);
 
@@ -135,6 +149,7 @@ export function useNarrativeTracking() {
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerCancel);
       document.documentElement.removeEventListener('pointerleave', onPointerLeave);
       window.removeEventListener('blur', onPointerLeave);
       ro?.disconnect();

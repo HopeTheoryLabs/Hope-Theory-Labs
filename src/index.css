@@ -75,12 +75,15 @@ body {
   display: inline-block;
   overflow: hidden;
   vertical-align: bottom;
-  padding-bottom: 0.14em;
-  margin-bottom: -0.14em;
+  padding-top: 0.14em;
+  margin-top: -0.14em;
+  padding-bottom: 0.16em;
+  margin-bottom: -0.16em;
 }
 
 .word-reveal .word-inner {
   display: inline-block;
+  will-change: transform, opacity;
 }
 
 /* Section reveal */
@@ -634,20 +637,20 @@ html[data-experience="webgl"] .hero-fallback {
 .hero-headline-aura::before {
   content: '';
   position: absolute;
-  inset: -26px -34px;
+  inset: -28px -36px;
   z-index: -1;
   border-radius: 36px;
   background: radial-gradient(
-    ellipse 64% 60% at 40% 52%,
-    rgba(218, 170, 74, 0.28) 0%,
-    rgba(130, 166, 210, 0.12) 48%,
-    transparent 78%
+    ellipse 58% 62% at var(--aura-x, 38%) var(--aura-y, 50%),
+    rgba(226, 182, 86, 0.3) 0%,
+    rgba(130, 168, 214, 0.14) 46%,
+    transparent 76%
   );
-  filter: blur(26px);
+  filter: blur(28px);
   opacity: 0;
-  transform: scale(0.96);
+  transform: scale(0.95);
   pointer-events: none;
-  transition: opacity 360ms var(--ease-signature), transform 440ms var(--ease-signature);
+  transition: opacity 320ms var(--ease-signature), transform 420ms var(--ease-signature);
 }
 
 .hero-headline-aura::after {
@@ -661,15 +664,16 @@ html[data-experience="webgl"] .hero-fallback {
   background: linear-gradient(
     90deg,
     rgba(255, 255, 255, 0) 0%,
-    rgba(246, 224, 164, 0.85) 28%,
-    rgba(184, 137, 47, 0.95) 62%,
+    rgba(248, 226, 168, 0.9) 24%,
+    rgba(206, 156, 56, 0.95) 58%,
+    rgba(130, 168, 214, 0.52) 82%,
     rgba(184, 137, 47, 0) 100%
   );
   opacity: 0;
-  transform: scaleX(0.72);
+  transform: scaleX(0.68);
   transform-origin: left center;
   pointer-events: none;
-  transition: opacity 340ms var(--ease-signature), transform 420ms var(--ease-signature);
+  transition: opacity 320ms var(--ease-signature), transform 420ms var(--ease-signature);
 }
 
 .hero-headline-aura:hover::before {
@@ -678,7 +682,7 @@ html[data-experience="webgl"] .hero-fallback {
 }
 
 .hero-headline-aura:hover::after {
-  opacity: 0.9;
+  opacity: 0.92;
   transform: scaleX(1);
 }
 
@@ -691,22 +695,37 @@ html[data-experience="webgl"] .hero-fallback {
   color: var(--color-gold);
 }
 
+.hero-headline-aura .hero-line-primary,
+.hero-headline-aura .hero-line-accent {
+  transition: filter 300ms var(--ease-signature);
+}
+
 .hero-headline-aura .word-inner {
-  transition: color 240ms var(--ease-signature), text-shadow 300ms var(--ease-signature);
+  transition: color 240ms var(--ease-signature);
+}
+
+.hero-headline-aura:hover .hero-line-primary {
+  filter: drop-shadow(0 0 20px rgba(255, 240, 198, 0.32));
+}
+
+.hero-headline-aura:hover .hero-line-accent {
+  filter: drop-shadow(0 0 24px rgba(242, 192, 76, 0.46));
 }
 
 .hero-headline-aura:hover .hero-line-primary .word-inner {
   color: #ffffff;
-  text-shadow:
-    0 0 28px rgba(246, 226, 172, 0.36),
-    0 0 10px rgba(255, 255, 255, 0.24);
+}
+
+.hero-headline-aura:hover .hero-line-primary .word-inner:hover {
+  color: #fff6db;
 }
 
 .hero-headline-aura:hover .hero-line-accent .word-inner {
-  color: #f0ca72;
-  text-shadow:
-    0 0 32px rgba(214, 162, 56, 0.52),
-    0 0 12px rgba(248, 222, 148, 0.32);
+  color: #eab951;
+}
+
+.hero-headline-aura:hover .hero-line-accent .word-inner:hover {
+  color: #ffe399;
 }
 
 .hero-subtitle-aura {
@@ -721,16 +740,16 @@ html[data-experience="webgl"] .hero-fallback {
   inset: -10px -18px;
   z-index: -1;
   border-radius: 18px;
-  background: linear-gradient(
-    105deg,
-    rgba(218, 170, 74, 0.16) 0%,
-    rgba(130, 166, 210, 0.08) 58%,
-    transparent 100%
+  background: radial-gradient(
+    260px circle at var(--aura-x, 34%) var(--aura-y, 50%),
+    rgba(224, 178, 82, 0.22) 0%,
+    rgba(130, 168, 214, 0.1) 52%,
+    transparent 80%
   );
-  filter: blur(14px);
+  filter: blur(16px);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 320ms var(--ease-signature);
+  transition: opacity 300ms var(--ease-signature);
 }
 
 .hero-subtitle-aura:hover::before {
@@ -741,8 +760,9 @@ html[data-experience="webgl"] .hero-fallback {
   display: inline;
   background-image: linear-gradient(
     90deg,
-    rgba(246, 224, 164, 0.72) 0%,
-    rgba(184, 137, 47, 0.85) 60%,
+    rgba(248, 226, 168, 0.82) 0%,
+    rgba(202, 152, 54, 0.9) 55%,
+    rgba(130, 168, 214, 0.45) 82%,
     rgba(184, 137, 47, 0) 100%
   );
   background-repeat: no-repeat;
@@ -750,9 +770,9 @@ html[data-experience="webgl"] .hero-fallback {
   background-size: 0% 1px;
   padding-bottom: 2px;
   transition:
-    color 260ms var(--ease-signature),
-    text-shadow 300ms var(--ease-signature),
-    background-size 380ms var(--ease-signature);
+    color 240ms var(--ease-signature),
+    text-shadow 280ms var(--ease-signature),
+    background-size 360ms var(--ease-signature);
 }
 
 .hero-tagline {
@@ -762,22 +782,55 @@ html[data-experience="webgl"] .hero-fallback {
 }
 
 .hero-tagline.hero-subtitle-aura:hover .hero-subtitle-text {
-  color: #fffaf0;
+  color: #fff9ec;
   background-size: 100% 1px;
-  text-shadow: 0 0 20px rgba(232, 190, 102, 0.36);
+  text-shadow: 0 0 22px rgba(232, 190, 102, 0.38);
 }
 
 .hero-subheading {
   max-width: 58ch;
   margin: 14px 0 0;
+  padding-bottom: 6px;
   color: #a3acb8;
   font-size: clamp(16px, 1.3vw, 18.5px);
   line-height: 1.58;
 }
 
+.hero-subheading .hero-subtitle-text {
+  background-image: none;
+  padding-bottom: 0;
+}
+
+.hero-subheading.hero-subtitle-aura::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: min(260px, 55%);
+  height: 1px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(248, 226, 168, 0.78) 0%,
+    rgba(202, 152, 54, 0.85) 55%,
+    rgba(130, 168, 214, 0.4) 84%,
+    rgba(184, 137, 47, 0) 100%
+  );
+  opacity: 0;
+  transform: scaleX(0.45);
+  transform-origin: left center;
+  pointer-events: none;
+  transition: opacity 300ms var(--ease-signature), transform 380ms var(--ease-signature);
+}
+
+.hero-subheading.hero-subtitle-aura:hover::after {
+  opacity: 0.9;
+  transform: scaleX(1);
+}
+
 .hero-subheading.hero-subtitle-aura:hover .hero-subtitle-text {
-  color: #e4e9f0;
-  text-shadow: 0 0 18px rgba(184, 137, 47, 0.22);
+  color: #edf2f8;
+  text-shadow: 0 0 18px rgba(212, 166, 70, 0.24);
 }
 
 .hero-actions {
@@ -5444,4 +5497,14 @@ html[lang="bn"] h2,
   }
 }
 
+/* Lazy route transition spacer (prevents footer jump during chunk load) */
+.route-loading-spacer {
+  min-height: 62vh;
+}
+
+.contact-form input[aria-invalid='true'],
+.contact-form textarea[aria-invalid='true'] {
+  border-color: rgba(248, 113, 113, 0.72);
+  box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.25);
+}
 

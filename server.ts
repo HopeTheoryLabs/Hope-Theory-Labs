@@ -103,6 +103,20 @@ async function askGroq(
   }
 }
 
+let cachedGeminiClient: { key: string; client: GoogleGenAI } | null = null;
+
+function getGeminiClient(apiKey: string): GoogleGenAI {
+  if (cachedGeminiClient && cachedGeminiClient.key === apiKey) {
+    return cachedGeminiClient.client;
+  }
+  const client = new GoogleGenAI({
+    apiKey,
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  });
+  cachedGeminiClient = { key: apiKey, client };
+  return client;
+}
+
 async function askGemini(
   turns: Array<{ role: 'user' | 'assistant'; content: string }>,
   system: string,
@@ -110,10 +124,7 @@ async function askGemini(
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) return null;
   try {
-    const ai = new GoogleGenAI({
-      apiKey,
-      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-    });
+    const ai = getGeminiClient(apiKey);
     const history = turns.slice(0, -1).map((t) => ({
       role: t.role === 'assistant' ? ('model' as const) : ('user' as const),
       parts: [{ text: t.content.slice(0, 1000) }],
@@ -177,10 +188,11 @@ async function sendResendLeadEmail(lead: {
     `</div>`,
   ].join('');
 
+  const safeSubjectName = lead.name.replace(/[\r\n]+/g, ' ').trim();
   const payload: Record<string, unknown> = {
     from,
     to: [to],
-    subject: `New website enquiry — ${lead.name}`,
+    subject: `New website enquiry — ${safeSubjectName}`,
     text: lines.join('\n'),
     html,
   };
@@ -211,6 +223,7 @@ async function sendResendLeadEmail(lead: {
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '512kb' }));
 
   const securityHeaders = buildSecurityHeaders(isProduction);
@@ -220,6 +233,29 @@ async function startServer() {
     }
     next();
   });
+
+  app.use(
+    (
+      err: unknown,
+      req: express.Request,
+      res: express.Response,
+      next: express.NextFunction,
+    ) => {
+      if (err && typeof err === 'object' && 'type' in err && (err as { type?: string }).type === 'entity.parse.failed') {
+        res.status(400).json({ error: 'invalid_json' });
+        return;
+      }
+      if (err && typeof err === 'object' && 'type' in err && (err as { type?: string }).type === 'entity.too.large') {
+        res.status(413).json({ error: 'payload_too_large' });
+        return;
+      }
+      if (req.originalUrl.startsWith('/api/')) {
+        res.status(500).json({ error: 'server_error' });
+        return;
+      }
+      next(err);
+    },
+  );
 
   app.get('/api/health', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store, max-age=0');
@@ -435,9 +471,17 @@ async function startServer() {
     const distPath = path.resolve(__dirname, 'dist');
     const distHtml = fs.readFileSync(path.join(distPath, 'index.html'), 'utf8');
     app.use(
+      '/assets',
+      express.static(path.join(distPath, 'assets'), {
+        index: false,
+        immutable: true,
+        maxAge: '1y',
+      }),
+    );
+    app.use(
       express.static(distPath, {
         index: false,
-        maxAge: '1d',
+        maxAge: '1h',
       }),
     );
     app.get('*', (req, res) => {
@@ -447,13 +491,25 @@ async function startServer() {
       }
       const seo = resolveRouteSeo(req.originalUrl, canonicalOrigin);
       const html = injectRouteSeo(distHtml, seo);
-      res.status(seo.status).setHeader('Content-Type', 'text/html; charset=utf-8').send(html);
+      res
+        .status(seo.status)
+        .setHeader('Content-Type', 'text/html; charset=utf-8')
+        .setHeader('Cache-Control', 'no-cache')
+        .send(html);
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Hope Theory Labs server running on http://0.0.0.0:${PORT}`);
   });
+
+  const shutdown = () => {
+    server.close(() => {
+      process.exit(0);
+    });
+  };
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
 }
 
 startServer().catch((err) => {

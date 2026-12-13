@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
   type ReactNode,
 } from 'react';
@@ -113,22 +114,23 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
   const clearAuthError = useCallback(() => setAuthError(null), []);
 
+  const contextValue = useMemo<FirebaseContextValue>(
+    () => ({
+      user,
+      authReady,
+      isAdmin,
+      signingIn,
+      authError,
+      signInAdmin,
+      signOutAdmin,
+      clearAuthError,
+    }),
+    [user, authReady, isAdmin, signingIn, authError, signInAdmin, signOutAdmin, clearAuthError],
+  );
+
   return (
     <FirestoreErrorBoundary>
-      <FirebaseContext.Provider
-        value={{
-          user,
-          authReady,
-          isAdmin,
-          signingIn,
-          authError,
-          signInAdmin,
-          signOutAdmin,
-          clearAuthError,
-        }}
-      >
-        {children}
-      </FirebaseContext.Provider>
+      <FirebaseContext.Provider value={contextValue}>{children}</FirebaseContext.Provider>
     </FirestoreErrorBoundary>
   );
 }

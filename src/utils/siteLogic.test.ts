@@ -8,6 +8,7 @@ import {
   formatBdt,
   getPageTitle,
   incrementPhoneItem,
+  isSafeExternalUrl,
   normalizeRoute,
   parseRoute,
   validateContactBrief,
@@ -315,3 +316,29 @@ test('WebGL frame monitor detects sustained slow frames, ignores tab-hidden spik
   }
   assert.equal(downgradeCalls, 1);
 });
+
+test('malformed URI routes, external URL safety, bilingual form validation, and prod CSP hardening', () => {
+  // Malformed percent-encoding in /work/:slug returns /404 safely instead of throwing URIError
+  assert.deepEqual(parseRoute('/work/%E0%A4%A'), { route: '/404', workSlug: null });
+
+  // External URL validation blocks unsafe schemes
+  assert.equal(isSafeExternalUrl('https://cal.com/hopetheorylabs/intro'), true);
+  assert.equal(isSafeExternalUrl('http://localhost:3000'), true);
+  assert.equal(isSafeExternalUrl('javascript:alert(1)'), false);
+  assert.equal(isSafeExternalUrl('data:text/html,<script>alert(1)</script>'), false);
+  assert.equal(isSafeExternalUrl('not-a-url'), false);
+
+  // Bilingual Bangla contact validation returns Bangla guidance
+  const bnErrors = validateContactBrief('', 'hi', 'bad', 'bn');
+  assert.equal(bnErrors.valid, false);
+  assert.match(bnErrors.errors.name ?? '', /[\u0980-\u09FF]/);
+  assert.match(bnErrors.errors.contact ?? '', /[\u0980-\u09FF]/);
+  assert.match(bnErrors.errors.need ?? '', /[\u0980-\u09FF]/);
+
+  // Production CSP omits unsafe-eval while development retains it
+  const prodCsp = buildSecurityHeaders(true)['Content-Security-Policy'];
+  const devCsp = buildSecurityHeaders(false)['Content-Security-Policy'];
+  assert.equal(prodCsp.includes("'unsafe-eval'"), false);
+  assert.equal(devCsp.includes("'unsafe-eval'"), true);
+});
+

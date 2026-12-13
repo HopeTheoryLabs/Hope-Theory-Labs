@@ -29,7 +29,12 @@ export function parseRoute(pathname: string): ParsedRoute {
     return { route: '/', workSlug: null };
   }
   if (clean.startsWith('/work/')) {
-    const slug = decodeURIComponent(clean.slice('/work/'.length)).trim();
+    let slug = '';
+    try {
+      slug = decodeURIComponent(clean.slice('/work/'.length)).trim();
+    } catch {
+      return { route: '/404', workSlug: null };
+    }
     if ((KNOWN_WORK_SLUGS as readonly string[]).includes(slug)) {
       return { route: '/work', workSlug: slug };
     }
@@ -178,20 +183,36 @@ export function isValidClientContact(value: string): boolean {
   return CONTACT_EMAIL_RE.test(trimmed) || CONTACT_PHONE_RE.test(trimmed);
 }
 
+export function isSafeExternalUrl(raw?: string | null): boolean {
+  if (!raw || typeof raw !== 'string') return false;
+  try {
+    const parsed = new URL(raw.trim());
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 export function validateContactBrief(
   name: string,
   need: string,
   contact?: string,
+  lang: 'en' | 'bn' = 'en',
 ): ContactBriefValidation {
+  const isBn = lang === 'bn';
   const errors: ContactBriefValidation['errors'] = {};
   if (name.trim().length < 2) {
-    errors.name = 'Please tell us your name.';
+    errors.name = isBn ? 'অনুগ্রহ করে আপনার নাম লিখুন।' : 'Please tell us your name.';
   }
   if (contact !== undefined && !isValidClientContact(contact)) {
-    errors.contact = 'Please enter a valid WhatsApp number or email address.';
+    errors.contact = isBn
+      ? 'অনুগ্রহ করে একটি সঠিক WhatsApp নম্বর বা ইমেইল দিন।'
+      : 'Please enter a valid WhatsApp number or email address.';
   }
   if (need.trim().length < 5) {
-    errors.need = 'Please tell us what you want it to achieve.';
+    errors.need = isBn
+      ? 'অনুগ্রহ করে আপনার লক্ষ্য বা প্রজেক্টের সংক্ষিপ্ত বিবরণ লিখুন।'
+      : 'Please tell us what you want it to achieve.';
   }
   return {
     valid: Object.keys(errors).length === 0,

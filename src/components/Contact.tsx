@@ -11,11 +11,9 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
 
   const [name, setName] = useState('');
   const [contactInfo, setContactInfo] = useState('');
-  const [workType, setWorkType] = useState(content.contact.typeOptions[0] ?? 'Not sure yet');
+  const [workTypeIndex, setWorkTypeIndex] = useState(0);
   const [need, setNeed] = useState('');
-  const [timeframe, setTimeframe] = useState(
-    content.contact.timeframeOptions[0] ?? 'As soon as possible',
-  );
+  const [timeframeIndex, setTimeframeIndex] = useState(0);
   const [honeypot, setHoneypot] = useState('');
   const [errors, setErrors] = useState<{ name?: string; contact?: string; need?: string }>({});
   const [submitting, setSubmitting] = useState(false);
@@ -26,10 +24,16 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
     message: string;
   } | null>(null);
   const Heading = isPageHeading ? 'h1' : 'h2';
+  const workType =
+    content.contact.typeOptions[workTypeIndex] ?? content.contact.typeOptions[0] ?? 'Not sure yet';
+  const timeframe =
+    content.contact.timeframeOptions[timeframeIndex] ??
+    content.contact.timeframeOptions[0] ??
+    'As soon as possible';
 
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const check = validateContactBrief(name, need, contactInfo);
+    const check = validateContactBrief(name, need, contactInfo, lang);
     setErrors(check.errors);
     if (!check.valid) {
       setReadyHref(null);
@@ -141,6 +145,8 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
                 name="name"
                 autoComplete="name"
                 maxLength={80}
+                aria-invalid={Boolean(errors.name)}
+                aria-describedby={errors.name ? 'contact-err-name' : undefined}
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
@@ -149,7 +155,7 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
               />
             </label>
             {errors.name && (
-              <p className="contact-field-error" role="alert">
+              <p id="contact-err-name" className="contact-field-error" role="alert">
                 {errors.name}
               </p>
             )}
@@ -160,6 +166,8 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
                 name="contact"
                 autoComplete="email"
                 maxLength={120}
+                aria-invalid={Boolean(errors.contact)}
+                aria-describedby={errors.contact ? 'contact-err-contact' : undefined}
                 placeholder={isBn ? '017XXXXXXXX বা you@company.com' : '017XXXXXXXX or you@company.com'}
                 value={contactInfo}
                 onChange={(e) => {
@@ -169,7 +177,7 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
               />
             </label>
             {errors.contact && (
-              <p className="contact-field-error" role="alert">
+              <p id="contact-err-contact" className="contact-field-error" role="alert">
                 {errors.contact}
               </p>
             )}
@@ -178,11 +186,11 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
               {content.contact.typeLabel}
               <select
                 name="workType"
-                value={workType}
-                onChange={(e) => setWorkType(e.target.value)}
+                value={workTypeIndex}
+                onChange={(e) => setWorkTypeIndex(Number(e.target.value))}
               >
-                {content.contact.typeOptions.map((option) => (
-                  <option key={option} value={option}>
+                {content.contact.typeOptions.map((option, idx) => (
+                  <option key={option} value={idx}>
                     {option}
                   </option>
                 ))}
@@ -195,6 +203,8 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
                 name="need"
                 rows={3}
                 maxLength={540}
+                aria-invalid={Boolean(errors.need)}
+                aria-describedby={errors.need ? 'contact-err-need' : undefined}
                 value={need}
                 onChange={(e) => {
                   setNeed(e.target.value);
@@ -203,7 +213,7 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
               />
             </label>
             {errors.need && (
-              <p className="contact-field-error" role="alert">
+              <p id="contact-err-need" className="contact-field-error" role="alert">
                 {errors.need}
               </p>
             )}
@@ -212,11 +222,11 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
               {content.contact.timeframeLabel}
               <select
                 name="timeframe"
-                value={timeframe}
-                onChange={(e) => setTimeframe(e.target.value)}
+                value={timeframeIndex}
+                onChange={(e) => setTimeframeIndex(Number(e.target.value))}
               >
-                {content.contact.timeframeOptions.map((option) => (
-                  <option key={option} value={option}>
+                {content.contact.timeframeOptions.map((option, idx) => (
+                  <option key={option} value={idx}>
                     {option}
                   </option>
                 ))}

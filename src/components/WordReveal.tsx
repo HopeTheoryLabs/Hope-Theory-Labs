@@ -4,10 +4,10 @@ const SIGNATURE_EASE = [0.16, 1, 0.3, 1] as const;
 
 export const WORD_REVEAL_SPRING: Transition = {
   type: 'spring',
-  stiffness: 320,
-  damping: 20,
-  mass: 0.72,
-  velocity: 2.2,
+  stiffness: 420,
+  damping: 22,
+  mass: 0.58,
+  velocity: 3.4,
 };
 
 export function splitRevealWords(text: string): string[] {
@@ -25,8 +25,8 @@ interface WordRevealProps {
 export function WordReveal({
   text,
   startIndex = 0,
-  baseDelay = 0.06,
-  stagger = 0.056,
+  baseDelay = 0.04,
+  stagger = 0.044,
   spring = WORD_REVEAL_SPRING,
 }: WordRevealProps) {
   const prefersReduced = useReducedMotion();
@@ -46,7 +46,7 @@ export function WordReveal({
               initial={
                 prefersReduced
                   ? { opacity: 0 }
-                  : { y: '115%', scale: 0.94, opacity: 0 }
+                  : { y: '112%', scale: 0.92, opacity: 0 }
               }
               animate={
                 prefersReduced
@@ -57,17 +57,27 @@ export function WordReveal({
                 prefersReduced
                   ? undefined
                   : {
-                      y: -2,
-                      transition: { type: 'spring', stiffness: 420, damping: 24, mass: 0.5 },
+                      y: -3,
+                      scale: 1.02,
+                      transition: { type: 'spring', stiffness: 520, damping: 24, mass: 0.42 },
+                    }
+              }
+              whileTap={
+                prefersReduced
+                  ? undefined
+                  : {
+                      y: 0,
+                      scale: 0.985,
+                      transition: { type: 'spring', stiffness: 600, damping: 28, mass: 0.35 },
                     }
               }
               transition={
                 prefersReduced
-                  ? { duration: 0.22, ease: SIGNATURE_EASE }
+                  ? { duration: 0.2, ease: SIGNATURE_EASE }
                   : {
                       y: { ...spring, delay },
                       scale: { ...spring, delay },
-                      opacity: { duration: 0.3, delay, ease: SIGNATURE_EASE },
+                      opacity: { duration: 0.26, delay, ease: SIGNATURE_EASE },
                     }
               }
             >
