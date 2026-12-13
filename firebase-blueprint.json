@@ -1,0 +1,273 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public-safe workspace profile for an authenticated Hope Theory Labs client or studio operator.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name shown inside the workspace."
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Optional business or shop name."
+        },
+        "preferredTier": {
+          "type": "string",
+          "enum": ["Starter", "Pro", "Enterprise"],
+          "description": "Selected Hope Theory Labs service tier."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["ownerId", "displayName", "preferredTier", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated private PII record for an authenticated user (email and WhatsApp phone).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 24
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "email", "updatedAt"]
+    },
+    "ProjectBrief": {
+      "title": "ProjectBrief",
+      "description": "Client project enquiry and scope brief persisted to Firestore.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "businessName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "contactChannel": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["Starter", "Pro", "Enterprise"]
+        },
+        "serviceCategory": {
+          "type": "string",
+          "enum": ["WhatsApp Order", "Custom Development", "AI Integration", "Maintenance"]
+        },
+        "requirements": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000
+        },
+        "estimatedBdt": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "submitted", "reviewing", "approved"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "businessName",
+        "contactChannel",
+        "tier",
+        "serviceCategory",
+        "requirements",
+        "estimatedBdt",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConceptAsset": {
+      "title": "ConceptAsset",
+      "description": "Metadata for a user-saved Gemini concept image or design prompt.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 600
+        },
+        "model": {
+          "type": "string",
+          "enum": ["gemini-nano-banana-2.1", "gemini-3-pro-image-preview", "gemini-3.1-flash-lite-image"]
+        },
+        "resolution": {
+          "type": "string",
+          "enum": ["1K", "2K", "4K"]
+        },
+        "aspectRatio": {
+          "type": "string",
+          "enum": ["1:1", "16:9", "4:3", "3:4", "9:16"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "title", "prompt", "model", "resolution", "aspectRatio", "createdAt"]
+    },
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "Markdown blog or news article created and managed by an authenticated user or studio admin.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "author": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "publishedDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Engineering", "Storefronts", "AI & Workspace", "Release Notes"]
+        },
+        "excerpt": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "content": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 20000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "published"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "slug",
+        "author",
+        "publishedDate",
+        "category",
+        "excerpt",
+        "content",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-scoped workspace profile (non-PII)."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII document accessible only to the owning verified user or studio admin."
+    },
+    "/projectBriefs/{briefId}": {
+      "schema": { "$ref": "#/entities/ProjectBrief" },
+      "description": "Client website and AI integration project briefs scoped by ownerId."
+    },
+    "/conceptAssets/{assetId}": {
+      "schema": { "$ref": "#/entities/ConceptAsset" },
+      "description": "Saved Gemini concept image prompts and specifications scoped by ownerId."
+    },
+    "/blogPosts/{postId}": {
+      "schema": { "$ref": "#/entities/BlogPost" },
+      "description": "Markdown blog and news posts; published posts are publicly readable while drafts and mutations are owner/admin scoped."
+    }
+  }
+}

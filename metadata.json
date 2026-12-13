@@ -1,0 +1,8 @@
+{
+  "name": "Hope Theory Labs",
+  "description": "Mobile-first WhatsApp storefronts, custom web engineering, and connected Gemini AI & Google Workspace operations built in Dhaka.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
