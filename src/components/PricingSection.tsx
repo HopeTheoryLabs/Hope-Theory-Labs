@@ -40,6 +40,21 @@ export function PricingSection({ isPageHeading = false }: { isPageHeading?: bool
         <Heading id="pricing-heading">{pricing.heading}</Heading>
         <p className="pricing-intro">{pricing.intro}</p>
 
+        <nav
+          className="pricing-quick-nav"
+          aria-label={isBn ? 'মূল্যতালিকা ন্যাভিগেশন' : 'Pricing sections'}
+        >
+          <a href="#website-packages" className="text-link">
+            {isBn ? 'টাকা ওয়েবসাইট প্যাকেজ' : 'Fixed-price Taka packages'} <span aria-hidden="true">›</span>
+          </a>
+          <a href="#milestone-estimator" className="text-link">
+            {isBn ? '৫০/২৫/২৫ মাইলস্টোন হিসাব' : '50/25/25 milestone estimator'} <span aria-hidden="true">›</span>
+          </a>
+          <a href="#roi-calculator" className="text-link">
+            {isBn ? 'AI ROI হিসাব করুন' : 'AI ROI calculator'} <span aria-hidden="true">›</span>
+          </a>
+        </nav>
+
         {/* Lead Scoped Engineering & AI Engagements */}
         <h2 className="pricing-subhead pricing-scoped-heading">{pricing.aiHeading}</h2>
         <ul className="pricing-ai" role="list">
@@ -99,6 +114,7 @@ export function PricingSection({ isPageHeading = false }: { isPageHeading?: bool
         </ul>
 
         <div
+          id="milestone-estimator"
           className="pricing-estimator"
           aria-label={isBn ? 'ইন্টারেক্টিভ মাইলস্টোন হিসাব' : 'Interactive milestone estimator'}
         >

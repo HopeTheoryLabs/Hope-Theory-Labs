@@ -33,7 +33,7 @@
   --font-instrument-sans: "Instrument Sans";
   --font-newsreader: "Newsreader";
   --font-hind-siliguri: "Hind Siliguri";
-  --font-jetbrains-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --font-jetbrains-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --ease-signature: cubic-bezier(0.16, 1, 0.3, 1);
   --motion-ms: 600ms;
   --color-ink: var(--htl-night);
@@ -375,9 +375,12 @@ html::after {
   left: -1px;
   top: 0;
   width: 1px;
+  height: 100%;
   display: block;
   background: var(--color-gold);
-  transition: height 400ms var(--ease-signature);
+  transform: scaleY(0);
+  transform-origin: top center;
+  will-change: transform;
 }
 
 .narrative-rail-stops {
@@ -5507,4 +5510,114 @@ html[lang="bn"] h2,
   border-color: rgba(248, 113, 113, 0.72);
   box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.25);
 }
+
+/* Typographic refinement: balanced display headlines & tabular metrics */
+main h1,
+main h2 {
+  text-wrap: balance;
+}
+
+.pricing-price,
+.pricing-est-metric b,
+.pricing-addons b,
+.roi-kpi-value,
+.roi-slider-value,
+.roi-breakdown-value,
+.studio-proof-item dd {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Unboxed Dhaka Studio Proof Strip (zero pills, architectural hairline rules) */
+.studio-proof-strip {
+  margin: 0 0 28px;
+  padding: 18px 0;
+  border-top: 1px solid rgba(238, 240, 242, 0.1);
+  border-bottom: 1px solid rgba(238, 240, 242, 0.1);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px 24px;
+}
+
+.studio-proof-item {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+}
+
+.studio-proof-item dd {
+  margin: 0;
+  color: #eef0f2;
+  font: 500 clamp(17px, 1.5vw, 22px)/1.2 var(--font-heading);
+  letter-spacing: -0.02em;
+}
+
+.studio-proof-item dt {
+  margin: 0;
+  color: #939eae;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+/* Services & Pricing Editorial Quick-Jump Bars */
+.services-quick-nav {
+  margin: 26px 0 36px;
+  padding: 14px 0;
+  border-top: 1px solid rgba(238, 240, 242, 0.1);
+  border-bottom: 1px solid rgba(238, 240, 242, 0.1);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 20px;
+}
+
+.services-quick-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 0;
+  color: #c5cdd7;
+  text-decoration: none;
+  font-size: 13.5px;
+  line-height: 1.4;
+  transition: color 180ms var(--ease-signature);
+}
+
+.services-quick-link:hover,
+.services-quick-link:focus-visible {
+  color: #ffffff;
+}
+
+.services-quick-index {
+  color: var(--color-gold);
+  font: 500 11px var(--font-jetbrains-mono), monospace;
+  letter-spacing: 0.08em;
+  flex: none;
+}
+
+.pricing-quick-nav {
+  margin: 18px 0 30px;
+  padding: 12px 0;
+  border-top: 1px solid rgba(238, 240, 242, 0.09);
+  border-bottom: 1px solid rgba(238, 240, 242, 0.09);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 28px;
+}
+
+@media (max-width: 900px) {
+  .studio-proof-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .services-quick-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .studio-proof-strip,
+  .services-quick-nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 

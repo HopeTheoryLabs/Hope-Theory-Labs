@@ -6,20 +6,37 @@ import { WhatsAppCta } from './WhatsAppCta';
 
 interface HomeOverviewProps {
   onNavigate: (href: string) => void;
+  onPrefetch?: (href: string) => void;
 }
 
-export function HomeOverview({ onNavigate }: HomeOverviewProps) {
+export function HomeOverview({ onNavigate, onPrefetch }: HomeOverviewProps) {
   const content = useContent();
   const { lang } = useLang();
   const isBn = lang === 'bn';
   const { services, work, about, contact } = content;
   const latestNotes = getFeaturedOrLatestPosts(INITIAL_BLOG_POSTS, 3);
 
+  const proofMetrics = isBn
+    ? [
+        { value: '৬টি', label: 'মূল ইঞ্জিনিয়ারিং সেবা' },
+        { value: '৫০ / ২৫ / ২৫', label: 'স্বচ্ছ মাইলস্টোন পেমেন্ট' },
+        { value: '১০০%', label: 'ক্লায়েন্ট কোড ও ডোমেইন মালিকানা' },
+        { value: 'ঢাকা · সরাসরি', label: 'ইঞ্জিনিয়ারদের সাথে কাজ, কোনো মধ্যস্বত্বভোগী নয়' },
+      ]
+    : [
+        { value: '06', label: 'Core engineering capabilities' },
+        { value: '50 / 25 / 25', label: 'Transparent milestone billing' },
+        { value: '100%', label: 'Client code & domain ownership' },
+        { value: 'Dhaka · Direct', label: 'Builders in the room, zero account layers' },
+      ];
+
   const handleNav = (e: MouseEvent<HTMLAnchorElement>, href: string) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
     onNavigate(href);
   };
+
+  const prefetch = (href: string) => onPrefetch?.(href);
 
   return (
     <section
@@ -41,6 +58,8 @@ export function HomeOverview({ onNavigate }: HomeOverviewProps) {
               <a
                 href="/services"
                 className="text-link"
+                onMouseEnter={() => prefetch('/services')}
+                onFocus={() => prefetch('/services')}
                 onClick={(e) => handleNav(e, '/services')}
               >
                 {isBn ? 'সম্পূর্ণ সেবার বিবরণ' : 'Full services breakdown'} <span aria-hidden="true">›</span>
@@ -48,6 +67,8 @@ export function HomeOverview({ onNavigate }: HomeOverviewProps) {
               <a
                 href="/pricing"
                 className="text-link"
+                onMouseEnter={() => prefetch('/pricing')}
+                onFocus={() => prefetch('/pricing')}
                 onClick={(e) => handleNav(e, '/pricing')}
               >
                 {isBn ? 'প্যাকেজ ও মূল্য' : 'Packages & pricing'} <span aria-hidden="true">›</span>
@@ -62,13 +83,24 @@ export function HomeOverview({ onNavigate }: HomeOverviewProps) {
             </div>
           </div>
 
+          <dl className="studio-proof-strip" aria-label={isBn ? 'স্টুডিওর মূল নিশ্চয়তা' : 'Studio guarantees'}>
+            {proofMetrics.map((metric) => (
+              <div key={metric.label} className="studio-proof-item">
+                <dt>{metric.label}</dt>
+                <dd>{metric.value}</dd>
+              </div>
+            ))}
+          </dl>
+
           <ol className="home-pillars-grid" role="list">
             {services.pillars.map((pillar, idx) => (
               <li key={pillar.slug} className="home-pillar-card">
                 <a
                   href={`/services#${pillar.slug}`}
                   className="home-pillar-link"
-                  onClick={(e) => handleNav(e, '/services')}
+                  onMouseEnter={() => prefetch('/services')}
+                  onFocus={() => prefetch('/services')}
+                  onClick={(e) => handleNav(e, `/services#${pillar.slug}`)}
                 >
                   <div className="home-card-kicker">
                     <span className="home-card-index">0{idx + 1}</span>
@@ -92,9 +124,11 @@ export function HomeOverview({ onNavigate }: HomeOverviewProps) {
               </p>
             </div>
             <a
-              href="/pricing"
+              href="/pricing#website-packages"
               className="text-link shrink-0"
-              onClick={(e) => handleNav(e, '/pricing')}
+              onMouseEnter={() => prefetch('/pricing')}
+              onFocus={() => prefetch('/pricing')}
+              onClick={(e) => handleNav(e, '/pricing#website-packages')}
             >
               {isBn ? 'টাকা প্যাকেজ তুলনা করুন' : 'Compare taka packages'} <span aria-hidden="true">›</span>
             </a>
@@ -109,7 +143,13 @@ export function HomeOverview({ onNavigate }: HomeOverviewProps) {
               <h2>{work.heading}</h2>
               <p className="home-overview-lead">{work.intro}</p>
             </div>
-            <a href="/work" className="text-link shrink-0" onClick={(e) => handleNav(e, '/work')}>
+            <a
+              href="/work"
+              className="text-link shrink-0"
+              onMouseEnter={() => prefetch('/work')}
+              onFocus={() => prefetch('/work')}
+              onClick={(e) => handleNav(e, '/work')}
+            >
               {isBn
                 ? `সব ${work.cases.length}টি কেস স্টাডি দেখুন`
                 : `Explore all ${work.cases.length} case studies`}{' '}
@@ -123,6 +163,8 @@ export function HomeOverview({ onNavigate }: HomeOverviewProps) {
                 <a
                   href={`/work/${item.slug}`}
                   className="home-work-card"
+                  onMouseEnter={() => prefetch('/work')}
+                  onFocus={() => prefetch('/work')}
                   onClick={(e) => handleNav(e, `/work/${item.slug}`)}
                 >
                   <div className="home-card-kicker">
@@ -146,7 +188,13 @@ export function HomeOverview({ onNavigate }: HomeOverviewProps) {
           <div className="home-journal-preview">
             <div className="home-subhead-row">
               <p className="eyebrow">{isBn ? 'স্টুডিও জার্নাল' : 'Studio Journal'}</p>
-              <a href="/blog" className="text-link" onClick={(e) => handleNav(e, '/blog')}>
+              <a
+                href="/blog"
+                className="text-link"
+                onMouseEnter={() => prefetch('/blog')}
+                onFocus={() => prefetch('/blog')}
+                onClick={(e) => handleNav(e, '/blog')}
+              >
                 {isBn ? 'সব ৫টি লেখা' : 'All 5 essays'} <span aria-hidden="true">›</span>
               </a>
             </div>
@@ -156,6 +204,8 @@ export function HomeOverview({ onNavigate }: HomeOverviewProps) {
                   <a
                     href="/blog"
                     className="home-journal-item"
+                    onMouseEnter={() => prefetch('/blog')}
+                    onFocus={() => prefetch('/blog')}
                     onClick={(e) => handleNav(e, '/blog')}
                   >
                     <div className="home-card-kicker">
@@ -186,11 +236,19 @@ export function HomeOverview({ onNavigate }: HomeOverviewProps) {
               <a
                 href="/contact"
                 className="text-link"
+                onMouseEnter={() => prefetch('/contact')}
+                onFocus={() => prefetch('/contact')}
                 onClick={(e) => handleNav(e, '/contact')}
               >
                 {isBn ? 'প্রজেক্ট ব্রিফ ফর্ম' : 'Project brief form'} <span aria-hidden="true">›</span>
               </a>
-              <a href="/about" className="text-link" onClick={(e) => handleNav(e, '/about')}>
+              <a
+                href="/about"
+                className="text-link"
+                onMouseEnter={() => prefetch('/about')}
+                onFocus={() => prefetch('/about')}
+                onClick={(e) => handleNav(e, '/about')}
+              >
                 {isBn ? 'স্টুডিও সম্পর্কে' : 'About the studio'} <span aria-hidden="true">›</span>
               </a>
             </div>

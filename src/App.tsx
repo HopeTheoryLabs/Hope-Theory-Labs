@@ -207,7 +207,7 @@ function Shell() {
                 <HowItWorksTimeline />
               </Reveal>
               <Reveal>
-                <HomeOverview onNavigate={navigate} />
+                <HomeOverview onNavigate={navigate} onPrefetch={prefetchRoute} />
               </Reveal>
               <Reveal>
                 <AiRoiCalculator onNavigate={navigate} markerIndex="007" />

@@ -5,69 +5,11 @@ import { LightboxModal, type LightboxItem } from './LightboxModal';
 import { SectionMarker } from './SectionMarker';
 import { WhatsAppCta } from './WhatsAppCta';
 
-interface FeatureGridProps {
+interface ServicesDetailPageProps {
   onNavigate?: (href: string) => void;
 }
 
-export function FeatureGrid({ onNavigate }: FeatureGridProps) {
-  const content = useContent();
-  const { services } = content;
-
-  const handleNav = (href: string, e: MouseEvent<HTMLAnchorElement>) => {
-    if (!onNavigate) return;
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-    e.preventDefault();
-    onNavigate(href);
-  };
-
-  return (
-    <section
-      id="services"
-      className="services-section services-section-html border-b border-paper/10"
-      aria-labelledby="services-heading"
-    >
-      <SectionMarker index="006" />
-      <div className="services-inner services-inner-html">
-        <div className="services-intro scene-copy">
-          <p className="eyebrow">{services.eyebrow}</p>
-          <h2 id="services-heading">{services.heading}</h2>
-          <p className="services-intro-text">{services.intro}</p>
-
-          <ol className="services-pillars" role="list">
-            {services.pillars.map((pillar, index) => (
-              <li key={pillar.slug} className="services-pillar">
-                <span className="services-pillar-index" aria-hidden="true">
-                  0{index + 1}
-                </span>
-                <b>
-                  {pillar.title}
-                  <span className="services-lane-meta"> · {services.laneLabels[pillar.lane]}</span>
-                </b>
-                <span>{pillar.summary}</span>
-              </li>
-            ))}
-          </ol>
-
-          <p className="services-lane-note">{services.customNote}</p>
-          <div className="services-actions">
-            <WhatsAppCta href={services.whatsappLink} className="services-ai-cta">
-              {services.whatsappCta}
-            </WhatsAppCta>
-            <a
-              className="text-link"
-              href={services.detailsCta.href}
-              onClick={(e) => handleNav(services.detailsCta.href, e)}
-            >
-              {services.detailsCta.label} <span aria-hidden="true">›</span>
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-export function ServicesDetailPage({ onNavigate }: FeatureGridProps) {
+export function ServicesDetailPage({ onNavigate }: ServicesDetailPageProps) {
   const content = useContent();
   const { lang } = useLang();
   const isBn = lang === 'bn';
@@ -111,6 +53,18 @@ export function ServicesDetailPage({ onNavigate }: FeatureGridProps) {
         <p className="eyebrow">{services.eyebrow}</p>
         <h1 id="services-heading">{services.heading}</h1>
         <p className="services-intro-text">{services.intro}</p>
+
+        <nav
+          className="services-quick-nav"
+          aria-label={isBn ? 'সেবায় দ্রুত যান' : 'Jump to capability'}
+        >
+          {services.pillars.map((pillar, idx) => (
+            <a key={pillar.slug} href={`#${pillar.slug}`} className="services-quick-link">
+              <span className="services-quick-index">0{idx + 1}</span>
+              <span>{pillar.title}</span>
+            </a>
+          ))}
+        </nav>
 
         <ol className="services-detail-list" role="list">
           {services.pillars.map((pillar, index) => {
