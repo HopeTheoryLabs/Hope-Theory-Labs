@@ -2,6 +2,11 @@ node_modules/
 build/
 dist/
 coverage/
+test-results/
+playwright-report/
+.playwright-cli/
+.aistudio/
+.vercel/
 .DS_Store
 *.log
 .env*

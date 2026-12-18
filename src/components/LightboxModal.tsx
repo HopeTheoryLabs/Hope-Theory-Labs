@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import type { ArchitectureDiagramId } from '../utils/architectureDiagrams';
 import {
   getNextZoom,
   LIGHTBOX_MAX_ZOOM,
   LIGHTBOX_MIN_ZOOM,
   stepLightboxIndex,
 } from '../utils/lightboxLogic';
-import { ArchitectureDiagram, type ArchitectureDiagramId } from './ArchitectureDiagram';
+import { ArchitectureDiagram } from './ArchitectureDiagram';
 import { useLang } from './LanguageProvider';
 
 export interface LightboxItem {
@@ -46,16 +47,35 @@ export function LightboxModal({
   const safeIndex = isOpen ? Math.min(Math.max(activeIndex, 0), items.length - 1) : 0;
   const current = isOpen ? items[safeIndex] : null;
 
-  const [zoom, setZoom] = useState(LIGHTBOX_MIN_ZOOM);
-  const [imgError, setImgError] = useState(false);
+  const viewKey = `${safeIndex}:${isOpen ? 'open' : 'closed'}`;
+  const [viewState, setViewState] = useState<{ key: string; zoom: number; imgError: boolean }>({
+    key: viewKey,
+    zoom: LIGHTBOX_MIN_ZOOM,
+    imgError: false,
+  });
+  const zoom = viewState.key === viewKey ? viewState.zoom : LIGHTBOX_MIN_ZOOM;
+  const imgError = viewState.key === viewKey ? viewState.imgError : false;
+  const setZoom = useCallback(
+    (updater: number | ((z: number) => number)) => {
+      setViewState((prev) => {
+        const baseZoom = prev.key === viewKey ? prev.zoom : LIGHTBOX_MIN_ZOOM;
+        const baseErr = prev.key === viewKey ? prev.imgError : false;
+        const nextZoom = typeof updater === 'function' ? updater(baseZoom) : updater;
+        return { key: viewKey, zoom: nextZoom, imgError: baseErr };
+      });
+    },
+    [viewKey],
+  );
+  const setImgError = (nextErr: boolean) => {
+    setViewState((prev) => ({
+      key: viewKey,
+      zoom: prev.key === viewKey ? prev.zoom : LIGHTBOX_MIN_ZOOM,
+      imgError: nextErr,
+    }));
+  };
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const prefersReduced = useReducedMotion();
-
-  useEffect(() => {
-    setZoom(LIGHTBOX_MIN_ZOOM);
-    setImgError(false);
-  }, [safeIndex, isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -99,7 +119,7 @@ export function LightboxModal({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, items.length, safeIndex, onClose, onChangeIndex]);
+  }, [isOpen, items.length, safeIndex, onClose, onChangeIndex, setZoom]);
 
   if (typeof document === 'undefined') return null;
 
@@ -199,13 +219,29 @@ export function LightboxModal({
                   style={{ transform: `scale(${zoom})` }}
                 >
                   {current.kind === 'image' && current.src && !imgError ? (
-                    <img
-                      src={current.src}
-                      alt={current.alt ?? current.title}
-                      className="lightbox-image"
-                      referrerPolicy="no-referrer"
-                      onError={() => setImgError(true)}
-                    />
+                    <picture>
+                      {current.src.startsWith('/work/') && current.src.endsWith('.png') && (
+                        <>
+                          <source
+                            srcSet={current.src.replace(/\.png$/i, '.avif')}
+                            type="image/avif"
+                          />
+                          <source
+                            srcSet={current.src.replace(/\.png$/i, '.webp')}
+                            type="image/webp"
+                          />
+                        </>
+                      )}
+                      <img
+                        src={current.src}
+                        alt={current.alt ?? current.title}
+                        width={1280}
+                        height={720}
+                        className="lightbox-image"
+                        referrerPolicy="no-referrer"
+                        onError={() => setImgError(true)}
+                      />
+                    </picture>
                   ) : current.diagramId ? (
                     <ArchitectureDiagram
                       id={current.diagramId}

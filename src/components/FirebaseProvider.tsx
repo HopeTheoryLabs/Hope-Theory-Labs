@@ -5,11 +5,17 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { auth, googleProvider, isAdminEmail, testFirestoreConnection } from '../lib/firebase';
+import type { User } from 'firebase/auth';
+
+const ADMIN_EMAIL = 'hopetheorylabs@gmail.com';
+
+function isAdminEmailLocal(email?: string | null, emailVerified?: boolean | null): boolean {
+  return Boolean(email && emailVerified && email.toLowerCase() === ADMIN_EMAIL);
+}
 
 interface FirebaseContextValue {
   user: User | null;
@@ -17,6 +23,7 @@ interface FirebaseContextValue {
   isAdmin: boolean;
   signingIn: boolean;
   authError: string | null;
+  activateFirebaseAuth: () => void;
   signInAdmin: () => Promise<boolean>;
   signOutAdmin: () => Promise<void>;
   clearAuthError: () => void;
@@ -70,31 +77,67 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authActive, setAuthActive] = useState(false);
+  const unsubRef = useRef<(() => void) | null>(null);
 
-  useEffect(() => {
-    void testFirestoreConnection();
-    const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
-      setUser(nextUser);
-      setAuthReady(true);
-    });
-    return unsubscribe;
+  const activateFirebaseAuth = useCallback(() => {
+    setAuthActive(true);
   }, []);
 
-  const isAdmin = isAdminEmail(user?.email, user?.emailVerified);
+  useEffect(() => {
+    if (!authActive) return;
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const [{ onAuthStateChanged }, firebaseMod] = await Promise.all([
+          import('firebase/auth'),
+          import('../lib/firebase'),
+        ]);
+        if (cancelled) return;
+        void firebaseMod.testFirestoreConnection();
+        unsubRef.current?.();
+        unsubRef.current = onAuthStateChanged(firebaseMod.auth, (nextUser) => {
+          if (cancelled) return;
+          setUser(nextUser);
+          setAuthReady(true);
+        });
+      } catch {
+        if (!cancelled) {
+          setAuthReady(true);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      unsubRef.current?.();
+      unsubRef.current = null;
+    };
+  }, [authActive]);
+
+  const isAdmin = isAdminEmailLocal(user?.email, user?.emailVerified);
 
   const signInAdmin = useCallback(async () => {
+    setAuthActive(true);
     setSigningIn(true);
     setAuthError(null);
     try {
-      const result = await signInWithPopup(auth, googleProvider);
+      const [{ signInWithPopup, signOut }, firebaseMod] = await Promise.all([
+        import('firebase/auth'),
+        import('../lib/firebase'),
+      ]);
+      const result = await signInWithPopup(firebaseMod.auth, firebaseMod.googleProvider);
       const signedUser = result.user;
-      if (!isAdminEmail(signedUser.email, signedUser.emailVerified)) {
-        await signOut(auth);
+      if (!firebaseMod.isAdminEmail(signedUser.email, signedUser.emailVerified)) {
+        await signOut(firebaseMod.auth);
         setAuthError(
           'Signed-in Google account is not authorized as a Hope Theory Labs studio admin.',
         );
         return false;
       }
+      setUser(signedUser);
+      setAuthReady(true);
       return true;
     } catch (error) {
       const code = (error as { code?: string })?.code;
@@ -109,7 +152,12 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
   const signOutAdmin = useCallback(async () => {
     setAuthError(null);
-    await signOut(auth);
+    const [{ signOut }, firebaseMod] = await Promise.all([
+      import('firebase/auth'),
+      import('../lib/firebase'),
+    ]);
+    await signOut(firebaseMod.auth);
+    setUser(null);
   }, []);
 
   const clearAuthError = useCallback(() => setAuthError(null), []);
@@ -121,11 +169,22 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       isAdmin,
       signingIn,
       authError,
+      activateFirebaseAuth,
       signInAdmin,
       signOutAdmin,
       clearAuthError,
     }),
-    [user, authReady, isAdmin, signingIn, authError, signInAdmin, signOutAdmin, clearAuthError],
+    [
+      user,
+      authReady,
+      isAdmin,
+      signingIn,
+      authError,
+      activateFirebaseAuth,
+      signInAdmin,
+      signOutAdmin,
+      clearAuthError,
+    ],
   );
 
   return (
@@ -135,6 +194,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useFirebaseAuth(): FirebaseContextValue {
   const ctx = useContext(FirebaseContext);
   if (!ctx) throw new Error('useFirebaseAuth must be used inside <FirebaseProvider>');

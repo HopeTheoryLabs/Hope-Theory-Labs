@@ -1,4 +1,5 @@
-import { useMemo, useState, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react';
 import {
   calculateRoiEstimate,
   getPresetById,
@@ -10,7 +11,19 @@ import {
   type RoiPresetId,
   type RoiWorkflowId,
 } from '../utils/roiCalculator';
-import { formatBdt } from '../utils/siteLogic';
+import { formatSignedMetricDelta } from '../utils/animatedNumber';
+import { convertBdtToUsd, formatMoney } from '../utils/currency';
+import {
+  computeKpiFillRatios,
+  computeWorkflowBarScale,
+  getChartSpringTransition,
+  getMetricCardTransition,
+} from '../utils/roiMotion';
+import { getGeometricTabTransition } from '../utils/tabMotion';
+import { playUiSound } from '../utils/uiAudio';
+import { AnimatedNumber } from './AnimatedNumber';
+import { useBriefContext } from './BriefContextProvider';
+import { CurrencyToggle, useCurrency } from './CurrencyProvider';
 import { useLang } from './LanguageProvider';
 import { SectionMarker } from './SectionMarker';
 import { WhatsAppCta } from './WhatsAppCta';
@@ -32,6 +45,11 @@ export function AiRoiCalculator({
 }: AiRoiCalculatorProps) {
   const { lang } = useLang();
   const isBn = lang === 'bn';
+  const { currency } = useCurrency();
+  const { setRoiBrief } = useBriefContext();
+  const prefersReduced = useReducedMotion();
+  const tabTransition = getGeometricTabTransition(prefersReduced);
+  const moneyFormat = currency === 'USD' ? 'usd' : 'bdt';
 
   const defaultPreset = ROI_PRESETS[0];
   const [activePresetId, setActivePresetId] = useState<RoiPresetId>(defaultPreset.id);
@@ -90,6 +108,50 @@ export function AiRoiCalculator({
     return map;
   }, [estimate.contributions]);
 
+  // Track transient directional shift cue on the hero annual hours metric
+  const prevHoursRef = useRef<number>(estimate.annualHoursSaved);
+  const deltaTimerRef = useRef<number | null>(null);
+  const [hoursShift, setHoursShift] = useState<{ delta: number; seq: number } | null>(null);
+
+  useEffect(() => {
+    const prev = prevHoursRef.current;
+    prevHoursRef.current = estimate.annualHoursSaved;
+    const diff = estimate.annualHoursSaved - prev;
+    if (diff === 0) return;
+
+    const rafId = window.requestAnimationFrame(() => {
+      setHoursShift((current) => ({ delta: diff, seq: (current?.seq ?? 0) + 1 }));
+    });
+    if (deltaTimerRef.current !== null) {
+      window.clearTimeout(deltaTimerRef.current);
+    }
+    deltaTimerRef.current = window.setTimeout(() => {
+      setHoursShift(null);
+      deltaTimerRef.current = null;
+    }, 1900);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [estimate.annualHoursSaved]);
+
+  useEffect(() => {
+    return () => {
+      if (deltaTimerRef.current !== null) {
+        window.clearTimeout(deltaTimerRef.current);
+      }
+    };
+  }, []);
+
+  const hoursDeltaLabel = hoursShift
+    ? formatSignedMetricDelta(hoursShift.delta, 'integer')
+    : null;
+
+  const outputPanelRef = useRef<HTMLDivElement>(null);
+  const isOutputInView = useInView(outputPanelRef, { once: true, amount: 0.12 });
+  const chartsActive = Boolean(prefersReduced) || isOutputInView;
+  const kpiFillRatios = useMemo(() => computeKpiFillRatios(estimate), [estimate]);
+
   const handleNav = (href: string, e: MouseEvent<HTMLAnchorElement>) => {
     if (!onNavigate) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -120,9 +182,10 @@ export function AiRoiCalculator({
             <p className="roi-intro">
               {isBn
                 ? 'আপনার ঢাকা টিমের আকার, সাপ্তাহিক পুনরাবৃত্ত কাজ এবং গড় ঘণ্টাপ্রতি খরচ দিন। বাস্তবসম্মত ৬৫% সর্বোচ্চ সীমা রেখে আমরা বছরে কত ইঞ্জিনিয়ারিং ও অপারেশনস সময় ফিরে পাওয়া যাবে তা দেখাই।'
-                : 'Model your Dhaka team size, weekly manual load, and blended taka rate. We apply a conservative 65% recovery ceiling across Gemini AI and Google Workspace workflows so you see grounded capacity gains before scoping a pilot.'}
+                : 'Model your Dhaka team size, weekly manual load, and blended rate. We apply a conservative 65% recovery ceiling across Gemini AI and Google Workspace workflows so you see grounded capacity gains before scoping a pilot.'}
             </p>
           </div>
+          <CurrencyToggle idPrefix="roi" />
         </div>
 
         {/* Preset bar */}
@@ -142,7 +205,17 @@ export function AiRoiCalculator({
                   className={`roi-seg-btn${isSelected ? ' is-active' : ''}`}
                   onClick={() => applyPreset(preset.id)}
                 >
-                  {isBn ? preset.bn.label : preset.en.label}
+                  {isSelected && (
+                    <motion.span
+                      layoutId="geo-roi-preset-plate"
+                      className="geo-tab-plate"
+                      aria-hidden="true"
+                      transition={tabTransition}
+                    />
+                  )}
+                  <span className="geo-tab-label">
+                    {isBn ? preset.bn.label : preset.en.label}
+                  </span>
                 </button>
               );
             })}
@@ -170,7 +243,8 @@ export function AiRoiCalculator({
                     {isBn ? 'টিমের সদস্য সংখ্যা' : 'Team members'}
                   </label>
                   <output htmlFor="roi-team-size" className="roi-slider-value">
-                    {teamSize} {isBn ? 'জন' : teamSize === 1 ? 'person' : 'people'}
+                    <AnimatedNumber value={teamSize} format="integer" variant="subtle" />{' '}
+                    {isBn ? 'জন' : teamSize === 1 ? 'person' : 'people'}
                   </output>
                 </div>
                 <input
@@ -181,7 +255,10 @@ export function AiRoiCalculator({
                   max={ROI_BOUNDS.teamSize.max}
                   step={ROI_BOUNDS.teamSize.step}
                   value={teamSize}
-                  onChange={(e) => setTeamSize(Number(e.target.value))}
+                  onChange={(e) => {
+                    setTeamSize(Number(e.target.value));
+                    playUiSound('tick');
+                  }}
                 />
                 <div className="roi-slider-bounds" aria-hidden="true">
                   <span>{ROI_BOUNDS.teamSize.min}</span>
@@ -197,7 +274,8 @@ export function AiRoiCalculator({
                       : 'Manual engineering & ops hours / person / week'}
                   </label>
                   <output htmlFor="roi-weekly-hours" className="roi-slider-value">
-                    {weeklyManualHours} {isBn ? 'ঘণ্টা/সপ্তাহ' : 'hrs / wk'}
+                    <AnimatedNumber value={weeklyManualHours} format="integer" variant="subtle" />{' '}
+                    {isBn ? 'ঘণ্টা/সপ্তাহ' : 'hrs / wk'}
                   </output>
                 </div>
                 <input
@@ -208,7 +286,10 @@ export function AiRoiCalculator({
                   max={ROI_BOUNDS.weeklyManualHoursPerPerson.max}
                   step={ROI_BOUNDS.weeklyManualHoursPerPerson.step}
                   value={weeklyManualHours}
-                  onChange={(e) => setWeeklyManualHours(Number(e.target.value))}
+                  onChange={(e) => {
+                    setWeeklyManualHours(Number(e.target.value));
+                    playUiSound('tick');
+                  }}
                 />
                 <div className="roi-slider-bounds" aria-hidden="true">
                   <span>
@@ -224,11 +305,17 @@ export function AiRoiCalculator({
                 <div className="roi-slider-top">
                   <label htmlFor="roi-hourly-rate">
                     {isBn
-                      ? 'গড় ঘণ্টাপ্রতি টিম খরচ (টাকা)'
-                      : 'Blended Dhaka hourly cost (BDT)'}
+                      ? `গড় ঘণ্টাপ্রতি টিম খরচ (${currency === 'USD' ? 'USD' : 'টাকা'})`
+                      : `Blended hourly team cost (${currency})`}
                   </label>
                   <output htmlFor="roi-hourly-rate" className="roi-slider-value">
-                    {formatBdt(hourlyRateBdt)}
+                    <AnimatedNumber
+                      value={
+                        currency === 'USD' ? convertBdtToUsd(hourlyRateBdt, 1) : hourlyRateBdt
+                      }
+                      format={moneyFormat}
+                      variant="subtle"
+                    />
                     {isBn ? '/ঘণ্টা' : '/hr'}
                   </output>
                 </div>
@@ -240,11 +327,14 @@ export function AiRoiCalculator({
                   max={ROI_BOUNDS.hourlyRateBdt.max}
                   step={ROI_BOUNDS.hourlyRateBdt.step}
                   value={hourlyRateBdt}
-                  onChange={(e) => setHourlyRateBdt(Number(e.target.value))}
+                  onChange={(e) => {
+                    setHourlyRateBdt(Number(e.target.value));
+                    playUiSound('tick');
+                  }}
                 />
                 <div className="roi-slider-bounds" aria-hidden="true">
-                  <span>{formatBdt(ROI_BOUNDS.hourlyRateBdt.min)}</span>
-                  <span>{formatBdt(ROI_BOUNDS.hourlyRateBdt.max)}</span>
+                  <span>{formatMoney(ROI_BOUNDS.hourlyRateBdt.min, currency, { roundUsdTo: 1 })}</span>
+                  <span>{formatMoney(ROI_BOUNDS.hourlyRateBdt.max, currency, { roundUsdTo: 1 })}</span>
                 </div>
               </div>
             </div>
@@ -292,9 +382,14 @@ export function AiRoiCalculator({
                         </span>
                       </span>
                       <span className="roi-workflow-impact">
-                        {checked && contrib
-                          ? `${contrib.hours.toLocaleString('en-US')} ${isBn ? 'ঘণ্টা/বছর' : 'hrs/yr'}`
-                          : '—'}
+                        {checked && contrib ? (
+                          <>
+                            <AnimatedNumber value={contrib.hours} format="integer" variant="subtle" />{' '}
+                            {isBn ? 'ঘণ্টা/বছর' : 'hrs/yr'}
+                          </>
+                        ) : (
+                          '—'
+                        )}
                       </span>
                     </label>
                   );
@@ -312,43 +407,95 @@ export function AiRoiCalculator({
                 role="group"
                 aria-label={isBn ? 'টিম অ্যাডপশন অনুমান' : 'Team adoption pace'}
               >
-                {ADOPTION_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    aria-pressed={adoptionPace === opt.id}
-                    className={`roi-seg-btn roi-seg-btn-sm${adoptionPace === opt.id ? ' is-active' : ''}`}
-                    onClick={() => setAdoptionPace(opt.id)}
-                  >
-                    {isBn ? opt.bn : opt.en}
-                  </button>
-                ))}
+                {ADOPTION_OPTIONS.map((opt) => {
+                  const isSelected = adoptionPace === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      aria-pressed={isSelected}
+                      className={`roi-seg-btn roi-seg-btn-sm${isSelected ? ' is-active' : ''}`}
+                      onClick={() => setAdoptionPace(opt.id)}
+                    >
+                      {isSelected && (
+                        <motion.span
+                          layoutId="geo-roi-adoption-plate"
+                          className="geo-tab-plate"
+                          aria-hidden="true"
+                          transition={tabTransition}
+                        />
+                      )}
+                      <span className="geo-tab-label">{isBn ? opt.bn : opt.en}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
 
           {/* Right column: Live Annual ROI Output Panel */}
           <div
+            ref={outputPanelRef}
             className="roi-output-panel"
             aria-live="polite"
             data-testid="roi-output-summary"
           >
             <div className="roi-hero-metric">
-              <span className="roi-metric-kicker">
-                {isBn
-                  ? 'আনুমানিক বার্ষিক সাশ্রয়কৃত সময়'
-                  : 'Estimated annual hours reclaimed'}
-              </span>
+              <div className="roi-hero-kicker-row">
+                <span className="roi-metric-kicker">
+                  {isBn
+                    ? 'আনুমানিক বার্ষিক সাশ্রয়কৃত সময়'
+                    : 'Estimated annual hours reclaimed'}
+                </span>
+                {hoursShift && hoursDeltaLabel && (
+                  <motion.span
+                    key={hoursShift.seq}
+                    className={`roi-delta-cue${hoursShift.delta > 0 ? ' is-up' : ' is-down'}`}
+                    data-testid="roi-hours-delta"
+                    initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: hoursShift.delta > 0 ? 5 : -5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: prefersReduced ? 0.12 : 0.24, ease: [0.16, 1, 0.3, 1] }}
+                  >
+                    {hoursDeltaLabel} {isBn ? 'ঘণ্টা' : 'hrs'}
+                  </motion.span>
+                )}
+              </div>
               <p className="roi-big-number">
-                {estimate.annualHoursSaved.toLocaleString('en-US')}
+                <AnimatedNumber
+                  value={estimate.annualHoursSaved}
+                  format="integer"
+                  variant="hero"
+                  animateOnView
+                />
                 <span>{isBn ? ' ঘণ্টা / বছর' : ' hrs / year'}</span>
               </p>
               <p className="roi-bdt-value">
                 {isBn ? 'আনুমানিক বার্ষিক মূল্য: ' : 'Estimated annual value: '}
-                <strong>{formatBdt(estimate.annualSavingsBdt)}</strong>
+                <strong>
+                  <AnimatedNumber
+                    value={
+                      currency === 'USD'
+                        ? convertBdtToUsd(estimate.annualSavingsBdt, 50)
+                        : estimate.annualSavingsBdt
+                    }
+                    format={moneyFormat}
+                    variant="emphasis"
+                    animateOnView
+                  />
+                </strong>
                 <span>
                   {' '}
-                  ({formatBdt(estimate.monthlySavingsBdt)}
+                  (
+                  <AnimatedNumber
+                    value={
+                      currency === 'USD'
+                        ? convertBdtToUsd(estimate.monthlySavingsBdt, 10)
+                        : estimate.monthlySavingsBdt
+                    }
+                    format={moneyFormat}
+                    variant="subtle"
+                    animateOnView
+                  />
                   {isBn ? '/মাস' : '/mo'})
                 </span>
               </p>
@@ -373,7 +520,11 @@ export function AiRoiCalculator({
                         : 'Engineering vs. Workspace operations split'}
                     </span>
                     <span className="roi-split-total">
-                      {Math.round(estimate.effectiveRecoveryRate * 100)}%{' '}
+                      <AnimatedNumber
+                        value={Math.round(estimate.effectiveRecoveryRate * 100)}
+                        format="percent"
+                        variant="subtle"
+                      />{' '}
                       {isBn ? 'পুনরুদ্ধার হার' : 'recovery'}
                     </span>
                   </div>
@@ -386,90 +537,250 @@ export function AiRoiCalculator({
                         : `Engineering ${estimate.engineeringSharePercent}% (${estimate.annualEngineeringHoursSaved} hours), Workspace operations ${estimate.opsSharePercent}% (${estimate.annualOpsHoursSaved} hours)`
                     }
                   >
-                    <div
+                    <motion.div
                       className="roi-split-eng"
-                      style={{ width: `${estimate.engineeringSharePercent}%` }}
+                      initial={prefersReduced ? false : { width: '0%' }}
+                      animate={{
+                        width: chartsActive ? `${estimate.engineeringSharePercent}%` : '0%',
+                      }}
+                      transition={getChartSpringTransition(0, prefersReduced, {
+                        staggerSec: 0.08,
+                        stiffness: 215,
+                        damping: 22,
+                        mass: 0.78,
+                      })}
                     />
-                    <div
+                    <motion.div
                       className="roi-split-ops"
-                      style={{ width: `${estimate.opsSharePercent}%` }}
+                      initial={prefersReduced ? false : { width: '0%' }}
+                      animate={{
+                        width: chartsActive ? `${estimate.opsSharePercent}%` : '0%',
+                      }}
+                      transition={getChartSpringTransition(1, prefersReduced, {
+                        staggerSec: 0.08,
+                        stiffness: 215,
+                        damping: 22,
+                        mass: 0.78,
+                      })}
                     />
                   </div>
                   <div className="roi-split-legend">
-                    <div>
+                    <motion.div
+                      initial={prefersReduced ? false : { opacity: 0, y: 6 }}
+                      animate={chartsActive ? { opacity: 1, y: 0 } : { opacity: 0, y: 6 }}
+                      transition={getMetricCardTransition(0, prefersReduced, 0.06)}
+                    >
                       <span className="roi-swatch roi-swatch-eng" aria-hidden="true" />
                       <span>
                         {isBn ? 'ইঞ্জিনিয়ারিং: ' : 'Engineering: '}
                         <strong>
-                          {estimate.annualEngineeringHoursSaved.toLocaleString('en-US')}{' '}
+                          <AnimatedNumber
+                            value={estimate.annualEngineeringHoursSaved}
+                            format="integer"
+                            variant="subtle"
+                          />{' '}
                           {isBn ? 'ঘণ্টা' : 'hrs'}
                         </strong>{' '}
-                        ({estimate.engineeringSharePercent}%)
+                        (
+                        <AnimatedNumber
+                          value={estimate.engineeringSharePercent}
+                          format="percent"
+                          variant="subtle"
+                        />
+                        )
                       </span>
-                    </div>
-                    <div>
+                    </motion.div>
+                    <motion.div
+                      initial={prefersReduced ? false : { opacity: 0, y: 6 }}
+                      animate={chartsActive ? { opacity: 1, y: 0 } : { opacity: 0, y: 6 }}
+                      transition={getMetricCardTransition(1, prefersReduced, 0.06)}
+                    >
                       <span className="roi-swatch roi-swatch-ops" aria-hidden="true" />
                       <span>
                         {isBn ? 'Workspace অপারেশনস: ' : 'Workspace ops: '}
                         <strong>
-                          {estimate.annualOpsHoursSaved.toLocaleString('en-US')}{' '}
+                          <AnimatedNumber
+                            value={estimate.annualOpsHoursSaved}
+                            format="integer"
+                            variant="subtle"
+                          />{' '}
                           {isBn ? 'ঘণ্টা' : 'hrs'}
                         </strong>{' '}
-                        ({estimate.opsSharePercent}%)
+                        (
+                        <AnimatedNumber
+                          value={estimate.opsSharePercent}
+                          format="percent"
+                          variant="subtle"
+                        />
+                        )
                       </span>
-                    </div>
+                    </motion.div>
                   </div>
                 </div>
 
-                {/* 3 secondary KPIs */}
+                {/* 3 secondary KPIs with staggered spring reveal and normalized hairline meters */}
                 <div className="roi-kpi-strip">
-                  <div className="roi-kpi-cell">
+                  <motion.div
+                    className="roi-kpi-cell"
+                    initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+                    animate={chartsActive ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
+                    transition={getMetricCardTransition(0, prefersReduced, 0.06)}
+                  >
                     <span>{isBn ? 'মাসিক সাশ্রয়' : 'Monthly hours'}</span>
                     <b>
-                      {estimate.monthlyHoursSaved.toLocaleString('en-US')}{' '}
+                      <AnimatedNumber
+                        value={estimate.monthlyHoursSaved}
+                        format="integer"
+                        variant="kpi"
+                        animateOnView
+                      />{' '}
                       {isBn ? 'ঘণ্টা' : 'hrs'}
                     </b>
-                  </div>
-                  <div className="roi-kpi-cell">
+                    <div className="roi-kpi-meter" aria-hidden="true">
+                      <motion.div
+                        className="roi-kpi-meter-fill is-gold"
+                        initial={prefersReduced ? false : { scaleX: 0 }}
+                        animate={{ scaleX: chartsActive ? kpiFillRatios.monthlyHours : 0 }}
+                        transition={getChartSpringTransition(0, prefersReduced, {
+                          baseDelaySec: 0.06,
+                          staggerSec: 0.075,
+                        })}
+                      />
+                    </div>
+                  </motion.div>
+                  <motion.div
+                    className="roi-kpi-cell"
+                    initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+                    animate={chartsActive ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
+                    transition={getMetricCardTransition(1, prefersReduced, 0.06)}
+                  >
                     <span>{isBn ? 'মুক্ত পূর্ণকালীন সক্ষমতা' : 'Capacity freed'}</span>
                     <b>
-                      {estimate.fteEquivalent.toFixed(1)} {isBn ? 'FTE' : 'FTE'}
+                      <AnimatedNumber
+                        value={estimate.fteEquivalent}
+                        format="decimal1"
+                        variant="kpi"
+                        animateOnView
+                      />{' '}
+                      {isBn ? 'FTE' : 'FTE'}
                     </b>
-                  </div>
-                  <div className="roi-kpi-cell">
+                    <div className="roi-kpi-meter" aria-hidden="true">
+                      <motion.div
+                        className="roi-kpi-meter-fill is-ivory"
+                        initial={prefersReduced ? false : { scaleX: 0 }}
+                        animate={{ scaleX: chartsActive ? kpiFillRatios.fteCapacity : 0 }}
+                        transition={getChartSpringTransition(1, prefersReduced, {
+                          baseDelaySec: 0.06,
+                          staggerSec: 0.075,
+                        })}
+                      />
+                    </div>
+                  </motion.div>
+                  <motion.div
+                    className="roi-kpi-cell"
+                    initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+                    animate={chartsActive ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
+                    transition={getMetricCardTransition(2, prefersReduced, 0.06)}
+                  >
                     <span>{isBn ? 'বর্তমান ম্যানুয়াল লোড' : 'Manual baseline'}</span>
                     <b>
-                      {estimate.annualManualHours.toLocaleString('en-US')}{' '}
+                      <AnimatedNumber
+                        value={estimate.annualManualHours}
+                        format="integer"
+                        variant="kpi"
+                        animateOnView
+                      />{' '}
                       {isBn ? 'ঘণ্টা/বছর' : 'hrs/yr'}
                     </b>
-                  </div>
+                    <div className="roi-kpi-meter" aria-hidden="true">
+                      <motion.div
+                        className="roi-kpi-meter-fill is-steel"
+                        initial={prefersReduced ? false : { scaleX: 0 }}
+                        animate={{ scaleX: chartsActive ? kpiFillRatios.manualBaseline : 0 }}
+                        transition={getChartSpringTransition(2, prefersReduced, {
+                          baseDelaySec: 0.06,
+                          staggerSec: 0.075,
+                        })}
+                      />
+                    </div>
+                  </motion.div>
                 </div>
 
-                {/* Per-workflow breakdown */}
+                {/* Per-workflow breakdown with staggered horizontal spring bars */}
                 <div className="roi-breakdown-block">
                   <span className="roi-sub-label">
                     {isBn ? 'নির্বাচিত ওয়ার্কফ্লো অনুযায়ী বিশ্লেষণ' : 'Savings by workflow'}
                   </span>
-                  <ul className="roi-breakdown-list" role="list">
-                    {estimate.contributions.map((item) => {
-                      const wf = ROI_WORKFLOWS.find((entry) => entry.id === item.id);
-                      if (!wf) return null;
-                      return (
-                        <li key={item.id} className="roi-breakdown-item">
-                          <span className="roi-breakdown-name">
-                            {isBn ? wf.bn.label : wf.en.label}
-                          </span>
-                          <span className="roi-breakdown-vals">
-                            <strong>
-                              {item.annualHoursSaved.toLocaleString('en-US')}{' '}
-                              {isBn ? 'ঘণ্টা' : 'hrs'}
-                            </strong>
-                            <span aria-hidden="true">·</span>
-                            <span>{formatBdt(item.annualSavingsBdt)}</span>
-                          </span>
-                        </li>
-                      );
-                    })}
+                  <ul className="roi-breakdown-list" role="list" data-testid="roi-breakdown-chart">
+                    <AnimatePresence initial={false}>
+                      {estimate.contributions.map((item, idx) => {
+                        const wf = ROI_WORKFLOWS.find((entry) => entry.id === item.id);
+                        if (!wf) return null;
+                        const barScale = computeWorkflowBarScale(item.sharePercent);
+                        const isEng = wf.category === 'engineering';
+                        return (
+                          <motion.li
+                            key={item.id}
+                            layout={prefersReduced ? undefined : 'position'}
+                            className="roi-breakdown-item"
+                            initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+                            animate={chartsActive ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
+                            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                            transition={getMetricCardTransition(idx, prefersReduced, 0.03)}
+                          >
+                            <div className="roi-breakdown-row-top">
+                              <span className="roi-breakdown-name">
+                                {isBn ? wf.bn.label : wf.en.label}
+                              </span>
+                              <span className="roi-breakdown-vals">
+                                <strong>
+                                  <AnimatedNumber
+                                    value={item.annualHoursSaved}
+                                    format="integer"
+                                    variant="subtle"
+                                  />{' '}
+                                  {isBn ? 'ঘণ্টা' : 'hrs'}
+                                </strong>
+                                <span aria-hidden="true">·</span>
+                                <span>
+                                  <AnimatedNumber
+                                    value={
+                                      currency === 'USD'
+                                        ? convertBdtToUsd(item.annualSavingsBdt, 10)
+                                        : item.annualSavingsBdt
+                                    }
+                                    format={moneyFormat}
+                                    variant="subtle"
+                                  />
+                                </span>
+                                <span aria-hidden="true">·</span>
+                                <span className="roi-breakdown-share">
+                                  <AnimatedNumber
+                                    value={item.sharePercent}
+                                    format="percent"
+                                    variant="subtle"
+                                  />
+                                </span>
+                              </span>
+                            </div>
+                            <div className="roi-breakdown-track" aria-hidden="true">
+                              <motion.div
+                                className={`roi-breakdown-fill ${isEng ? 'is-eng' : 'is-ops'}`}
+                                initial={prefersReduced ? false : { scaleX: 0 }}
+                                animate={{ scaleX: chartsActive ? barScale : 0 }}
+                                transition={getChartSpringTransition(idx, prefersReduced, {
+                                  baseDelaySec: 0.05,
+                                  staggerSec: 0.07,
+                                  stiffness: 205,
+                                  damping: 22,
+                                  mass: 0.78,
+                                })}
+                              />
+                            </div>
+                          </motion.li>
+                        );
+                      })}
+                    </AnimatePresence>
                   </ul>
                 </div>
               </>
@@ -487,10 +798,23 @@ export function AiRoiCalculator({
               </WhatsAppCta>
               <a
                 href="/contact"
-                className="text-link"
-                onClick={(e) => handleNav('/contact', e)}
+                className="text-link brief-carry-link"
+                data-sound="cta"
+                onClick={(e) => {
+                  setRoiBrief({
+                    presetLabel: isBn ? activePreset.bn.label : activePreset.en.label,
+                    teamSize,
+                    annualHoursSaved: estimate.annualHoursSaved,
+                    annualSavingsBdt: estimate.annualSavingsBdt,
+                    currency,
+                    workflowsCount: selectedWorkflows.length,
+                    summary: `${estimate.annualHoursSaved.toLocaleString('en-US')} hrs/yr (${formatMoney(estimate.annualSavingsBdt, currency, { roundUsdTo: 50 })})`,
+                    capturedAt: Date.now(),
+                  });
+                  handleNav('/contact', e);
+                }}
               >
-                {isBn ? 'বিস্তারিত প্রজেক্ট ব্রিফ পাঠান' : 'Send full project brief'}{' '}
+                {isBn ? 'এই হিসাবসহ প্রজেক্ট ব্রিফ পাঠান' : 'Carry ROI into Contact brief'}{' '}
                 <span aria-hidden="true">›</span>
               </a>
             </div>

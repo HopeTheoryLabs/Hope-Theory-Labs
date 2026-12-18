@@ -1,0 +1,200 @@
+import { useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import {
+  SHONCHOY_SAMPLE_CUSTOMERS,
+  SHONCHOY_SAMPLE_PRODUCTS,
+  addItemToShonchoyCart,
+  computeShonchoyBill,
+  createInitialShonchoyState,
+  recordShonchoySale,
+  settleCustomerDue,
+  type ShonchoyDemoState,
+} from '../utils/shonchoyDemo';
+import { getGeometricTabTransition } from '../utils/tabMotion';
+
+interface ShonchoyMiniDemoProps {
+  isBn: boolean;
+  onInspectDiagram?: () => void;
+}
+
+const PAY_RATIOS: ReadonlyArray<{ value: 1 | 0.5 | 0; labelEn: string; labelBn: string }> = [
+  { value: 1, labelEn: 'Full cash', labelBn: 'নগদ ১০০%' },
+  { value: 0.5, labelEn: '50% + due', labelBn: 'আংশিক + বাকি' },
+  { value: 0, labelEn: 'Full due', labelBn: 'সম্পূর্ণ বাকি' },
+];
+
+export function ShonchoyMiniDemo({ isBn, onInspectDiagram }: ShonchoyMiniDemoProps) {
+  const prefersReduced = useReducedMotion() ?? false;
+  const tabTransition = getGeometricTabTransition(prefersReduced);
+  const [state, setState] = useState<ShonchoyDemoState>(() => createInitialShonchoyState());
+
+  const bill = computeShonchoyBill(state);
+  const activeCustomer =
+    SHONCHOY_SAMPLE_CUSTOMERS.find((c) => c.id === state.selectedCustomerId) ??
+    SHONCHOY_SAMPLE_CUSTOMERS[0];
+  const currentDue = state.dueByCustomerId[activeCustomer.id] ?? 0;
+
+  return (
+    <div className="shonchoy-demo-stack" data-testid="shonchoy-mini-demo">
+      <div
+        className="shonchoy-terminal"
+        aria-label={isBn ? 'সঞ্চয় বিলিং ও বাকি খাতা নমুনা প্রিভিউ' : 'Shonchoy billing and dues interactive sample preview'}
+      >
+        <div className="shonchoy-top">
+          <span className="shonchoy-brand">সঞ্চয় · SHONCHOY</span>
+          <span className="shonchoy-sample-note">
+            {isBn ? 'নমুনা ডেটা · প্রিভিউ' : 'Sample data · Preview'}
+          </span>
+        </div>
+
+        <div className="shonchoy-customer-bar" role="group" aria-label={isBn ? 'গ্রাহক হিসাব' : 'Customer account'}>
+          {SHONCHOY_SAMPLE_CUSTOMERS.map((cust) => {
+            const active = cust.id === state.selectedCustomerId;
+            return (
+              <button
+                key={cust.id}
+                type="button"
+                aria-pressed={active}
+                className={`shonchoy-cust-btn${active ? ' is-active' : ''}`}
+                onClick={() => setState((prev) => ({ ...prev, selectedCustomerId: cust.id }))}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="geo-shonchoy-customer"
+                    className="geo-tab-frame"
+                    transition={tabTransition}
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="geo-tab-label">{isBn ? cust.nameBn : cust.nameEn}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="shonchoy-due-strip">
+          <div>
+            <span className="shonchoy-kicker">{isBn ? 'বর্তমান বাকি' : 'Current customer due'}</span>
+            <strong className="shonchoy-due-amount" data-testid="shonchoy-current-due">
+              ৳{currentDue.toLocaleString('en-US')}
+            </strong>
+          </div>
+          {currentDue > 0 && (
+            <button
+              type="button"
+              className="shonchoy-settle-btn"
+              onClick={() => setState((prev) => settleCustomerDue(prev, activeCustomer.id))}
+            >
+              {isBn ? 'বাকি পরিশোধ' : 'Settle due'}
+            </button>
+          )}
+        </div>
+
+        <div className="shonchoy-products">
+          {SHONCHOY_SAMPLE_PRODUCTS.map((product) => {
+            const stock = state.stockById[product.id] ?? 0;
+            const qty = state.cartQtyById[product.id] ?? 0;
+            return (
+              <button
+                key={product.id}
+                type="button"
+                className="shonchoy-prod-btn"
+                disabled={qty >= stock}
+                onClick={() => setState((prev) => addItemToShonchoyCart(prev, product.id))}
+              >
+                <span className="shonchoy-prod-info">
+                  <strong>{isBn ? product.nameBn : product.nameEn}</strong>
+                  <span>
+                    ৳{product.priceBdt} · {isBn ? `স্টক ${stock}` : `Stock ${stock}`}
+                  </span>
+                </span>
+                <b className="shonchoy-prod-qty">
+                  {qty > 0 ? `${qty} ×` : '+'}
+                </b>
+              </button>
+            );
+          })}
+        </div>
+
+        {state.selectedCustomerId !== 'walk-in' && (
+          <div className="shonchoy-pay-bar" role="group" aria-label={isBn ? 'পেমেন্টের ধরন' : 'Payment split'}>
+            {PAY_RATIOS.map((opt) => {
+              const active = state.cashPaidRatio === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  aria-pressed={active}
+                  className={`shonchoy-pay-btn${active ? ' is-active' : ''}`}
+                  onClick={() => setState((prev) => ({ ...prev, cashPaidRatio: opt.value }))}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="geo-shonchoy-pay"
+                      className="geo-tab-plate"
+                      transition={tabTransition}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="geo-tab-label">{isBn ? opt.labelBn : opt.labelEn}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="shonchoy-summary" aria-live="polite">
+          <div>
+            <span>{isBn ? 'বিল মোট' : 'Bill total'}</span>
+            <strong>৳{bill.subtotalBdt.toLocaleString('en-US')}</strong>
+          </div>
+          <div>
+            <span>{isBn ? 'নগদ জমা' : 'Cash received'}</span>
+            <strong>৳{bill.cashPaidBdt.toLocaleString('en-US')}</strong>
+          </div>
+          <div>
+            <span>{isBn ? 'নতুন বাকি' : 'Added to due'}</span>
+            <strong className={bill.addedDueBdt > 0 ? 'is-accent' : undefined}>
+              ৳{bill.addedDueBdt.toLocaleString('en-US')}
+            </strong>
+          </div>
+        </div>
+
+        <div className="shonchoy-actions">
+          <button
+            type="button"
+            className="shonchoy-record-btn"
+            disabled={bill.itemCount === 0}
+            onClick={() => setState((prev) => recordShonchoySale(prev))}
+          >
+            {isBn ? 'বিক্রয় ও লেজার সংরক্ষণ করুন' : 'Record sale & update stock'}
+          </button>
+          <button
+            type="button"
+            className="shonchoy-reset-btn"
+            onClick={() => setState(createInitialShonchoyState())}
+          >
+            {isBn ? 'রিসেট' : 'Reset'}
+          </button>
+        </div>
+
+        {state.recentSales.length > 0 && (
+          <div className="shonchoy-log" aria-live="polite">
+            <span className="shonchoy-kicker">{isBn ? 'সর্বশেষ নমুনা বিক্রয়' : 'Latest sample entry'}</span>
+            <p>
+              {state.recentSales[0].id} · ৳{state.recentSales[0].totalBdt.toLocaleString('en-US')}{' '}
+              ({isBn ? `নগদ ৳${state.recentSales[0].cashPaidBdt}, বাকি ৳${state.recentSales[0].addedDueBdt}` : `cash ৳${state.recentSales[0].cashPaidBdt}, due ৳${state.recentSales[0].addedDueBdt}`})
+            </p>
+          </div>
+        )}
+      </div>
+
+      {onInspectDiagram && (
+        <button type="button" className="diagram-inline-btn phone-blueprint-btn" onClick={onInspectDiagram}>
+          {isBn ? 'আর্কিটেকচার ডায়াগ্রাম দেখুন' : 'Inspect architecture diagram'}{' '}
+          <span aria-hidden="true">⤢</span>
+        </button>
+      )}
+    </div>
+  );
+}

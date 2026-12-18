@@ -1,0 +1,265 @@
+/* Blog Admin Auth & Controls */
+.blog-admin-signin,
+.blog-admin-signout {
+  min-height: 40px;
+  padding: 8px 15px;
+  border-radius: var(--radius-arch);
+  border: 1px solid rgba(58, 72, 92, 0.8);
+  background: rgba(11, 16, 24, 0.88);
+  color: #b4becb;
+  font: 500 12.5px var(--font-jetbrains-mono), monospace;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 180ms var(--ease-signature),
+    color 180ms var(--ease-signature),
+    background-color 180ms var(--ease-signature),
+    box-shadow 180ms var(--ease-signature);
+}
+
+.blog-admin-signin:hover,
+.blog-admin-signout:hover,
+.blog-admin-signin:focus-visible,
+.blog-admin-signout:focus-visible {
+  border-color: var(--htl-brass-bright);
+  background: rgba(216, 174, 86, 0.12);
+  color: #fff6df;
+  box-shadow: 0 0 16px -6px rgba(216, 174, 86, 0.42);
+}
+
+.blog-admin-bar {
+  margin-top: 18px;
+  padding: 12px 16px;
+  border-radius: var(--radius-plate);
+  border: 1px solid rgba(216, 174, 86, 0.45);
+  background: var(--card-surface);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  font: 400 12px var(--font-jetbrains-mono), monospace;
+  color: #c3cad3;
+}
+
+.blog-admin-bar strong {
+  color: #ffbd61;
+  font-weight: 500;
+}
+
+.blog-field-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  color: #dde2e8;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.blog-field-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: #b8892f;
+}
+
+.blog-status.is-error {
+  border-color: #c86446;
+  color: #ffb8a2;
+}
+
+/* Bangla Typography Polish */
+html[lang="bn"],
+[data-lang="bn"] {
+  --font-heading: 'Hind Siliguri', var(--font-instrument-sans), sans-serif;
+  --font-sans: 'Hind Siliguri', var(--font-instrument-sans), sans-serif;
+}
+
+html[lang="bn"] body,
+html[lang="bn"] .site-shell,
+[data-lang="bn"] body,
+[data-lang="bn"] .site-shell {
+  font-family: 'Hind Siliguri', var(--font-instrument-sans), system-ui, sans-serif;
+  letter-spacing: 0;
+}
+
+html[lang="bn"] h1,
+html[lang="bn"] h2,
+html[lang="bn"] h3,
+html[lang="bn"] .eyebrow,
+html[lang="bn"] .work-case-meta,
+html[lang="bn"] .work-case-status,
+html[lang="bn"] .work-case-discipline,
+html[lang="bn"] .home-card-kicker,
+html[lang="bn"] .pricing-kicker,
+html[lang="bn"] .pricing-badge,
+html[lang="bn"] .pricing-est-tab,
+html[lang="bn"] .tag,
+html[lang="bn"] .faq-item-cat,
+html[lang="bn"] .faq-filter-btn,
+html[lang="bn"] .desktop-nav a,
+html[lang="bn"] .desktop-nav .nav-contact,
+html[lang="bn"] .roi-sub-label,
+html[lang="bn"] .roi-metric-kicker,
+html[lang="bn"] .roi-workflow-meta,
+html[lang="bn"] .roi-kpi-cell > span,
+html[lang="bn"] .roi-reset-btn,
+html[lang="bn"] .roi-seg-btn,
+html[lang="bn"] .game-preview-cta,
+html[lang="bn"] .preview-expand-chip,
+html[lang="bn"] .blog-manage-btn,
+html[lang="bn"] .blog-new-btn,
+html[lang="bn"] .blog-tag-btn,
+html[lang="bn"] .blog-pill,
+html[lang="bn"] .blog-read-time,
+html[lang="bn"] .blog-admin-signin,
+html[lang="bn"] .blog-admin-signout,
+html[lang="bn"] .experience-intro-cue,
+[data-lang="bn"] h1,
+[data-lang="bn"] h2,
+[data-lang="bn"] h3,
+[data-lang="bn"] .eyebrow,
+[data-lang="bn"] .work-case-meta,
+[data-lang="bn"] .work-case-status,
+[data-lang="bn"] .work-case-discipline,
+[data-lang="bn"] .home-card-kicker,
+[data-lang="bn"] .pricing-kicker,
+[data-lang="bn"] .pricing-badge,
+[data-lang="bn"] .pricing-est-tab,
+[data-lang="bn"] .tag,
+[data-lang="bn"] .faq-item-cat,
+[data-lang="bn"] .faq-filter-btn,
+[data-lang="bn"] .desktop-nav a,
+[data-lang="bn"] .desktop-nav .nav-contact,
+[data-lang="bn"] .roi-sub-label,
+[data-lang="bn"] .roi-metric-kicker,
+[data-lang="bn"] .roi-workflow-meta,
+[data-lang="bn"] .roi-kpi-cell > span,
+[data-lang="bn"] .roi-reset-btn,
+[data-lang="bn"] .roi-seg-btn,
+[data-lang="bn"] .game-preview-cta,
+[data-lang="bn"] .preview-expand-chip,
+[data-lang="bn"] .blog-manage-btn,
+[data-lang="bn"] .blog-new-btn,
+[data-lang="bn"] .blog-tag-btn,
+[data-lang="bn"] .blog-pill,
+[data-lang="bn"] .blog-read-time,
+[data-lang="bn"] .blog-admin-signin,
+[data-lang="bn"] .blog-admin-signout,
+[data-lang="bn"] .experience-intro-cue {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+html[lang="bn"] h1,
+html[lang="bn"] h2,
+[data-lang="bn"] h1,
+[data-lang="bn"] h2 {
+  line-height: 1.2;
+}
+
+/* Contact honeypot & Admin Client Leads Inbox */
+.contact-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.contact-delivery-note {
+  color: #eef0f2;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.blog-admin-bar-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-leads-panel {
+  margin-top: 18px;
+  padding: 20px;
+  border-radius: 12px;
+  border: 1px solid #2a3a52;
+  background: #0f1b2d;
+  display: grid;
+  gap: 14px;
+}
+
+.admin-leads-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-leads-head h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 22px;
+  font-weight: 400;
+  color: #fff;
+}
+
+.admin-leads-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.admin-lead-card {
+  padding: 16px 18px;
+  border-radius: 10px;
+  border: 1px solid #2a3a52;
+  background: #07090c;
+  display: grid;
+  gap: 10px;
+}
+
+.admin-lead-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: #c3cad3;
+}
+
+.admin-lead-meta strong {
+  color: #fff;
+  font-weight: 600;
+}
+
+.admin-lead-need {
+  margin: 0;
+  color: #dde2e8;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.admin-lead-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font: 400 11.5px var(--font-jetbrains-mono), monospace;
+  color: #8b95a3;
+}
+
+.admin-lead-btns {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+

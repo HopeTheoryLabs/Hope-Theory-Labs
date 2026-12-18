@@ -1,4 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { getGeometricTabTransition } from '../utils/tabMotion';
 import {
   deleteBlogPostFromFirestore,
   deleteLeadFromFirestore,
@@ -149,8 +151,23 @@ const EMPTY_DRAFT = (): AdminPostDraft => ({
 export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionProps) {
   const { lang } = useLang();
   const isBn = lang === 'bn';
-  const { user, authReady, isAdmin, signingIn, authError, signInAdmin, signOutAdmin, clearAuthError } =
-    useFirebaseAuth();
+  const prefersReduced = useReducedMotion();
+  const tabTransition = getGeometricTabTransition(prefersReduced);
+  const {
+    user,
+    authReady,
+    isAdmin,
+    signingIn,
+    authError,
+    activateFirebaseAuth,
+    signInAdmin,
+    signOutAdmin,
+    clearAuthError,
+  } = useFirebaseAuth();
+
+  useEffect(() => {
+    activateFirebaseAuth();
+  }, [activateFirebaseAuth]);
 
   const [posts, setPosts] = useState<StoredBlogPost[]>(() =>
     sortBlogPostsDesc(INITIAL_BLOG_POSTS.map((p) => ({ ...p, status: 'published' as const }))),
@@ -175,26 +192,6 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
   const [leadsOpen, setLeadsOpen] = useState(false);
   const [leads, setLeads] = useState<StoredLead[]>([]);
   const [leadsLoading, setLeadsLoading] = useState(false);
-
-  const loadPosts = useCallback(async () => {
-    setLoading(true);
-    const result = await fetchBlogPostsFromFirestore(isAdmin);
-    if (result.fromFirestore && result.posts.length > 0) {
-      setPosts(result.posts);
-      setFirestoreHasPosts(true);
-      setSelectedId((prev) =>
-        result.posts.some((p) => p.id === prev) ? prev : result.posts[0]?.id ?? '',
-      );
-    } else {
-      const archive = sortBlogPostsDesc(
-        INITIAL_BLOG_POSTS.map((p) => ({ ...p, status: 'published' as const })),
-      );
-      setPosts(archive);
-      setFirestoreHasPosts(false);
-      setSelectedId((prev) => (archive.some((p) => p.id === prev) ? prev : archive[0]?.id ?? ''));
-    }
-    setLoading(false);
-  }, [isAdmin]);
 
   const loadLeads = useCallback(async () => {
     if (!isAdmin) return;
@@ -223,22 +220,39 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
 
   useEffect(() => {
     if (!authReady) return;
-    void loadPosts();
-  }, [authReady, loadPosts]);
+    let active = true;
+    void fetchBlogPostsFromFirestore(isAdmin).then((result) => {
+      if (!active) return;
+      if (result.fromFirestore && result.posts.length > 0) {
+        setPosts(result.posts);
+        setFirestoreHasPosts(true);
+        setSelectedId((prev) =>
+          result.posts.some((p) => p.id === prev) ? prev : result.posts[0]?.id ?? '',
+        );
+      } else {
+        const archive = sortBlogPostsDesc(
+          INITIAL_BLOG_POSTS.map((p) => ({ ...p, status: 'published' as const })),
+        );
+        setPosts(archive);
+        setFirestoreHasPosts(false);
+        setSelectedId((prev) => (archive.some((p) => p.id === prev) ? prev : archive[0]?.id ?? ''));
+      }
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [authReady, isAdmin]);
 
   useEffect(() => {
-    if (!isAdmin) {
-      setManageMode(false);
-      setEditorOpen(false);
-      setEditingId(null);
-      setAdminCounts(null);
-      setLeadsOpen(false);
-      setLeads([]);
-      return;
-    }
+    if (!isAdmin) return;
+    let active = true;
     void fetchAdminCounts().then((counts) => {
-      if (counts) setAdminCounts(counts);
+      if (active && counts) setAdminCounts(counts);
     });
+    return () => {
+      active = false;
+    };
   }, [isAdmin]);
 
   const carouselRef = useRef<HTMLDivElement | null>(null);
@@ -450,7 +464,15 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
                 <button
                   type="button"
                   className="blog-admin-signout"
-                  onClick={() => void signOutAdmin()}
+                  onClick={() => {
+                    setManageMode(false);
+                    setEditorOpen(false);
+                    setEditingId(null);
+                    setAdminCounts(null);
+                    setLeadsOpen(false);
+                    setLeads([]);
+                    void signOutAdmin();
+                  }}
                 >
                   Sign out
                 </button>
@@ -650,16 +672,27 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
           <div className="blog-tags" role="group" aria-label="Filter posts by category">
             {categories.map((category) => {
               const count = categoryCounts[category] ?? 0;
+              const isSelected = activeCategory === category;
               return (
                 <button
                   key={category}
                   type="button"
-                  aria-pressed={activeCategory === category}
-                  className={`blog-tag-btn${activeCategory === category ? ' is-active' : ''}`}
+                  aria-pressed={isSelected}
+                  className={`blog-tag-btn${isSelected ? ' is-active' : ''}`}
                   onClick={() => setActiveCategory(category)}
                 >
-                  <span>{category}</span>
-                  <span className="blog-tag-count">{count}</span>
+                  {isSelected && (
+                    <motion.span
+                      layoutId="geo-blog-category-indicator"
+                      className="geo-tab-frame"
+                      aria-hidden="true"
+                      transition={tabTransition}
+                    />
+                  )}
+                  <span className="geo-tab-label">
+                    <span>{category}</span>
+                    <span className="blog-tag-count">{count}</span>
+                  </span>
                 </button>
               );
             })}
@@ -698,7 +731,15 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
                   className={previewTab === 'write' ? 'is-active' : undefined}
                   onClick={() => setPreviewTab('write')}
                 >
-                  Write Markdown
+                  {previewTab === 'write' && (
+                    <motion.span
+                      layoutId="geo-blog-editor-plate"
+                      className="geo-tab-plate"
+                      aria-hidden="true"
+                      transition={tabTransition}
+                    />
+                  )}
+                  <span className="geo-tab-label">Write Markdown</span>
                 </button>
                 <button
                   type="button"
@@ -706,7 +747,15 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
                   className={previewTab === 'preview' ? 'is-active' : undefined}
                   onClick={() => setPreviewTab('preview')}
                 >
-                  Live Preview
+                  {previewTab === 'preview' && (
+                    <motion.span
+                      layoutId="geo-blog-editor-plate"
+                      className="geo-tab-plate"
+                      aria-hidden="true"
+                      transition={tabTransition}
+                    />
+                  )}
+                  <span className="geo-tab-label">Live Preview</span>
                 </button>
               </div>
             </div>

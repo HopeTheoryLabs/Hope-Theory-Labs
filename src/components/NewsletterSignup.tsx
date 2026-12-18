@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react';
-import { subscribeNewsletterInFirestore } from '../lib/firestoreStore';
 import { validateNewsletterEmail } from '../utils/blogLogic';
 import { useLang } from './LanguageProvider';
 
@@ -29,6 +28,7 @@ export function NewsletterSignup() {
     setSubmitting(true);
 
     try {
+      const { subscribeNewsletterInFirestore } = await import('../lib/firestoreStore');
       const result = await subscribeNewsletterInFirestore(check.email, 'blog');
       if (!result.ok) {
         setError(

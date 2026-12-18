@@ -1,6 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { submitLeadToFirestore } from '../lib/firestoreStore';
+import {
+  composeContactNeedPrefill,
+  inferContactWorkTypeIndex,
+} from '../utils/briefContext';
+import { formatMoney, formatMoneyRange } from '../utils/currency';
 import { buildContactWhatsAppHref, validateContactBrief } from '../utils/siteLogic';
+import { useBriefContext } from './BriefContextProvider';
 import { useContent, useLang } from './LanguageProvider';
 import { SectionMarker } from './SectionMarker';
 
@@ -8,13 +13,20 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
   const content = useContent();
   const { lang } = useLang();
   const isBn = lang === 'bn';
+  const { briefContext, attachedCount, clearBriefSection, clearAllBriefContext } = useBriefContext();
 
   const [name, setName] = useState('');
   const [contactInfo, setContactInfo] = useState('');
-  const [workTypeIndex, setWorkTypeIndex] = useState(0);
-  const [need, setNeed] = useState('');
+  const [customWorkTypeIndex, setCustomWorkTypeIndex] = useState<number | null>(null);
+  const [customNeed, setCustomNeed] = useState<string | null>(null);
   const [timeframeIndex, setTimeframeIndex] = useState(0);
   const [honeypot, setHoneypot] = useState('');
+
+  const prefilledNeed = composeContactNeedPrefill(briefContext, lang);
+  const inferredWorkTypeIndex =
+    inferContactWorkTypeIndex(briefContext, content.contact.typeOptions.length) ?? 0;
+  const need = customNeed ?? prefilledNeed;
+  const workTypeIndex = customWorkTypeIndex ?? inferredWorkTypeIndex;
   const [errors, setErrors] = useState<{ name?: string; contact?: string; need?: string }>({});
   const [submitting, setSubmitting] = useState(false);
   const [readyHref, setReadyHref] = useState<string | null>(null);
@@ -59,6 +71,7 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
 
     try {
       if (!honeypot.trim()) {
+        const { submitLeadToFirestore } = await import('../lib/firestoreStore');
         firestoreSaved = await submitLeadToFirestore({
           name: trimmedName,
           contact: trimmedContact,
@@ -78,7 +91,6 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
           package: workType.slice(0, 60),
           lang,
           website: honeypot,
-          firestoreSaved,
         }),
       });
       const data = (await response.json().catch(() => null)) as {
@@ -138,6 +150,109 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
           <p className="eyebrow">{content.contact.eyebrow}</p>
           <Heading id="contact-heading">{content.contact.heading}</Heading>
           <p>{content.contact.note}</p>
+          {attachedCount > 0 && (
+            <div
+              className="contact-context-dossier"
+              aria-label={isBn ? 'যুক্ত ইঞ্জিনিয়ারিং তথ্য' : 'Attached studio tool context'}
+            >
+              <div className="contact-context-head">
+                <span>
+                  {isBn
+                    ? `ইন্টারেক্টিভ টুল থেকে যুক্ত তথ্য (${attachedCount})`
+                    : `Attached from studio tools (${attachedCount})`}
+                </span>
+                <div className="contact-context-head-actions">
+                  {customNeed !== null && (
+                    <button
+                      type="button"
+                      className="contact-context-btn"
+                      onClick={() => setCustomNeed(null)}
+                    >
+                      {isBn ? 'ব্রিফে বসান' : 'Insert into brief'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="contact-context-btn"
+                    onClick={() => {
+                      clearAllBriefContext();
+                      if (customNeed === null) setCustomNeed('');
+                    }}
+                  >
+                    {isBn ? 'সব মুছুন' : 'Clear all'}
+                  </button>
+                </div>
+              </div>
+              <ul className="contact-context-list" role="list">
+                {briefContext.scope && (
+                  <li className="contact-context-item">
+                    <div>
+                      <strong>{isBn ? 'স্কোপ বিল্ডার' : 'Scope Builder'}</strong>
+                      <span>
+                        {briefContext.scope.trackLabel} · ~{briefContext.scope.totalWeeks}{' '}
+                        {isBn ? 'সপ্তাহ' : 'wks'} ·{' '}
+                        {formatMoneyRange(
+                          briefContext.scope.minBdt,
+                          briefContext.scope.maxBdt,
+                          briefContext.scope.currency,
+                        )}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="contact-context-dismiss"
+                      aria-label={isBn ? 'স্কোপ তথ্য সরান' : 'Remove scope context'}
+                      onClick={() => clearBriefSection('scope')}
+                    >
+                      ×
+                    </button>
+                  </li>
+                )}
+                {briefContext.roi && (
+                  <li className="contact-context-item">
+                    <div>
+                      <strong>{isBn ? 'AI ROI মডেল' : 'AI ROI Model'}</strong>
+                      <span>
+                        {briefContext.roi.presetLabel} ({briefContext.roi.teamSize}{' '}
+                        {isBn ? 'জন' : 'ppl'}) · ~
+                        {briefContext.roi.annualHoursSaved.toLocaleString('en-US')}{' '}
+                        {isBn ? 'ঘণ্টা/বছর' : 'hrs/yr'} ·{' '}
+                        {formatMoney(briefContext.roi.annualSavingsBdt, briefContext.roi.currency, {
+                          roundUsdTo: 50,
+                        })}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="contact-context-dismiss"
+                      aria-label={isBn ? 'ROI তথ্য সরান' : 'Remove ROI context'}
+                      onClick={() => clearBriefSection('roi')}
+                    >
+                      ×
+                    </button>
+                  </li>
+                )}
+                {briefContext.sandbox && (
+                  <li className="contact-context-item">
+                    <div>
+                      <strong>{isBn ? 'ওয়ার্কফ্লো স্যান্ডবক্স' : 'Workflow Sandbox'}</strong>
+                      <span>
+                        {briefContext.sandbox.scenarioLabel} · {briefContext.sandbox.decision}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="contact-context-dismiss"
+                      aria-label={isBn ? 'স্যান্ডবক্স তথ্য সরান' : 'Remove sandbox context'}
+                      onClick={() => clearBriefSection('sandbox')}
+                    >
+                      ×
+                    </button>
+                  </li>
+                )}
+              </ul>
+            </div>
+          )}
           <form className="contact-form" onSubmit={(e) => void sendMessage(e)} noValidate>
             <label>
               {content.contact.nameLabel}
@@ -187,7 +302,7 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
               <select
                 name="workType"
                 value={workTypeIndex}
-                onChange={(e) => setWorkTypeIndex(Number(e.target.value))}
+                onChange={(e) => setCustomWorkTypeIndex(Number(e.target.value))}
               >
                 {content.contact.typeOptions.map((option, idx) => (
                   <option key={option} value={idx}>
@@ -201,13 +316,13 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
               {content.contact.needLabel}
               <textarea
                 name="need"
-                rows={3}
+                rows={4}
                 maxLength={540}
                 aria-invalid={Boolean(errors.need)}
                 aria-describedby={errors.need ? 'contact-err-need' : undefined}
                 value={need}
                 onChange={(e) => {
-                  setNeed(e.target.value);
+                  setCustomNeed(e.target.value);
                   if (errors.need) setErrors((prev) => ({ ...prev, need: undefined }));
                 }}
               />

@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import {
   buildContactWhatsAppHref,
   buildPhoneWhatsAppMessage,
@@ -11,6 +13,8 @@ import {
   isSafeExternalUrl,
   normalizeRoute,
   parseRoute,
+  SITEMAP_ROUTES,
+  SITE_ORIGIN,
   validateContactBrief,
 } from './siteLogic';
 import {
@@ -38,10 +42,18 @@ import { filterFaqItems, toggleFaqItem } from './faqLogic';
 import {
   buildSecurityHeaders,
   createRateLimiter,
+  extractTrustedClientIp,
   fingerprintIp,
   injectRouteSeo,
+  parseTrustProxySetting,
   resolveRouteSeo,
 } from './serverHelpers';
+import { handleLeadPost, leadLimiter } from '../lib/api/handlers';
+import {
+  createVercelPostHandler,
+  getVercelClientIp,
+  parseVercelJsonBody,
+} from '../lib/api/vercelAdapter';
 import { createFrameMonitor, lowerTier } from '../components/experience/quality';
 import { en } from '../content/en';
 import { bn } from '../content/bn';
@@ -335,10 +347,232 @@ test('malformed URI routes, external URL safety, bilingual form validation, and 
   assert.match(bnErrors.errors.contact ?? '', /[\u0980-\u09FF]/);
   assert.match(bnErrors.errors.need ?? '', /[\u0980-\u09FF]/);
 
-  // Production CSP omits unsafe-eval while development retains it
-  const prodCsp = buildSecurityHeaders(true)['Content-Security-Policy'];
-  const devCsp = buildSecurityHeaders(false)['Content-Security-Policy'];
-  assert.equal(prodCsp.includes("'unsafe-eval'"), false);
+  // Production CSP omits unsafe-eval and unsafe-inline, enforces frame-ancestors 'none' and X-Frame-Options: DENY
+  const prodHeaders = buildSecurityHeaders(true);
+  const prodCsp = prodHeaders['Content-Security-Policy'];
+  const devHeaders = buildSecurityHeaders(false);
+  const devCsp = devHeaders['Content-Security-Policy'];
+  const prodScriptSrc = prodCsp.split(';').find((d) => d.trim().startsWith('script-src')) ?? '';
+
+  assert.equal(prodScriptSrc.includes("'unsafe-eval'"), false);
+  assert.equal(prodScriptSrc.includes("'unsafe-inline'"), false);
+  assert.equal(prodCsp.includes('fonts.googleapis.com'), false);
+  assert.equal(prodCsp.includes('fonts.gstatic.com'), false);
+  assert.equal(prodCsp.includes("frame-ancestors 'none'"), true);
+  assert.equal(prodHeaders['X-Frame-Options'], 'DENY');
+
+  // Dev and explicit iframe preview opt-in omit DENY/frame-ancestors 'none'
   assert.equal(devCsp.includes("'unsafe-eval'"), true);
+  assert.equal(devHeaders['X-Frame-Options'], undefined);
+  const iframePreviewHeaders = buildSecurityHeaders(true, { allowIframeEmbed: true });
+  assert.equal(iframePreviewHeaders['X-Frame-Options'], undefined);
+  assert.equal(iframePreviewHeaders['Content-Security-Policy'].includes("frame-ancestors 'none'"), false);
+
+  // Trust proxy parsing and Express req.ip extraction ignore spoofed X-Forwarded-For
+  assert.equal(parseTrustProxySetting(undefined), 1);
+  assert.equal(parseTrustProxySetting('false'), false);
+  assert.equal(parseTrustProxySetting('0'), false);
+  assert.equal(parseTrustProxySetting('2'), 2);
+  assert.equal(extractTrustedClientIp({ ip: '198.51.100.24', socket: { remoteAddress: '127.0.0.1' } }), '198.51.100.24');
+  assert.equal(extractTrustedClientIp({ socket: { remoteAddress: '127.0.0.1' } }), '127.0.0.1');
 });
+
+test('/api/lead ignores client firestoreSaved flag and reports email_only status honestly', async () => {
+  leadLimiter.reset();
+  const prevResendKey = process.env.RESEND_API_KEY;
+  delete process.env.RESEND_API_KEY;
+  try {
+    const res = await handleLeadPost({
+      clientIp: '198.51.100.55',
+      body: {
+        name: 'Tariq',
+        contact: 'tariq@company.bd',
+        need: 'Automate ERP intake',
+        lang: 'en',
+        firestoreSaved: true,
+      },
+    });
+    assert.equal(res.status, 503);
+    assert.equal(res.body.ok, false);
+    assert.equal(res.body.mode, 'email_only');
+    assert.equal(res.body.notified, false);
+    assert.equal(res.body.error, 'email_not_configured');
+    assert.match(String(res.body.whatsapp ?? ''), /wa\.me\/8801718463471/);
+  } finally {
+    if (prevResendKey !== undefined) {
+      process.env.RESEND_API_KEY = prevResendKey;
+    }
+    leadLimiter.reset();
+  }
+});
+
+test('sitemap.xml, robots.txt, and SITEMAP_ROUTES remain aligned with absolute OG and JSON-LD image URLs', () => {
+  const root = process.cwd();
+  const sitemapXml = readFileSync(resolve(root, 'public/sitemap.xml'), 'utf8');
+  const robotsTxt = readFileSync(resolve(root, 'public/robots.txt'), 'utf8');
+  const indexHtml = readFileSync(resolve(root, 'index.html'), 'utf8');
+
+  const locs = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].trim());
+  const sitemapPaths = locs.map((loc) => {
+    const parsed = new URL(loc);
+    assert.equal(parsed.origin, SITE_ORIGIN);
+    return parsed.pathname.replace(/\/+$/, '') || '/';
+  });
+
+  assert.deepEqual([...sitemapPaths].sort(), [...SITEMAP_ROUTES].sort());
+  assert.match(robotsTxt, new RegExp(`Sitemap:\\s*${SITE_ORIGIN.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/sitemap\\.xml`));
+  assert.match(indexHtml, /<meta\s+property="og:image"\s+content="https:\/\/hopetheorylabs\.vercel\.app\/og\.png"\s*\/>/);
+  assert.match(indexHtml, /"image":\s*"https:\/\/hopetheorylabs\.vercel\.app\/og\.png"/);
+
+  for (const route of SITEMAP_ROUTES) {
+    const seo = resolveRouteSeo(route, SITE_ORIGIN);
+    assert.equal(seo.status, 200);
+    assert.match(seo.ogImage, /^https:\/\//);
+    const graph = Array.isArray(seo.jsonLd['@graph'])
+      ? (seo.jsonLd['@graph'] as Array<Record<string, unknown>>)
+      : [seo.jsonLd];
+    assert.ok(graph.some((node) => typeof node.image === 'string' && /^https:\/\//.test(node.image)));
+  }
+});
+
+test('vercel.json security headers match production buildSecurityHeaders and rewrite every non-root sitemap route', () => {
+  const vercelConfig = JSON.parse(
+    readFileSync(resolve(process.cwd(), 'vercel.json'), 'utf8'),
+  ) as {
+    headers: Array<{ source: string; headers: Array<{ key: string; value: string }> }>;
+    rewrites: Array<{ source: string; destination: string }>;
+  };
+
+  const globalHeaderRule = vercelConfig.headers.find((h) => h.source === '/(.*)');
+  assert.ok(globalHeaderRule, 'vercel.json must define /(.*) security headers');
+
+  const vercelHeaderMap = Object.fromEntries(
+    globalHeaderRule.headers.map((entry) => [entry.key, entry.value]),
+  );
+  const expectedProdHeaders = buildSecurityHeaders(true, { selfHostedFonts: true });
+  for (const [key, expectedValue] of Object.entries(expectedProdHeaders)) {
+    assert.equal(vercelHeaderMap[key], expectedValue, `Header mismatch in vercel.json for ${key}`);
+  }
+
+  const rewriteSources = new Set(vercelConfig.rewrites.map((r) => r.source));
+  for (const route of SITEMAP_ROUTES) {
+    if (route === '/') continue;
+    assert.ok(rewriteSources.has(route), `vercel.json missing rewrite for ${route}`);
+  }
+});
+
+test('createRateLimiter enforces a strict maxEntries memory cap under distributed key floods', () => {
+  const limiter = createRateLimiter(2, 60_000, 5);
+  for (let i = 0; i < 12; i++) {
+    const res = limiter.check(`ip-${i}`, 10_000 + i);
+    assert.equal(res.allowed, true);
+  }
+  assert.equal(limiter.size(), 5);
+
+  // Active rate-limited key stays refreshed and blocked when newer keys arrive
+  assert.equal(limiter.check('ip-11', 10_020).allowed, true);
+  assert.equal(limiter.check('ip-11', 10_021).allowed, false);
+  assert.equal(limiter.check('ip-12', 10_022).allowed, true);
+  assert.equal(limiter.check('ip-11', 10_023).allowed, false);
+  assert.equal(limiter.size(), 5);
+});
+
+test('createVercelPostHandler provides GET health parity, 405/400/413 guards, and rightmost IP extraction', async () => {
+  assert.equal(
+    getVercelClientIp({
+      headers: { 'x-vercel-forwarded-for': '10.0.0.1, 198.51.100.77' },
+    }),
+    '198.51.100.77',
+  );
+  assert.equal(
+    getVercelClientIp({
+      headers: { 'x-real-ip': '203.0.113.9' },
+    }),
+    '203.0.113.9',
+  );
+
+  assert.deepEqual(parseVercelJsonBody('{"ok":true}'), { ok: true, value: { ok: true } });
+  assert.deepEqual(parseVercelJsonBody('{broken'), {
+    ok: false,
+    status: 400,
+    error: 'invalid_json',
+  });
+  assert.deepEqual(parseVercelJsonBody('x'.repeat(2048), 1024), {
+    ok: false,
+    status: 413,
+    error: 'payload_too_large',
+  });
+
+  const makeMockRes = () => {
+    const headers: Record<string, string> = {};
+    let statusCode = 0;
+    let payload: unknown = null;
+    const res = {
+      status(code: number) {
+        statusCode = code;
+        return res;
+      },
+      setHeader(name: string, value: string) {
+        headers[name] = value;
+      },
+      json(body: unknown) {
+        payload = body;
+      },
+      read() {
+        return { statusCode, headers, payload };
+      },
+    };
+    return res;
+  };
+
+  let receivedIp = '';
+  const handler = createVercelPostHandler({
+    service: 'chat',
+    healthPayload: { mode: 'hybrid' },
+    handlePost: async ({ body, clientIp }) => {
+      receivedIp = clientIp;
+      return {
+        status: 200,
+        headers: { 'X-Test-Header': 'ok' },
+        body: { echoed: body },
+      };
+    },
+  });
+
+  // GET health parity
+  const getRes = makeMockRes();
+  await handler({ method: 'GET', headers: {} }, getRes);
+  assert.equal(getRes.read().statusCode, 200);
+  assert.deepEqual(getRes.read().payload, { ok: true, service: 'chat', mode: 'hybrid' });
+  assert.equal(getRes.read().headers['Cache-Control'], 'no-store, max-age=0');
+  assert.equal(getRes.read().headers['X-Content-Type-Options'], 'nosniff');
+
+  // 405 on unsupported method
+  const delRes = makeMockRes();
+  await handler({ method: 'DELETE', headers: {} }, delRes);
+  assert.equal(delRes.read().statusCode, 405);
+  assert.equal(delRes.read().headers.Allow, 'GET, POST');
+
+  // 400 on malformed JSON string
+  const badJsonRes = makeMockRes();
+  await handler({ method: 'POST', headers: {}, body: '{bad' }, badJsonRes);
+  assert.equal(badJsonRes.read().statusCode, 400);
+  assert.deepEqual(badJsonRes.read().payload, { error: 'invalid_json' });
+
+  // 200 POST delegation + custom header propagation
+  const postRes = makeMockRes();
+  await handler(
+    {
+      method: 'POST',
+      headers: { 'x-vercel-forwarded-for': '1.2.3.4, 198.51.100.88' },
+      body: { message: 'hello' },
+    },
+    postRes,
+  );
+  assert.equal(receivedIp, '198.51.100.88');
+  assert.equal(postRes.read().statusCode, 200);
+  assert.equal(postRes.read().headers['X-Test-Header'], 'ok');
+  assert.deepEqual(postRes.read().payload, { echoed: { message: 'hello' } });
+});
+
 

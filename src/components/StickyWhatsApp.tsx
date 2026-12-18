@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type PointerEvent } from 'react';
+import { playUiSound, primeUiAudioOnFirstGesture } from '../utils/uiAudio';
 
 export function StickyWhatsApp({ href, label }: { href: string; label: string }) {
   const [contactVisible, setContactVisible] = useState(false);
+
+  useEffect(() => primeUiAudioOnFirstGesture(), []);
 
   useEffect(() => {
     const contact = document.getElementById('contact');
@@ -14,6 +17,16 @@ export function StickyWhatsApp({ href, label }: { href: string; label: string })
     return () => observer.disconnect();
   }, []);
 
+  const handlePointerEnter = (e: PointerEvent<HTMLAnchorElement>) => {
+    if (e.pointerType === 'touch' || contactVisible) return;
+    playUiSound('hover');
+  };
+
+  const handleClick = () => {
+    if (contactVisible) return;
+    playUiSound('click');
+  };
+
   return (
     <a
       href={href}
@@ -21,6 +34,8 @@ export function StickyWhatsApp({ href, label }: { href: string; label: string })
       rel="noopener noreferrer"
       aria-label={label}
       className={`floating-whatsapp ${contactVisible ? 'is-hidden' : ''}`}
+      onPointerEnter={handlePointerEnter}
+      onClick={handleClick}
     >
       <svg
         aria-hidden="true"

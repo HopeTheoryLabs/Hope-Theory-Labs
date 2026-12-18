@@ -24,11 +24,14 @@ export function NarrativeRail({ mode = 'home' }: { mode?: 'home' | 'approach' })
   const { studio } = useContent();
   const { lang } = useLang();
   const sections = mode === 'home' ? HOME_SECTIONS : APPROACH_SECTIONS;
-  const [active, setActive] = useState(0);
+  const [activeState, setActiveState] = useState<{ mode: 'home' | 'approach'; index: number }>({
+    mode,
+    index: 0,
+  });
+  const active = activeState.mode === mode ? activeState.index : 0;
   const fillRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    setActive(0);
     let rafId = 0;
     const updateFill = () => {
       rafId = 0;
@@ -59,7 +62,7 @@ export function NarrativeRail({ mode = 'home' }: { mode?: 'home' | 'approach' })
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
         if (!visible) return;
         const idx = sections.findIndex((s) => s.id === visible.target.id);
-        if (idx >= 0) setActive(idx);
+        if (idx >= 0) setActiveState({ mode, index: idx });
       },
       { rootMargin: '-30% 0px -45% 0px', threshold: [0, 0.15, 0.4] },
     );
@@ -68,7 +71,7 @@ export function NarrativeRail({ mode = 'home' }: { mode?: 'home' | 'approach' })
       if (node) observer.observe(node);
     }
     return () => observer.disconnect();
-  }, [sections]);
+  }, [sections, mode]);
 
   return (
     <nav className="narrative-rail" aria-label={lang === 'bn' ? 'পৃষ্ঠার ধারাবাহিকতা' : 'Page narrative'}>

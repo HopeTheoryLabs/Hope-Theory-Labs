@@ -105,12 +105,14 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useContent(): SiteContent {
   const ctx = useContext(LanguageContext);
   if (!ctx) throw new Error('useContent must be used inside <LanguageProvider>');
   return ctx.content;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useLang(): { lang: Lang; setLang: (lang: Lang) => void } {
   const ctx = useContext(LanguageContext);
   if (!ctx) throw new Error('useLang must be used inside <LanguageProvider>');

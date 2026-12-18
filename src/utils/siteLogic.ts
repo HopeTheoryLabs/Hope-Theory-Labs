@@ -16,11 +16,36 @@ export interface ParsedRoute {
   workSlug: string | null;
 }
 
+export const SITE_ORIGIN = 'https://hopetheorylabs.vercel.app';
+
 export const KNOWN_WORK_SLUGS = [
   'shonchoy',
   'rollers-republic',
   'emberfall',
   'hope-theory-labs-site',
+] as const;
+
+export const INDEXABLE_APP_ROUTES: readonly Exclude<AppRoute, '/404'>[] = [
+  '/',
+  '/approach',
+  '/services',
+  '/work',
+  '/pricing',
+  '/blog',
+  '/about',
+  '/contact',
+] as const;
+
+export const SITEMAP_ROUTES: readonly string[] = [
+  '/',
+  '/approach',
+  '/services',
+  '/work',
+  ...KNOWN_WORK_SLUGS.map((slug) => `/work/${slug}`),
+  '/pricing',
+  '/blog',
+  '/about',
+  '/contact',
 ] as const;
 
 export function parseRoute(pathname: string): ParsedRoute {
@@ -29,7 +54,7 @@ export function parseRoute(pathname: string): ParsedRoute {
     return { route: '/', workSlug: null };
   }
   if (clean.startsWith('/work/')) {
-    let slug = '';
+    let slug: string;
     try {
       slug = decodeURIComponent(clean.slice('/work/'.length)).trim();
     } catch {
@@ -176,7 +201,7 @@ export interface ContactBriefValidation {
 }
 
 const CONTACT_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const CONTACT_PHONE_RE = /^\+?[\d][\d\s()\-]{6,19}$/;
+const CONTACT_PHONE_RE = /^\+?[\d][\d\s()-]{6,19}$/;
 
 export function isValidClientContact(value: string): boolean {
   const trimmed = value.trim();

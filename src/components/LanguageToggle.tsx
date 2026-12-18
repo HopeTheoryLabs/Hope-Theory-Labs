@@ -1,37 +1,55 @@
+import { useId } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { getGeometricTabTransition } from '../utils/tabMotion';
 import { useContent, useLang } from './LanguageProvider';
 
 export function LanguageToggle() {
   const { lang, setLang } = useLang();
   const content = useContent();
+  const prefersReduced = useReducedMotion();
+  const switchId = useId();
   if (!content.header.banglaEnabled) {
     return null;
   }
+  const transition = getGeometricTabTransition(prefersReduced);
   return (
     <span
       role="group"
       aria-label={content.header.language}
-      className="inline-flex items-center rounded-md border border-paper/15 p-0.5 font-mono text-xs"
+      className="lang-switch"
     >
       <button
         type="button"
         aria-pressed={lang === 'en'}
         onClick={() => setLang('en')}
-        className={`min-h-9 rounded px-2 uppercase tracking-widest transition-colors ${
-          lang === 'en' ? 'bg-paper/10 text-paper' : 'text-paper/50 hover:text-paper'
-        }`}
+        className={`lang-switch-btn${lang === 'en' ? ' is-active' : ''}`}
       >
-        EN
+        {lang === 'en' && (
+          <motion.span
+            layoutId={`lang-indicator-${switchId}`}
+            className="geo-tab-frame"
+            aria-hidden="true"
+            transition={transition}
+          />
+        )}
+        <span className="geo-tab-label">EN</span>
       </button>
       <button
         type="button"
         aria-pressed={lang === 'bn'}
         lang="bn"
         onClick={() => setLang('bn')}
-        className={`min-h-9 rounded px-2 font-bangla transition-colors ${
-          lang === 'bn' ? 'bg-paper/10 text-paper' : 'text-paper/50 hover:text-paper'
-        }`}
+        className={`lang-switch-btn lang-switch-btn-bn${lang === 'bn' ? ' is-active' : ''}`}
       >
-        বাংলা
+        {lang === 'bn' && (
+          <motion.span
+            layoutId={`lang-indicator-${switchId}`}
+            className="geo-tab-frame"
+            aria-hidden="true"
+            transition={transition}
+          />
+        )}
+        <span className="geo-tab-label">বাংলা</span>
       </button>
     </span>
   );

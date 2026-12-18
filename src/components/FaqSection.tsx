@@ -1,6 +1,7 @@
 import { useMemo, useState, type MouseEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { filterFaqItems, toggleFaqItem, type FaqFilter } from '../utils/faqLogic';
+import { getGeometricTabTransition } from '../utils/tabMotion';
 import { useContent, useLang } from './LanguageProvider';
 import { SectionMarker } from './SectionMarker';
 import { WhatsAppCta } from './WhatsAppCta';
@@ -18,6 +19,7 @@ export function FaqSection({ onNavigate, markerIndex = '007' }: FaqSectionProps)
   const { lang } = useLang();
   const isBn = lang === 'bn';
   const prefersReduced = useReducedMotion();
+  const tabTransition = getGeometricTabTransition(prefersReduced);
   const [activeFilter, setActiveFilter] = useState<FaqFilter>('all');
   const [openId, setOpenId] = useState<string | null>(faq.items[0]?.id ?? null);
 
@@ -71,7 +73,15 @@ export function FaqSection({ onNavigate, markerIndex = '007' }: FaqSectionProps)
                   aria-pressed={isSelected}
                   onClick={() => handleFilterChange(key)}
                 >
-                  {faq.categories[key]}
+                  {isSelected && (
+                    <motion.span
+                      layoutId="geo-faq-filter-indicator"
+                      className="geo-tab-frame"
+                      aria-hidden="true"
+                      transition={tabTransition}
+                    />
+                  )}
+                  <span className="geo-tab-label">{faq.categories[key]}</span>
                 </button>
               );
             })}

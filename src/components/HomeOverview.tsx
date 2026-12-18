@@ -1,5 +1,7 @@
 import type { MouseEvent } from 'react';
 import { formatReadTimeLabel, getFeaturedOrLatestPosts, getPostCategory, INITIAL_BLOG_POSTS } from '../utils/blogLogic';
+import { handleCardGlowLeave, handleCardGlowMove } from '../utils/cardGlow';
+import { CapabilityMicroDiagram } from './CapabilityMicroDiagram';
 import { useContent, useLang } from './LanguageProvider';
 import { SectionMarker } from './SectionMarker';
 import { WhatsAppCta } from './WhatsAppCta';
@@ -98,14 +100,20 @@ export function HomeOverview({ onNavigate, onPrefetch }: HomeOverviewProps) {
                 <a
                   href={`/services#${pillar.slug}`}
                   className="home-pillar-link"
+                  data-cursor="OPEN"
                   onMouseEnter={() => prefetch('/services')}
                   onFocus={() => prefetch('/services')}
+                  onPointerMove={handleCardGlowMove}
+                  onPointerLeave={handleCardGlowLeave}
                   onClick={(e) => handleNav(e, `/services#${pillar.slug}`)}
                 >
                   <div className="home-card-kicker">
                     <span className="home-card-index">0{idx + 1}</span>
                     <span aria-hidden="true">·</span>
                     <span>{services.laneLabels[pillar.lane]}</span>
+                  </div>
+                  <div className="cap-diagram-wrap">
+                    <CapabilityMicroDiagram slug={pillar.slug} />
                   </div>
                   <h3>{pillar.title}</h3>
                   <p>{pillar.summary}</p>
@@ -163,8 +171,11 @@ export function HomeOverview({ onNavigate, onPrefetch }: HomeOverviewProps) {
                 <a
                   href={`/work/${item.slug}`}
                   className="home-work-card"
+                  data-cursor="OPEN"
                   onMouseEnter={() => prefetch('/work')}
                   onFocus={() => prefetch('/work')}
+                  onPointerMove={handleCardGlowMove}
+                  onPointerLeave={handleCardGlowLeave}
                   onClick={(e) => handleNav(e, `/work/${item.slug}`)}
                 >
                   <div className="home-card-kicker">
@@ -206,6 +217,8 @@ export function HomeOverview({ onNavigate, onPrefetch }: HomeOverviewProps) {
                     className="home-journal-item"
                     onMouseEnter={() => prefetch('/blog')}
                     onFocus={() => prefetch('/blog')}
+                    onPointerMove={handleCardGlowMove}
+                    onPointerLeave={handleCardGlowLeave}
                     onClick={(e) => handleNav(e, '/blog')}
                   >
                     <div className="home-card-kicker">

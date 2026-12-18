@@ -15,62 +15,24 @@
       content="Find where AI pays off. Then we build it with you. Forward-deployed engineering, custom software, and connected systems from Dhaka."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="/og.png" />
+    <meta property="og:image" content="https://hopetheorylabs.vercel.app/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Hope Theory Labs" />
     <meta
       name="twitter:description"
       content="Find where AI pays off. Then we build it with you. AI and software engineering studio in Dhaka."
     />
+    <meta name="twitter:image" content="https://hopetheorylabs.vercel.app/og.png" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap"
-      rel="stylesheet"
-    />
-    <script>
-      document.documentElement.classList.add('js');
-      (function () {
-        try {
-          var proto = Object.getPrototypeOf(window);
-          var ownDesc = Object.getOwnPropertyDescriptor(window, 'fetch');
-          var desc = ownDesc || (proto && Object.getOwnPropertyDescriptor(proto, 'fetch'));
-          if (desc && desc.get && !desc.set && (!ownDesc || ownDesc.configurable)) {
-            var origGet = desc.get;
-            var customFetch = null;
-            Object.defineProperty(window, 'fetch', {
-              configurable: true,
-              enumerable: desc.enumerable !== false,
-              get: function () {
-                return customFetch || origGet.call(this);
-              },
-              set: function (fn) {
-                if (typeof fn === 'function') customFetch = fn;
-              }
-            });
-          }
-        } catch (_) {}
-        window.addEventListener(
-          'error',
-          function (event) {
-            if (event && typeof event.filename === 'string' && event.filename.indexOf('chrome-extension://') === 0) {
-              event.preventDefault();
-              event.stopImmediatePropagation();
-            }
-          },
-          true
-        );
-      })();
-    </script>
+    <script src="/boot.js"></script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "ProfessionalService",
         "name": "Hope Theory Labs",
         "url": "https://hopetheorylabs.vercel.app",
-        "image": "/og.png",
+        "image": "https://hopetheorylabs.vercel.app/og.png",
         "email": "hopetheorylabs@gmail.com",
         "telephone": "+8801718463471",
         "areaServed": "Bangladesh",

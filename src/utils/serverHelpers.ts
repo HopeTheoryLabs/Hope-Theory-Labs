@@ -132,6 +132,7 @@ export function resolveRouteSeo(pathname: string, origin = 'https://hopetheoryla
       '@type': 'Blog',
       name: 'Hope Theory Labs Studio Journal',
       url: canonicalUrl,
+      image: `${cleanOrigin}/og.png`,
       description,
       publisher: {
         '@type': 'Organization',
@@ -185,6 +186,12 @@ export function injectRouteSeo(html: string, seo: RouteSeoMetadata): string {
     /<meta\s+name="twitter:description"[\s\S]*?\/>/i,
     `<meta name="twitter:description" content="${safeDesc}" />`,
   );
+  if (/<meta\s+name="twitter:image"/i.test(out)) {
+    out = out.replace(
+      /<meta\s+name="twitter:image"[\s\S]*?\/>/i,
+      `<meta name="twitter:image" content="${safeImage}" />`,
+    );
+  }
   if (/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/i.test(out)) {
     out = out.replace(
       /<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/i,
@@ -230,10 +237,26 @@ export function fingerprintIp(rawIp: string): string {
 export interface RateLimiter {
   check: (key: string, now?: number) => { allowed: boolean; remaining: number; retryAfterSec: number };
   reset: () => void;
+  size: () => number;
 }
 
-export function createRateLimiter(limit: number, windowMs: number): RateLimiter {
+/**
+ * Sliding-window in-memory rate limiter with bounded memory.
+ *
+ * Deployment caveat: state is stored in process memory (`Map`). On a single
+ * long-lived Node process this enforces exact per-IP limits; on multi-instance
+ * deployments or serverless functions (e.g. Vercel Functions, multi-replica
+ * Cloud Run), each warm instance maintains its own independent window and cold
+ * starts reset counts. Pair with edge/WAF or Redis (e.g. Upstash) rate limiting
+ * if strict cross-instance enforcement is needed.
+ */
+export function createRateLimiter(
+  limit: number,
+  windowMs: number,
+  maxEntries = 5000,
+): RateLimiter {
   const buckets = new Map<string, number[]>();
+  const entryCap = Math.max(1, Math.floor(maxEntries));
 
   return {
     check(key: string, now = Date.now()) {
@@ -241,17 +264,26 @@ export function createRateLimiter(limit: number, windowMs: number): RateLimiter 
       if (existing.length >= limit) {
         const oldest = existing[0] ?? now;
         const retryAfterSec = Math.max(1, Math.ceil((windowMs - (now - oldest)) / 1000));
+        // Refresh insertion order so active rate-limited keys are not evicted prematurely
+        buckets.delete(key);
         buckets.set(key, existing);
         return { allowed: false, remaining: 0, retryAfterSec };
       }
 
       existing.push(now);
+      buckets.delete(key);
       buckets.set(key, existing);
 
-      if (buckets.size > 4000) {
+      if (buckets.size > entryCap) {
         for (const [k, times] of buckets) {
           const last = times[times.length - 1];
           if (!last || now - last >= windowMs) buckets.delete(k);
+        }
+        // If active keys still exceed the cap (e.g. distributed flood), evict oldest entries
+        while (buckets.size > entryCap) {
+          const oldestKey = buckets.keys().next().value;
+          if (oldestKey === undefined) break;
+          buckets.delete(oldestKey);
         }
       }
 
@@ -264,28 +296,92 @@ export function createRateLimiter(limit: number, windowMs: number): RateLimiter 
     reset() {
       buckets.clear();
     },
+    size() {
+      return buckets.size;
+    },
   };
 }
 
-export function buildSecurityHeaders(isProduction: boolean): Record<string, string> {
+/**
+ * Parses Express `trust proxy` hop count from env (`TRUST_PROXY`), defaulting to `1`
+ * for standard single-proxy hosting (Cloud Run, Vercel, Nginx, Render).
+ */
+export function parseTrustProxySetting(raw?: string): number | boolean {
+  const trimmed = raw?.trim().toLowerCase();
+  if (!trimmed) return 1;
+  if (trimmed === 'false' || trimmed === '0') return false;
+  const parsed = Number.parseInt(trimmed, 10);
+  if (Number.isFinite(parsed) && parsed > 0 && parsed <= 10) return parsed;
+  return 1;
+}
+
+/**
+ * Resolves the client IP using Express's `req.ip` (which respects `trust proxy`
+ * hop count from the right-hand side instead of the client-spoofable leftmost
+ * X-Forwarded-For entry). Falls back to socket remoteAddress.
+ */
+export function extractTrustedClientIp(req: {
+  ip?: string | null;
+  socket?: { remoteAddress?: string | null } | null;
+}): string {
+  const fromExpress = typeof req.ip === 'string' ? req.ip.trim() : '';
+  if (fromExpress) return fromExpress;
+  const fromSocket = typeof req.socket?.remoteAddress === 'string' ? req.socket.remoteAddress.trim() : '';
+  return fromSocket || 'unknown';
+}
+
+export interface SecurityHeaderOptions {
+  allowIframeEmbed?: boolean;
+  selfHostedFonts?: boolean;
+}
+
+export function buildSecurityHeaders(
+  isProduction: boolean,
+  options: SecurityHeaderOptions = {},
+): Record<string, string> {
+  const allowIframeEmbed = Boolean(options.allowIframeEmbed);
+  const selfHostedFonts = options.selfHostedFonts ?? true;
+
+  const scriptSrc = isProduction
+    ? "script-src 'self' https://apis.google.com https://www.gstatic.com"
+    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://www.gstatic.com";
+
+  const styleSrc = selfHostedFonts
+    ? "style-src 'self' 'unsafe-inline'"
+    : "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com";
+
+  const fontSrc = selfHostedFonts
+    ? "font-src 'self' data:"
+    : "font-src 'self' data: https://fonts.gstatic.com";
+
+  const cspDirectives = [
+    "default-src 'self'",
+    scriptSrc,
+    styleSrc,
+    fontSrc,
+    "img-src 'self' data: blob: https://*.googleusercontent.com",
+    `connect-src 'self'${isProduction ? '' : ' ws://localhost:*'} https://*.googleapis.com https://*.firebaseio.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com wss://*.firebaseio.com`,
+    "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
+    "base-uri 'self'",
+    "form-action 'self' https://wa.me",
+    "object-src 'none'",
+  ];
+
+  const enforceFrameDeny = isProduction && !allowIframeEmbed;
+  if (enforceFrameDeny) {
+    cspDirectives.push("frame-ancestors 'none'");
+  }
+
   const headers: Record<string, string> = {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
-    // Allow Google Fonts, Firebase Auth/Firestore, and AI Studio preview iframe compatibility
-    'Content-Security-Policy': [
-      "default-src 'self'",
-      `script-src 'self' 'unsafe-inline'${isProduction ? '' : " 'unsafe-eval'"} https://apis.google.com https://www.gstatic.com`,
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      "font-src 'self' data: https://fonts.gstatic.com",
-      "img-src 'self' data: blob: https://*.googleusercontent.com",
-      `connect-src 'self'${isProduction ? '' : ' ws://localhost:*'} https://*.googleapis.com https://*.firebaseio.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com wss://*.firebaseio.com`,
-      "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
-      "base-uri 'self'",
-      "form-action 'self' https://wa.me",
-      "object-src 'none'",
-    ].join('; '),
+    'Content-Security-Policy': cspDirectives.join('; '),
   };
+
+  if (enforceFrameDeny) {
+    headers['X-Frame-Options'] = 'DENY';
+  }
 
   if (isProduction) {
     headers['Strict-Transport-Security'] = 'max-age=63072000; includeSubDomains; preload';

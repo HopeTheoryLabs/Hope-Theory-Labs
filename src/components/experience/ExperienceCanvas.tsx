@@ -38,7 +38,9 @@ export default function ExperienceCanvas({
 }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
   const propsRef = useRef({ reduced, introStart, onReady, onFailure });
-  propsRef.current = { reduced, introStart, onReady, onFailure };
+  useEffect(() => {
+    propsRef.current = { reduced, introStart, onReady, onFailure };
+  }, [reduced, introStart, onReady, onFailure]);
 
   useEffect(() => {
     const container = mountRef.current;

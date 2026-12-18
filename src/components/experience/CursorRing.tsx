@@ -1,14 +1,39 @@
 import { useEffect, useRef } from 'react';
-import { useExperienceMode } from './mode';
+
+function resolveCursorLabel(target: Element): { hot: boolean; label: string } {
+  const annotated = target.closest('[data-cursor]');
+  if (annotated) {
+    const custom = annotated.getAttribute('data-cursor')?.trim() ?? '';
+    return { hot: true, label: custom };
+  }
+  if (target.closest('.diagram-preview-trigger, .game-preview-trigger, .diagram-inline-btn')) {
+    return { hot: true, label: 'INSPECT' };
+  }
+  if (target.closest('.game-preview-cta')) {
+    return { hot: true, label: 'PLAY' };
+  }
+  if (target.closest('.flow-tracer-btn, .flow-node')) {
+    return { hot: true, label: 'TRACE' };
+  }
+  if (target.closest('a, button, input, textarea, select, summary, .primary-cta, .cta')) {
+    return { hot: true, label: '' };
+  }
+  return { hot: false, label: '' };
+}
 
 export function CursorRing() {
-  const mode = useExperienceMode();
   const ref = useRef<HTMLDivElement>(null);
+  const labelRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    if (mode !== 'webgl') return;
     const el = ref.current;
-    if (!el || window.matchMedia('(hover: none)').matches) return;
+    if (
+      !el ||
+      window.matchMedia('(hover: none)').matches ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
 
     let initialized = false;
     let cx = 0;
@@ -27,8 +52,8 @@ export function CursorRing() {
         el.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
         return;
       }
-      cx += dx * 0.22;
-      cy += dy * 0.22;
+      cx += dx * 0.28;
+      cy += dy * 0.28;
       el.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
       rafId = window.requestAnimationFrame(render);
     };
@@ -51,10 +76,12 @@ export function CursorRing() {
     const onOver = (e: PointerEvent) => {
       const t = e.target;
       if (!(t instanceof Element)) return;
-      el.classList.toggle(
-        'is-hot',
-        Boolean(t.closest('a,button,.flow-node,.flow-tracer-btn,input,textarea,.primary-cta,.cta')),
-      );
+      const { hot, label } = resolveCursorLabel(t);
+      el.classList.toggle('is-hot', hot);
+      el.classList.toggle('has-label', Boolean(label));
+      if (labelRef.current) {
+        labelRef.current.textContent = label;
+      }
     };
 
     const onHide = () => {
@@ -77,8 +104,18 @@ export function CursorRing() {
       document.documentElement.removeEventListener('pointerleave', onHide);
       window.removeEventListener('blur', onHide);
     };
-  }, [mode]);
+  }, []);
 
-  if (mode !== 'webgl') return null;
-  return <div ref={ref} className="experience-cursor" aria-hidden="true" />;
+  return (
+    <div ref={ref} className="experience-cursor machined-reticle" aria-hidden="true">
+      <span className="reticle-frame">
+        <i className="reticle-tl" />
+        <i className="reticle-tr" />
+        <i className="reticle-bl" />
+        <i className="reticle-br" />
+        <i className="reticle-core" />
+      </span>
+      <span ref={labelRef} className="reticle-label" />
+    </div>
+  );
 }

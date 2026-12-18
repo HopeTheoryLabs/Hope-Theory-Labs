@@ -1,4 +1,5 @@
 import { useMemo, useState, type MouseEvent } from 'react';
+import { motion } from 'motion/react';
 import type { WorkCaseStudy } from '../content/types';
 import {
   buildPhoneWhatsAppHref,
@@ -7,10 +8,13 @@ import {
   incrementPhoneItem,
   type PhoneCart,
 } from '../utils/siteLogic';
-import { ArchitectureDiagram, WORK_DIAGRAMS, type DiagramMeta } from './ArchitectureDiagram';
+import { WORK_DIAGRAMS, type DiagramMeta } from '../utils/architectureDiagrams';
+import { ArchitectureDiagram } from './ArchitectureDiagram';
+import { handleCardGlowLeave, handleCardGlowMove } from '../utils/cardGlow';
 import { useContent, useLang } from './LanguageProvider';
 import { LightboxModal, type LightboxItem } from './LightboxModal';
 import { SectionMarker } from './SectionMarker';
+import { ShonchoyMiniDemo } from './ShonchoyMiniDemo';
 import { WhatsAppCta } from './WhatsAppCta';
 
 function buildWorkGalleryItems(cases: WorkCaseStudy[]): {
@@ -123,17 +127,31 @@ function GamePreview({
       >
         <div className="game-preview-bezel">
           {!imgBroken ? (
-            <img
-              className="game-preview-shot"
-              src={imageSrc}
-              alt={imageAlt}
-              width={640}
-              height={360}
-              loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              onError={() => setImgBroken(true)}
-            />
+            <picture>
+              {imageSrc.startsWith('/work/') && imageSrc.endsWith('.png') && (
+                <>
+                  <source
+                    srcSet={imageSrc.replace(/\.png$/i, '.avif')}
+                    type="image/avif"
+                  />
+                  <source
+                    srcSet={imageSrc.replace(/\.png$/i, '.webp')}
+                    type="image/webp"
+                  />
+                </>
+              )}
+              <img
+                className="game-preview-shot"
+                src={imageSrc}
+                alt={imageAlt}
+                width={1280}
+                height={720}
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onError={() => setImgBroken(true)}
+              />
+            </picture>
           ) : (
             <div className="flex aspect-video w-full flex-col items-center justify-center rounded border border-[#2a323d] bg-[#07090c] p-4 text-center">
               <span className="font-mono text-xs tracking-[0.2em] text-[#b8892f]">EMBERFALL</span>
@@ -147,7 +165,13 @@ function GamePreview({
         </div>
       </button>
       <div className="game-preview-actions">
-        <a className="game-preview-cta" href={playHref} target="_blank" rel="noopener noreferrer">
+        <a
+          className="game-preview-cta"
+          data-cursor="PLAY"
+          href={playHref}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           {playLabel} <span aria-hidden="true">›</span>
         </a>
         {onInspectDiagram && (
@@ -287,8 +311,19 @@ export function WorkSection({ isPageHeading = false, onNavigate }: WorkSectionPr
           const diagIdx = gallery.indexByKey[`diagram:${item.slug}`];
 
           return (
-            <li key={item.slug} className="work-case" id={`work-${item.slug}`}>
+            <li
+              key={item.slug}
+              className="work-case"
+              id={`work-${item.slug}`}
+              onPointerMove={handleCardGlowMove}
+              onPointerLeave={handleCardGlowLeave}
+            >
               <div className="work-case-copy scene-copy">
+                <motion.span
+                  layoutId={`work-shared-beam-${item.slug}`}
+                  className="work-shared-beam"
+                  aria-hidden="true"
+                />
                 <div className="work-case-meta">
                   <span className="work-case-status">{item.tag}</span>
                   <span aria-hidden="true">·</span>
@@ -298,6 +333,7 @@ export function WorkSection({ isPageHeading = false, onNavigate }: WorkSectionPr
                   <a
                     href={`/work/${item.slug}`}
                     className="work-case-title-link"
+                    data-cursor="OPEN"
                     onClick={(e) => handleNav(`/work/${item.slug}`, e)}
                   >
                     {item.title}
@@ -355,6 +391,7 @@ export function WorkSection({ isPageHeading = false, onNavigate }: WorkSectionPr
                   <a
                     className="text-link"
                     href={`/work/${item.slug}`}
+                    data-cursor="OPEN"
                     onClick={(e) => handleNav(`/work/${item.slug}`, e)}
                   >
                     {isBn ? 'কেস পেজ খুলুন' : 'Open case page'} <span aria-hidden="true">›</span>
@@ -375,6 +412,13 @@ export function WorkSection({ isPageHeading = false, onNavigate }: WorkSectionPr
               ) : item.phoneDemo ? (
                 <PhoneDemo
                   {...item.phoneDemo}
+                  isBn={isBn}
+                  onInspectDiagram={
+                    diagIdx !== undefined ? () => setLightboxIndex(diagIdx) : undefined
+                  }
+                />
+              ) : item.slug === 'shonchoy' ? (
+                <ShonchoyMiniDemo
                   isBn={isBn}
                   onInspectDiagram={
                     diagIdx !== undefined ? () => setLightboxIndex(diagIdx) : undefined
@@ -441,6 +485,11 @@ export function WorkCaseDetail({
 
         <div className="work-detail-layout">
           <div className="work-case-copy">
+            <motion.span
+              layoutId={`work-shared-beam-${item.slug}`}
+              className="work-shared-beam is-detail"
+              aria-hidden="true"
+            />
             <div className="work-case-meta">
               <span className="work-case-status">{item.tag}</span>
               <span aria-hidden="true">·</span>
@@ -517,6 +566,13 @@ export function WorkCaseDetail({
                 diagIdx !== undefined ? () => setLightboxIndex(diagIdx) : undefined
               }
             />
+          ) : item.slug === 'shonchoy' ? (
+            <ShonchoyMiniDemo
+              isBn={isBn}
+              onInspectDiagram={
+                diagIdx !== undefined ? () => setLightboxIndex(diagIdx) : undefined
+              }
+            />
           ) : diagram && diagIdx !== undefined ? (
             <DiagramPreviewCard
               diagram={diagram}
@@ -534,6 +590,9 @@ export function WorkCaseDetail({
                 <a
                   href={`/work/${other.slug}`}
                   className="home-work-card"
+                  data-cursor="OPEN"
+                  onPointerMove={handleCardGlowMove}
+                  onPointerLeave={handleCardGlowLeave}
                   onClick={(e) => handleNav(`/work/${other.slug}`, e)}
                 >
                   <div className="home-card-kicker">

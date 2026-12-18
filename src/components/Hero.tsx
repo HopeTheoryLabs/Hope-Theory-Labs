@@ -4,12 +4,13 @@ import { useExperienceMode } from './experience/mode';
 import { IntelligenceCore } from './IntelligenceCore';
 import { useContent, useLang } from './LanguageProvider';
 import { WhatsAppCta } from './WhatsAppCta';
-import { splitRevealWords, WordReveal } from './WordReveal';
+import { splitRevealWords } from '../utils/wordReveal';
+import { WordReveal } from './WordReveal';
 
 const LabsBackground = lazy(() => import('./LabsBackground'));
 const SIGNATURE_EASE = [0.16, 1, 0.3, 1] as const;
 
-export const HERO_WORD_SPRING: Transition = {
+const HERO_WORD_SPRING: Transition = {
   type: 'spring',
   stiffness: 420,
   damping: 22,

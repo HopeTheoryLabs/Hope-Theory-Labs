@@ -1,8 +1,8 @@
 import type { PointerEvent, ReactNode } from 'react';
 
 const sizes = {
-  sm: 'px-3 py-2 text-xs',
-  md: 'px-5 py-3 text-sm',
+  sm: 'cta-sm',
+  md: 'cta-md',
 } as const;
 
 export function WhatsAppCta({
@@ -31,11 +31,11 @@ export function WhatsAppCta({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={`cta group inline-flex min-h-11 items-center gap-2 rounded-md bg-gold font-semibold text-ink hover:opacity-90 ${sizes[size]} ${className}`}
+      className={`cta group ${sizes[size]} ${className}`.trim()}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
     >
-      <span className="relative">
+      <span className="relative inline-flex items-center">
         <span className="cta-bubble" aria-hidden="true" />
         <svg
           aria-hidden="true"

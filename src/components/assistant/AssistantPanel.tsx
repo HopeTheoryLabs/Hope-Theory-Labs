@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AssistantCopy } from '../../content/types';
 import { matchFaq } from '../../lib/assistant/kb';
-import { submitLeadToFirestore } from '../../lib/firestoreStore';
 import { isSafeExternalUrl } from '../../utils/siteLogic';
 
 export interface AssistantPanelProps {
@@ -24,7 +23,7 @@ type Step = 'name' | 'contact' | 'need' | 'summary';
 
 const MAX_CHARS = 1000;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const PHONE = /^\+?[\d][\d\s()\-]{6,19}$/;
+const PHONE = /^\+?[\d][\d\s()-]{6,19}$/;
 
 function hasBangla(text: string): boolean {
   return /[\u0980-\u09FF]/.test(text);
@@ -62,14 +61,10 @@ export default function AssistantPanel({ copy, whatsapp, email, calcomUrl, onClo
     setBubbles((current) => [...current, { id: nextId.current++, role, content }]);
   }, []);
 
-  useEffect(() => {
-    setBubbles((current) => {
-      if (current.length === 1 && current[0]?.id === 0 && current[0].content !== copy.intro) {
-        return [{ id: 0, role: 'assistant', content: copy.intro }];
-      }
-      return current;
-    });
-  }, [copy.intro]);
+  const displayedBubbles =
+    bubbles.length === 1 && bubbles[0]?.id === 0
+      ? [{ id: 0, role: 'assistant' as const, content: copy.intro }]
+      : bubbles;
 
   useEffect(() => {
     if (mode === 'chat') inputRef.current?.focus();
@@ -213,6 +208,7 @@ export default function AssistantPanel({ copy, whatsapp, email, calcomUrl, onClo
     let firestoreSaved = false;
     try {
       if (!honeypot.trim()) {
+        const { submitLeadToFirestore } = await import('../../lib/firestoreStore');
         firestoreSaved = await submitLeadToFirestore({
           name: form.name,
           contact: form.contact,
@@ -230,15 +226,13 @@ export default function AssistantPanel({ copy, whatsapp, email, calcomUrl, onClo
           need: form.need,
           lang,
           website: honeypot,
-          firestoreSaved,
         }),
       });
       const data = (await response.json().catch(() => null)) as {
         ok?: boolean;
-        saved?: boolean;
         notified?: boolean;
       } | null;
-      if (firestoreSaved || (response.ok && (data?.saved || data?.notified || data?.ok))) {
+      if (firestoreSaved || (response.ok && data?.notified)) {
         setNote({ kind: 'saved', text: copy.enquiry.saved });
       } else {
         setNote({ kind: 'failed', text: copy.enquiry.saveFailed });
@@ -284,7 +278,7 @@ export default function AssistantPanel({ copy, whatsapp, email, calcomUrl, onClo
         </button>
       </div>
       <div className="asst-log" ref={logRef} role="log" aria-live="polite" aria-relevant="additions text">
-        {bubbles.map((bubble) => (
+        {displayedBubbles.map((bubble) => (
           <p key={bubble.id} className={bubble.role === 'user' ? 'asst-m asst-me' : 'asst-m'}>
             {bubble.content}
           </p>

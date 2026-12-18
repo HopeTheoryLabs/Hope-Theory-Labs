@@ -1,5 +1,7 @@
 import { useMemo, useState, type MouseEvent } from 'react';
-import { ArchitectureDiagram, SERVICE_DIAGRAMS } from './ArchitectureDiagram';
+import { handleCardGlowLeave, handleCardGlowMove } from '../utils/cardGlow';
+import { SERVICE_DIAGRAMS } from '../utils/architectureDiagrams';
+import { ArchitectureDiagram } from './ArchitectureDiagram';
 import { useContent, useLang } from './LanguageProvider';
 import { LightboxModal, type LightboxItem } from './LightboxModal';
 import { SectionMarker } from './SectionMarker';
@@ -72,7 +74,13 @@ export function ServicesDetailPage({ onNavigate }: ServicesDetailPageProps) {
             const galleryIdx = diagramGallery.findIndex((item) => item.id === `service-${pillar.slug}`);
 
             return (
-              <li key={pillar.slug} id={pillar.slug} className="services-detail">
+              <li
+                key={pillar.slug}
+                id={pillar.slug}
+                className="services-detail"
+                onPointerMove={handleCardGlowMove}
+                onPointerLeave={handleCardGlowLeave}
+              >
                 <div className="services-detail-top">
                   <div className="services-detail-head">
                     <p className="services-pillar-index">

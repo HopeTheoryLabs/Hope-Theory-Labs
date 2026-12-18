@@ -1,7 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { AnimatePresence, motion, MotionConfig } from 'motion/react';
+import { AnimatePresence, LayoutGroup, motion, MotionConfig } from 'motion/react';
 import { AiRoiCalculator } from './components/AiRoiCalculator';
+import { AiWorkflowSandbox } from './components/AiWorkflowSandbox';
 import { AssistantLauncher } from './components/assistant/AssistantLauncher';
+import { BriefContextProvider } from './components/BriefContextProvider';
+import { CurrencyProvider, useCurrency } from './components/CurrencyProvider';
 import { Experience } from './components/experience/Experience';
 import { measureSections } from './components/experience/useNarrativeTracking';
 import { FaqSection } from './components/FaqSection';
@@ -20,23 +23,33 @@ import { ShiftSection } from './components/ShiftSection';
 import { StickyWhatsApp } from './components/StickyWhatsApp';
 import { StudioAtmosphere } from './components/StudioAtmosphere';
 import { whatsappLink } from './content/types';
+import { shouldTriggerPaletteShortcut } from './utils/commandPalette';
 import { getPageTitle, parseRoute, type AppRoute, type ParsedRoute } from './utils/siteLogic';
+import { installGlobalUiAudio, toggleUiAudioMuted } from './utils/uiAudio';
 
 const loadAbout = () => import('./components/About');
 const loadBlog = () => import('./components/BlogSection');
+const loadCommandPalette = () => import('./components/CommandPalette');
 const loadContact = () => import('./components/Contact');
 const loadServices = () => import('./components/FeatureGrid');
 const loadPricing = () => import('./components/PricingSection');
+const loadScopeBuilder = () => import('./components/ProjectScopeBuilder');
 const loadWork = () => import('./components/WorkSection');
 const loadNotFound = () => import('./components/NotFound');
 
 const About = lazy(() => loadAbout().then((m) => ({ default: m.About })));
 const BlogSection = lazy(() => loadBlog().then((m) => ({ default: m.BlogSection })));
+const CommandPalette = lazy(() =>
+  loadCommandPalette().then((m) => ({ default: m.CommandPalette })),
+);
 const Contact = lazy(() => loadContact().then((m) => ({ default: m.Contact })));
 const ServicesDetailPage = lazy(() =>
   loadServices().then((m) => ({ default: m.ServicesDetailPage })),
 );
 const PricingSection = lazy(() => loadPricing().then((m) => ({ default: m.PricingSection })));
+const ProjectScopeBuilder = lazy(() =>
+  loadScopeBuilder().then((m) => ({ default: m.ProjectScopeBuilder })),
+);
 const WorkSection = lazy(() => loadWork().then((m) => ({ default: m.WorkSection })));
 const WorkCaseDetail = lazy(() => loadWork().then((m) => ({ default: m.WorkCaseDetail })));
 const NotFound = lazy(() => loadNotFound().then((m) => ({ default: m.NotFound })));
@@ -46,7 +59,7 @@ const ROUTE_PREFETCHERS: Partial<Record<AppRoute, () => Promise<unknown>>> = {
   '/blog': loadBlog,
   '/contact': loadContact,
   '/services': loadServices,
-  '/pricing': loadPricing,
+  '/pricing': () => Promise.all([loadPricing(), loadScopeBuilder()]),
   '/work': loadWork,
 };
 
@@ -75,7 +88,9 @@ const HASH_TO_ROUTE: Record<string, { route: AppRoute; scrollId?: string }> = {
   flow: { route: '/', scrollId: 'flow' },
   how: { route: '/', scrollId: 'how' },
   'studio-overview': { route: '/', scrollId: 'studio-overview' },
+  'workflow-sandbox': { route: '/', scrollId: 'workflow-sandbox' },
   'roi-calculator': { route: '/', scrollId: 'roi-calculator' },
+  'scope-builder': { route: '/pricing', scrollId: 'scope-builder' },
   faq: { route: '/', scrollId: 'faq' },
   services: { route: '/services' },
   work: { route: '/work' },
@@ -87,7 +102,10 @@ const HASH_TO_ROUTE: Record<string, { route: AppRoute; scrollId?: string }> = {
 
 function Shell() {
   const content = useContent();
-  const { lang } = useLang();
+  const { lang, setLang } = useLang();
+  const { toggleCurrency } = useCurrency();
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteMounted, setPaletteMounted] = useState(false);
   const [location, setLocation] = useState<ParsedRoute>(() =>
     typeof window !== 'undefined'
       ? parseRoute(window.location.pathname)
@@ -95,6 +113,35 @@ function Shell() {
   );
 
   const { route, workSlug } = location;
+
+  const openPalette = useCallback(() => {
+    setPaletteMounted(true);
+    setPaletteOpen(true);
+  }, []);
+
+  useEffect(() => {
+    const onGlobalKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        shouldTriggerPaletteShortcut({
+          key: e.key,
+          metaKey: e.metaKey,
+          ctrlKey: e.ctrlKey,
+          altKey: e.altKey,
+          targetTag: target?.tagName,
+          isContentEditable: Boolean(target?.isContentEditable),
+        })
+      ) {
+        e.preventDefault();
+        setPaletteMounted(true);
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onGlobalKeyDown);
+    return () => window.removeEventListener('keydown', onGlobalKeyDown);
+  }, []);
+
+  useEffect(() => installGlobalUiAudio(), []);
 
   useEffect(() => {
     document.title = getPageTitle(route, workSlug);
@@ -175,84 +222,94 @@ function Shell() {
       <a href="#main" className="skip-link">
         {content.header.skip}
       </a>
-      <Header currentRoute={route} onNavigate={navigate} onPrefetch={prefetchRoute} />
+      <Header
+        currentRoute={route}
+        onNavigate={navigate}
+        onPrefetch={prefetchRoute}
+        onOpenPalette={openPalette}
+      />
       <StudioAtmosphere />
       {(route === '/' || route === '/approach') && (
         <NarrativeRail mode={route === '/' ? 'home' : 'approach'} />
       )}
-      <Experience showIntro={route === '/'} />
+      <Experience />
 
       <main id="main" tabIndex={-1} className={isStandalone ? 'subpage-main' : undefined}>
-        <AnimatePresence mode="wait">
-          {route === '/' && (
-            <motion.div
-              key="home"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-              className="home-narrative"
-            >
-              <Hero onNavigate={navigate} />
-              <Reveal>
-                <MethodSection />
-              </Reveal>
-              <Reveal>
-                <ShiftSection onNavigate={navigate} />
-              </Reveal>
-              <Reveal>
-                <LivingFlow />
-              </Reveal>
-              <Reveal>
-                <HowItWorksTimeline />
-              </Reveal>
-              <Reveal>
-                <HomeOverview onNavigate={navigate} onPrefetch={prefetchRoute} />
-              </Reveal>
-              <Reveal>
-                <AiRoiCalculator onNavigate={navigate} markerIndex="007" />
-              </Reveal>
-              <Reveal>
-                <FaqSection onNavigate={navigate} markerIndex="008" />
-              </Reveal>
-            </motion.div>
-          )}
+        <LayoutGroup>
+          <AnimatePresence mode="wait">
+            {route === '/' && (
+              <motion.div
+                key="home"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                className="home-narrative"
+              >
+                <Hero onNavigate={navigate} />
+                <Reveal>
+                  <MethodSection />
+                </Reveal>
+                <Reveal>
+                  <ShiftSection onNavigate={navigate} />
+                </Reveal>
+                <Reveal>
+                  <LivingFlow />
+                </Reveal>
+                <Reveal>
+                  <HowItWorksTimeline />
+                </Reveal>
+                <Reveal>
+                  <HomeOverview onNavigate={navigate} onPrefetch={prefetchRoute} />
+                </Reveal>
+                <Reveal>
+                  <AiWorkflowSandbox onNavigate={navigate} markerIndex="007" />
+                </Reveal>
+                <Reveal>
+                  <AiRoiCalculator onNavigate={navigate} markerIndex="008" />
+                </Reveal>
+                <Reveal>
+                  <FaqSection onNavigate={navigate} markerIndex="009" />
+                </Reveal>
+              </motion.div>
+            )}
 
-          {route === '/approach' && (
-            <motion.div
-              key="approach"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <MethodSection isPageHeading />
-              <Reveal>
-                <ShiftSection onNavigate={navigate} />
-              </Reveal>
-              <Reveal>
-                <LivingFlow />
-              </Reveal>
-              <Reveal>
-                <HowItWorksTimeline />
-              </Reveal>
-            </motion.div>
-          )}
+            {route === '/approach' && (
+              <motion.div
+                key="approach"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <MethodSection isPageHeading />
+                <Reveal>
+                  <ShiftSection onNavigate={navigate} />
+                </Reveal>
+                <Reveal>
+                  <LivingFlow />
+                </Reveal>
+                <Reveal>
+                  <HowItWorksTimeline />
+                </Reveal>
+              </motion.div>
+            )}
 
-          {route === '/services' && (
-            <motion.div
-              key="services"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <Suspense fallback={<RouteFallback />}>
-                <ServicesDetailPage onNavigate={navigate} />
-              </Suspense>
-              <AiRoiCalculator onNavigate={navigate} markerIndex="roi" />
-            </motion.div>
-          )}
+            {route === '/services' && (
+              <motion.div
+                key="services"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <Suspense fallback={<RouteFallback />}>
+                  <ServicesDetailPage onNavigate={navigate} />
+                </Suspense>
+                <AiWorkflowSandbox onNavigate={navigate} markerIndex="sandbox" />
+                <AiRoiCalculator onNavigate={navigate} markerIndex="roi" />
+              </motion.div>
+            )}
 
           {route === '/work' && (
             <motion.div
@@ -282,6 +339,7 @@ function Shell() {
             >
               <Suspense fallback={<RouteFallback />}>
                 <PricingSection isPageHeading />
+                <ProjectScopeBuilder onNavigate={navigate} markerIndex="scope" />
               </Suspense>
               <AiRoiCalculator onNavigate={navigate} markerIndex="roi" />
               <FaqSection onNavigate={navigate} markerIndex="faq" />
@@ -344,6 +402,7 @@ function Shell() {
             </motion.div>
           )}
         </AnimatePresence>
+        </LayoutGroup>
       </main>
 
       <Footer onNavigate={navigate} onPrefetch={prefetchRoute} />
@@ -354,6 +413,18 @@ function Shell() {
         email={content.contact.email}
         calcomUrl={import.meta.env.VITE_CALCOM_URL?.trim() || undefined}
       />
+      {paletteMounted && (
+        <Suspense fallback={null}>
+          <CommandPalette
+            open={paletteOpen}
+            onClose={() => setPaletteOpen(false)}
+            onNavigate={navigate}
+            onToggleLanguage={() => setLang(lang === 'en' ? 'bn' : 'en')}
+            onToggleCurrency={toggleCurrency}
+            onToggleSound={() => toggleUiAudioMuted()}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
@@ -363,7 +434,11 @@ export function App() {
     <MotionConfig reducedMotion="user">
       <FirebaseProvider>
         <LanguageProvider>
-          <Shell />
+          <CurrencyProvider>
+            <BriefContextProvider>
+              <Shell />
+            </BriefContextProvider>
+          </CurrencyProvider>
         </LanguageProvider>
       </FirebaseProvider>
     </MotionConfig>
