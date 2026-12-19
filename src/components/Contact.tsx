@@ -1,19 +1,33 @@
-import { useState, type FormEvent } from 'react';
+import { useCallback, useMemo, useState, type FormEvent } from 'react';
+import studioDhakaWorkspaceImg from '../assets/images/studio_dhaka_workspace_1797711405083.jpg';
 import {
   composeContactNeedPrefill,
   inferContactWorkTypeIndex,
 } from '../utils/briefContext';
 import { formatMoney, formatMoneyRange } from '../utils/currency';
+import {
+  formatDriveAttachmentsForBrief,
+  type DriveAttachmentRecord,
+} from '../utils/driveAttachments';
+import type { ProposalBriefInput } from '../utils/proposalBrief';
 import { buildContactWhatsAppHref, validateContactBrief } from '../utils/siteLogic';
+import { getDhakaTeamStatus } from '../utils/whatsappLauncher';
 import { useBriefContext } from './BriefContextProvider';
+import { useCurrency } from './CurrencyProvider';
+import { DriveBriefAttachments } from './DriveBriefAttachments';
 import { useContent, useLang } from './LanguageProvider';
+import { ProposalBriefModal } from './ProposalBriefModal';
 import { SectionMarker } from './SectionMarker';
 
 export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) {
   const content = useContent();
   const { lang } = useLang();
   const isBn = lang === 'bn';
+  const { currency } = useCurrency();
   const { briefContext, attachedCount, clearBriefSection, clearAllBriefContext } = useBriefContext();
+  const dhakaStatus = getDhakaTeamStatus(new Date(), lang);
+  const [proposalOpen, setProposalOpen] = useState(false);
+  const [deskImgError, setDeskImgError] = useState(false);
 
   const [name, setName] = useState('');
   const [contactInfo, setContactInfo] = useState('');
@@ -21,6 +35,41 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
   const [customNeed, setCustomNeed] = useState<string | null>(null);
   const [timeframeIndex, setTimeframeIndex] = useState(0);
   const [honeypot, setHoneypot] = useState('');
+  const [driveAttachments, setDriveAttachments] = useState<DriveAttachmentRecord[]>([]);
+  const handleDriveAttachmentsChange = useCallback((rows: DriveAttachmentRecord[]) => {
+    setDriveAttachments(rows);
+  }, []);
+
+  const proposalInput = useMemo<Omit<ProposalBriefInput, 'preparedFor'>>(
+    () => ({
+      lang,
+      currency,
+      roi: briefContext.roi
+        ? {
+            presetLabel: briefContext.roi.presetLabel,
+            teamSize: briefContext.roi.teamSize,
+            annualHoursSaved: briefContext.roi.annualHoursSaved,
+            annualSavingsBdt: briefContext.roi.annualSavingsBdt,
+          }
+        : null,
+      scope: briefContext.scope
+        ? {
+            trackLabel: briefContext.scope.trackLabel,
+            totalWeeks: briefContext.scope.totalWeeks,
+            minBdt: briefContext.scope.minBdt,
+            maxBdt: briefContext.scope.maxBdt,
+            modules: briefContext.scope.modules,
+          }
+        : null,
+      sandbox: briefContext.sandbox
+        ? {
+            scenarioLabel: briefContext.sandbox.scenarioLabel,
+            decision: briefContext.sandbox.decision,
+          }
+        : null,
+    }),
+    [lang, currency, briefContext],
+  );
 
   const prefilledNeed = composeContactNeedPrefill(briefContext, lang);
   const inferredWorkTypeIndex =
@@ -58,8 +107,10 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
     const trimmedName = name.trim();
     const trimmedContact = contactInfo.trim();
     const trimmedNeed = need.trim();
-    const fullNeed = `${trimmedNeed} (${isBn ? 'সময়সীমা' : 'Timeline'}: ${timeframe})`.slice(0, 600);
-    const href = buildContactWhatsAppHref(trimmedName, trimmedNeed, {
+    const driveSummary = formatDriveAttachmentsForBrief(driveAttachments, lang);
+    const enrichedNeed = driveSummary ? `${trimmedNeed} | ${driveSummary}` : trimmedNeed;
+    const fullNeed = `${enrichedNeed} (${isBn ? 'সময়সীমা' : 'Timeline'}: ${timeframe})`.slice(0, 600);
+    const href = buildContactWhatsAppHref(trimmedName, enrichedNeed, {
       workType,
       timeframe,
       contact: trimmedContact,
@@ -145,7 +196,7 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
       aria-labelledby="contact-heading"
     >
       <SectionMarker index={isPageHeading ? 'contact' : '009'} />
-      <div className="contact-grid contact-grid-html">
+      <div className="contact-grid contact-editorial-grid">
         <div className="contact-intro scene-copy">
           <p className="eyebrow">{content.contact.eyebrow}</p>
           <Heading id="contact-heading">{content.contact.heading}</Heading>
@@ -162,6 +213,13 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
                     : `Attached from studio tools (${attachedCount})`}
                 </span>
                 <div className="contact-context-head-actions">
+                  <button
+                    type="button"
+                    className="contact-context-btn is-accent"
+                    onClick={() => setProposalOpen(true)}
+                  >
+                    {isBn ? 'ব্রিফ প্রিভিউ / ডাউনলোড' : 'Preview / Download Brief'}
+                  </button>
                   {customNeed !== null && (
                     <button
                       type="button"
@@ -253,6 +311,7 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
               </ul>
             </div>
           )}
+          <DriveBriefAttachments onAttachmentsChange={handleDriveAttachmentsChange} />
           <form className="contact-form" onSubmit={(e) => void sendMessage(e)} noValidate>
             <label>
               {content.contact.nameLabel}
@@ -375,7 +434,10 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
           {readyHref && (
             <div className="contact-preview-box" role="status">
               <span className="contact-delivery-note">
-                {deliveryStatus?.message ?? `WhatsApp brief prepared for ${name.trim()}.`}
+                {deliveryStatus?.message ??
+                  (isBn
+                    ? `${name.trim()}-এর জন্য WhatsApp ব্রিফ প্রস্তুত আছে।`
+                    : `WhatsApp brief prepared for ${name.trim()}.`)}
               </span>
               <a
                 className="primary-cta"
@@ -387,30 +449,98 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
               </a>
             </div>
           )}
+        </div>
 
-          <div className="contact-links">
-            <a
-              className="primary-cta"
-              href={content.contact.phoneHref}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {content.contact.whatsappCta}
-            </a>
-            <a className="text-link" href={`mailto:${content.contact.email}`}>
-              {content.contact.email}
-            </a>
+        {/* Right Column: Dhaka Engineering Desk Direct Sidebar */}
+        <aside
+          className="contact-desk-sidebar"
+          aria-label={isBn ? 'ঢাকা ইঞ্জিনিয়ারিং ডেস্ক সরাসরি যোগাযোগ' : 'Dhaka Engineering Desk direct contact'}
+        >
+          <figure className="contact-desk-figure">
+            {!deskImgError ? (
+              <img
+                src={studioDhakaWorkspaceImg}
+                alt={
+                  isBn
+                    ? 'ঢাকায় Hope Theory Labs-এর ইঞ্জিনিয়ারিং ডেস্ক'
+                    : 'Hope Theory Labs engineering desk in Dhaka'
+                }
+                className="contact-desk-img"
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                onError={() => setDeskImgError(true)}
+              />
+            ) : (
+              <div className="artifact-slide-fallback">
+                <span>Dhaka · Engineering Desk</span>
+                <strong>Hope Theory Labs</strong>
+              </div>
+            )}
+            <figcaption className="contact-desk-caption">
+              <span className="contact-desk-status">
+                <span
+                  className={`contact-desk-dot${dhakaStatus.isOnline ? ' is-online' : ''}`}
+                  aria-hidden="true"
+                />
+                {dhakaStatus.statusLabel}
+              </span>
+              <span>{dhakaStatus.dhakaTimeLabel}</span>
+            </figcaption>
+          </figure>
+
+          <div className="contact-desk-body">
+            <p className="eyebrow">
+              {isBn ? 'সরাসরি ঢাকা ইঞ্জিনিয়ারিং ডেস্ক' : 'Direct Dhaka Engineering Desk'}
+            </p>
+            <h2 className="contact-desk-title">
+              {isBn
+                ? 'কোনো সেলস লেয়ার ছাড়াই সরাসরি নির্মাতাদের সাথে কথা বলুন।'
+                : 'Speak directly with the engineers who scope and ship the system.'}
+            </h2>
+            <p className="contact-desk-note">
+              {isBn
+                ? `${content.about.founder.name} (${content.about.founder.role}) প্রতিটি কারিগরি ব্রিফ নিজে রিভিউ করেন। সাধারণত একই কর্মদিবসে স্পষ্ট সময়সীমা ও পরবর্তী ধাপ জানানো হয়।`
+                : `${content.about.founder.name} (${content.about.founder.role}) reviews every technical brief directly. Expect a clear scope response, honest fit check, and next steps within one Dhaka business day.`}
+            </p>
+
+            <dl className="contact-desk-specs">
+              <div>
+                <dt>{isBn ? 'প্রতিক্রিয়ার সময়' : 'Response rhythm'}</dt>
+                <dd>{dhakaStatus.responseEstimate ?? dhakaStatus.detailLabel}</dd>
+              </div>
+              <div>
+                <dt>{isBn ? 'মালিকানা ও পেমেন্ট' : 'Ownership & billing'}</dt>
+                <dd>
+                  {isBn
+                    ? '১০০% ক্লায়েন্ট কোড ও ডোমেইন · ৫০/২৫/২৫ মাইলস্টোন'
+                    : '100% client code & cloud IP · 50 / 25 / 25 milestones'}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="contact-desk-actions">
+              <a
+                className="primary-cta"
+                href={content.contact.phoneHref}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {content.contact.whatsappCta}
+              </a>
+              <a className="text-link" href={`mailto:${content.contact.email}`}>
+                {content.contact.email}
+              </a>
+            </div>
+            <p className="contact-phone">{content.contact.phone}</p>
           </div>
-          <p className="contact-phone">{content.contact.phone}</p>
-        </div>
+        </aside>
       </div>
-      <div className="ticker" aria-hidden="true">
-        <div className="ticker-track">
-          {[...content.footer.ticker, ...content.footer.ticker].map((item, i) => (
-            <span key={`${item}-${i}`}>{item}</span>
-          ))}
-        </div>
-      </div>
+      <ProposalBriefModal
+        open={proposalOpen}
+        onClose={() => setProposalOpen(false)}
+        briefInput={proposalInput}
+      />
     </section>
   );
 }

@@ -9,9 +9,11 @@ import {
   fetchLeadsFromFirestore,
   saveBlogPostToFirestore,
   seedInitialBlogPostsToFirestore,
+  type FirestorePageCursor,
   type StoredBlogPost,
   type StoredLead,
 } from '../lib/firestoreStore';
+import { hasBlogPostChanged } from '../utils/firestorePagination';
 import {
   BLOG_CATEGORIES,
   countMarkdownWords,
@@ -192,20 +194,47 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
   const [leadsOpen, setLeadsOpen] = useState(false);
   const [leads, setLeads] = useState<StoredLead[]>([]);
   const [leadsLoading, setLeadsLoading] = useState(false);
+  const [leadsCursor, setLeadsCursor] = useState<FirestorePageCursor | null>(null);
+  const [hasMoreLeads, setHasMoreLeads] = useState(false);
+  const [loadingMoreLeads, setLoadingMoreLeads] = useState(false);
+
+  const [postsCursor, setPostsCursor] = useState<FirestorePageCursor | null>(null);
+  const [hasMorePosts, setHasMorePosts] = useState(false);
+  const [loadingMorePosts, setLoadingMorePosts] = useState(false);
 
   const loadLeads = useCallback(async () => {
     if (!isAdmin) return;
     setLeadsLoading(true);
     try {
-      const items = await fetchLeadsFromFirestore();
-      setLeads(items);
-      setAdminCounts((prev) => (prev ? { ...prev, leads: items.length } : { subscribers: 0, leads: items.length }));
+      const page = await fetchLeadsFromFirestore();
+      setLeads(page.leads);
+      setLeadsCursor(page.nextCursor);
+      setHasMoreLeads(page.hasMore);
     } catch {
       setStatusMessage('Could not load saved client leads from Firestore.');
     } finally {
       setLeadsLoading(false);
     }
   }, [isAdmin]);
+
+  const loadMoreLeads = useCallback(async () => {
+    if (!isAdmin || !leadsCursor || loadingMoreLeads) return;
+    setLoadingMoreLeads(true);
+    try {
+      const page = await fetchLeadsFromFirestore({ cursor: leadsCursor });
+      setLeads((prev) => {
+        const seen = new Set(prev.map((item) => item.id));
+        const uniqueNext = page.leads.filter((item) => !seen.has(item.id));
+        return [...prev, ...uniqueNext];
+      });
+      setLeadsCursor(page.nextCursor);
+      setHasMoreLeads(page.hasMore);
+    } catch {
+      setStatusMessage('Could not load additional client leads from Firestore.');
+    } finally {
+      setLoadingMoreLeads(false);
+    }
+  }, [isAdmin, leadsCursor, loadingMoreLeads]);
 
   const handleDeleteLead = async (leadId: string) => {
     if (!isAdmin) return;
@@ -226,6 +255,8 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
       if (result.fromFirestore && result.posts.length > 0) {
         setPosts(result.posts);
         setFirestoreHasPosts(true);
+        setPostsCursor(result.nextCursor);
+        setHasMorePosts(result.hasMore);
         setSelectedId((prev) =>
           result.posts.some((p) => p.id === prev) ? prev : result.posts[0]?.id ?? '',
         );
@@ -235,6 +266,8 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
         );
         setPosts(archive);
         setFirestoreHasPosts(false);
+        setPostsCursor(null);
+        setHasMorePosts(false);
         setSelectedId((prev) => (archive.some((p) => p.id === prev) ? prev : archive[0]?.id ?? ''));
       }
       setLoading(false);
@@ -243,6 +276,25 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
       active = false;
     };
   }, [authReady, isAdmin]);
+
+  const loadMorePosts = useCallback(async () => {
+    if (!postsCursor || loadingMorePosts) return;
+    setLoadingMorePosts(true);
+    try {
+      const result = await fetchBlogPostsFromFirestore(isAdmin, { cursor: postsCursor });
+      if (result.fromFirestore && result.posts.length > 0) {
+        setPosts((prev) => {
+          const seen = new Set(prev.map((item) => item.id));
+          const uniqueNext = result.posts.filter((item) => !seen.has(item.id));
+          return [...prev, ...uniqueNext];
+        });
+      }
+      setPostsCursor(result.nextCursor);
+      setHasMorePosts(result.hasMore);
+    } finally {
+      setLoadingMorePosts(false);
+    }
+  }, [isAdmin, postsCursor, loadingMorePosts]);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -352,6 +404,30 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
     const check = validateBlogPostInput(draft);
     setFormErrors(check.errors);
     if (!check.valid) return;
+
+    if (firestoreHasPosts && editingId) {
+      const existingPost = posts.find((p) => p.id === editingId);
+      if (
+        existingPost &&
+        !hasBlogPostChanged(
+          {
+            title: existingPost.title,
+            author: existingPost.author,
+            date: existingPost.date,
+            category: getPostCategory(existingPost),
+            content: existingPost.content,
+            status: existingPost.status === 'draft' ? 'draft' : 'published',
+            featured: Boolean(existingPost.featured),
+          },
+          draft,
+        )
+      ) {
+        setEditorOpen(false);
+        setEditingId(null);
+        setStatusMessage('No changes detected — skipped write.');
+        return;
+      }
+    }
 
     setSaving(true);
     setStatusMessage(null);
@@ -592,6 +668,18 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
                   );
                 })}
               </ul>
+            )}
+            {hasMoreLeads && (
+              <div className="firestore-load-more-wrap">
+                <button
+                  type="button"
+                  className="blog-admin-signout"
+                  disabled={loadingMoreLeads}
+                  onClick={() => void loadMoreLeads()}
+                >
+                  {loadingMoreLeads ? 'Loading more leads…' : 'Load more leads'}
+                </button>
+              </div>
             )}
           </section>
         )}
@@ -991,6 +1079,24 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
                   </article>
                 );
               })
+            )}
+            {hasMorePosts && (
+              <div className="firestore-load-more-wrap">
+                <button
+                  type="button"
+                  className="blog-manage-btn"
+                  disabled={loadingMorePosts}
+                  onClick={() => void loadMorePosts()}
+                >
+                  {loadingMorePosts
+                    ? isBn
+                      ? 'আরও নোট লোড হচ্ছে…'
+                      : 'Loading more notes…'
+                    : isBn
+                      ? 'আরও নোট দেখুন'
+                      : 'Load more notes'}
+                </button>
+              </div>
             )}
           </div>
 

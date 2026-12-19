@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { handleCardGlowLeave, handleCardGlowMove } from '../utils/cardGlow';
 import { convertBdtTextToDisplay, formatMoney } from '../utils/currency';
 import { calculatePackageBreakdown, type PackageName } from '../utils/siteLogic';
 import { getGeometricTabTransition } from '../utils/tabMotion';
@@ -81,8 +80,6 @@ export function PricingSection({ isPageHeading = false }: { isPageHeading?: bool
             <li
               key={card.title}
               className="pricing-card pricing-card-ai"
-              onPointerMove={handleCardGlowMove}
-              onPointerLeave={handleCardGlowLeave}
             >
               <p className="pricing-kicker">{card.tag}</p>
               <h3 className="pricing-name">{card.title}</h3>
@@ -95,27 +92,28 @@ export function PricingSection({ isPageHeading = false }: { isPageHeading?: bool
           ))}
         </ul>
         <p className="pricing-custom-note">{pricing.customNote}</p>
+      </div>
 
-        {/* Supporting Fixed-Price Website Packages */}
-        <div id="website-packages" className="pricing-packages-divider">
-          <p className="eyebrow">
-            {isBn ? 'আলাদা অফার · এখনই পাওয়া যাচ্ছে' : 'Separate offer · Available now'}
-          </p>
-          <h2 className="pricing-packages-title">{pricing.packagesHeading}</h2>
-          <p className="pricing-intro">{pricing.packagesIntro}</p>
-        </div>
+      {/* Supporting Fixed-Price Website Packages on Warm Editorial Paper Contrast Band */}
+      <div className="pricing-paper-band">
+        <div className="pricing-paper-inner">
+          <div id="website-packages" className="pricing-packages-divider">
+            <p className="eyebrow">
+              {isBn ? 'আলাদা অফার · এখনই পাওয়া যাচ্ছে' : 'Separate offer · Available now'}
+            </p>
+            <h2 className="pricing-packages-title">{pricing.packagesHeading}</h2>
+            <p className="pricing-intro">{pricing.packagesIntro}</p>
+          </div>
 
-        <ul className="pricing-tiers" role="list">
-          {pricing.tiers.map((tier) => {
-            const id = `tier-${tier.name.toLowerCase()}`;
-            return (
-              <li
-                key={tier.name}
-                className={`pricing-card${tier.badge ? ' is-featured' : ''}`}
-                aria-labelledby={id}
-                onPointerMove={handleCardGlowMove}
-                onPointerLeave={handleCardGlowLeave}
-              >
+          <ul className="pricing-tiers" role="list">
+            {pricing.tiers.map((tier) => {
+              const id = `tier-${tier.name.toLowerCase()}`;
+              return (
+                <li
+                  key={tier.name}
+                  className={`pricing-card${tier.badge ? ' is-featured' : ''}`}
+                  aria-labelledby={id}
+                >
                 <p className="pricing-kicker">
                   {tier.subtitle}
                   {tier.badge ? ` · ${tier.badge}` : ''}
@@ -235,28 +233,29 @@ export function PricingSection({ isPageHeading = false }: { isPageHeading?: bool
               <b>{formatMoney(breakdown.launch25Bdt, currency)}</b>
             </div>
           </div>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-            <p className="m-0 text-sm text-[#a3acb8]">{deliveryLabel}</p>
-            <WhatsAppCta href={breakdown.whatsappHref} size="sm">
-              {isBn
-                ? `WhatsApp-এ ${breakdown.tierName} নিশ্চিত করুন`
-                : `Confirm ${breakdown.tierName} on WhatsApp`}
-            </WhatsAppCta>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+              <p className="pricing-est-delivery">{deliveryLabel}</p>
+              <WhatsAppCta href={breakdown.whatsappHref} size="sm">
+                {isBn
+                  ? `WhatsApp-এ ${breakdown.tierName} নিশ্চিত করুন`
+                  : `Confirm ${breakdown.tierName} on WhatsApp`}
+              </WhatsAppCta>
+            </div>
           </div>
-        </div>
 
-        <div className="pricing-terms">
-          <p className="pricing-founding">{pricing.founding}</p>
-          <p>{pricing.payment}</p>
-          <h3 className="pricing-subhead">{pricing.addOnsHeading}</h3>
-          <ul className="pricing-addons" role="list">
-            {pricing.addOns.map((a) => (
-              <li key={a.label}>
-                <span>{a.label}</span>
-                <b>{convertBdtTextToDisplay(a.price, currency)}</b>
-              </li>
-            ))}
-          </ul>
+          <div className="pricing-terms">
+            <p className="pricing-founding">{pricing.founding}</p>
+            <p>{pricing.payment}</p>
+            <h3 className="pricing-subhead">{pricing.addOnsHeading}</h3>
+            <ul className="pricing-addons" role="list">
+              {pricing.addOns.map((a) => (
+                <li key={a.label}>
+                  <span>{a.label}</span>
+                  <b>{convertBdtTextToDisplay(a.price, currency)}</b>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
     </section>

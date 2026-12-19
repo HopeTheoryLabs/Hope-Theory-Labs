@@ -92,92 +92,38 @@ export function Header({ currentRoute, onNavigate, onPrefetch, onOpenPalette }: 
         <span>{header.wordmark}</span>
       </a>
       <nav className="desktop-nav" aria-label="Primary">
-        {header.nav.map((item) => {
-          const isCurrent =
-            !item.href.startsWith('#') && !item.href.startsWith('/#') && currentRoute === item.href;
-          return (
-            <a
-              key={item.href}
-              href={item.href}
-              className={isCurrent ? 'is-current' : undefined}
-              aria-current={isCurrent ? 'page' : undefined}
-              onMouseEnter={() => handlePrefetch(item.href)}
-              onFocus={() => handlePrefetch(item.href)}
-              onClick={(e) => handleLinkClick(e, item.href)}
-            >
-              {item.label}
-            </a>
-          );
-        })}
-        {onOpenPalette && (
-          <button
-            type="button"
-            className="nav-cmdk-btn"
-            data-cursor="OPEN"
-            aria-label={isBn ? 'দ্রুত কমান্ড প্যালেট খুলুন (⌘K)' : 'Open quick command palette (⌘K)'}
-            onClick={handleOpenPalette}
+        <div className="desktop-nav-links">
+          {header.nav.map((item) => {
+            const isCurrent =
+              !item.href.startsWith('#') && !item.href.startsWith('/#') && currentRoute === item.href;
+            return (
+              <a
+                key={item.href}
+                href={item.href}
+                className={isCurrent ? 'is-current' : undefined}
+                aria-current={isCurrent ? 'page' : undefined}
+                onMouseEnter={() => handlePrefetch(item.href)}
+                onFocus={() => handlePrefetch(item.href)}
+                onClick={(e) => handleLinkClick(e, item.href)}
+              >
+                {item.label}
+              </a>
+            );
+          })}
+        </div>
+        <div className="desktop-nav-actions">
+          <LanguageToggle />
+          <a
+            href={header.cta.href}
+            className={`nav-contact${currentRoute === header.cta.href ? ' is-current' : ''}`}
+            aria-current={currentRoute === header.cta.href ? 'page' : undefined}
+            onMouseEnter={() => handlePrefetch(header.cta.href)}
+            onFocus={() => handlePrefetch(header.cta.href)}
+            onClick={(e) => handleLinkClick(e, header.cta.href)}
           >
-            <span aria-hidden="true">⌘K</span>
-          </button>
-        )}
-        <button
-          type="button"
-          className={`nav-sound-btn${soundMuted ? ' is-muted' : ''}`}
-          data-sound="off"
-          aria-pressed={!soundMuted}
-          aria-label={
-            soundMuted
-              ? isBn
-                ? 'UI সাউন্ড চালু করুন'
-                : 'Unmute UI sound effects'
-              : isBn
-                ? 'UI সাউন্ড মিউট করুন'
-                : 'Mute UI sound effects'
-          }
-          title={
-            soundMuted
-              ? isBn
-                ? 'সাউন্ড মিউট আছে (চালু করতে ক্লিক করুন)'
-                : 'UI sound muted (click to enable)'
-              : isBn
-                ? 'সাউন্ড চালু আছে (মিউট করতে ক্লিক করুন)'
-                : 'UI sound on (click to mute)'
-          }
-          onClick={() => toggleUiAudioMuted()}
-        >
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.9"
-            strokeLinecap="square"
-            strokeLinejoin="miter"
-            aria-hidden="true"
-          >
-            <path d="M11 5L6 9H2v6h4l5 4V5z" />
-            {soundMuted ? (
-              <path d="M22 9l-6 6M16 9l6 6" />
-            ) : (
-              <>
-                <path d="M15.5 8.5a5 5 0 0 1 0 7" />
-                <path d="M19 6a8.5 8.5 0 0 1 0 12" />
-              </>
-            )}
-          </svg>
-        </button>
-        <LanguageToggle />
-        <a
-          href={header.cta.href}
-          className={`nav-contact${currentRoute === header.cta.href ? ' is-current' : ''}`}
-          aria-current={currentRoute === header.cta.href ? 'page' : undefined}
-          onMouseEnter={() => handlePrefetch(header.cta.href)}
-          onFocus={() => handlePrefetch(header.cta.href)}
-          onClick={(e) => handleLinkClick(e, header.cta.href)}
-        >
-          {header.cta.label}
-        </a>
+            {header.cta.label}
+          </a>
+        </div>
       </nav>
       <details ref={detailsRef} className="mobile-menu">
         <summary aria-label={header.menu}>

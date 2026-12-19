@@ -5,21 +5,22 @@
 }
 
 :root {
-  --htl-night: #07090c;
-  --htl-deep-ink: #0f1b2d;
+  --htl-night: #0b0b0d;
+  --htl-deep-ink: #131418;
   --htl-brass: #b8892f;
   --htl-brass-deep: #8a6420;
   --htl-paper: #f8f6f1;
   --surface-page: var(--htl-night);
   --surface-panel: var(--htl-deep-ink);
-  --surface-raised: #16263d;
-  --ink: #eef0f2;
-  --ink-muted: #a3acb8;
-  --line: #2a323d;
-  --font-instrument-sans: "Instrument Sans";
-  --font-newsreader: "Newsreader";
+  --surface-raised: #1a1c22;
+  --ink: #f2f0eb;
+  --ink-muted: #9fa6b2;
+  --line: #272930;
+  --hairline: rgba(242, 240, 235, 0.11);
+  --font-instrument-sans: "Plus Jakarta Sans";
+  --font-newsreader: "Fraunces";
   --font-hind-siliguri: "Hind Siliguri";
-  --font-jetbrains-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --font-jetbrains-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --ease-signature: cubic-bezier(0.16, 1, 0.3, 1);
   --motion-ms: 600ms;
   --color-ink: var(--htl-night);
@@ -30,24 +31,23 @@
   --font-sans: var(--font-instrument-sans), system-ui, sans-serif;
   --font-heading: var(--font-newsreader), Georgia, serif;
   --site-line: var(--line);
-  --site-gold: #ffbd61;
+  --site-gold: #e6b85c;
   --htl-brass-bright: #d8ae56;
   --htl-brass-glow: #e8c97b;
   --radius-arch: 0px;
-  --radius-plate: 3px;
+  --radius-plate: 4px;
   --chamfer-xs: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px));
   --chamfer-sm: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
   --chamfer-md: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 11px 100%, 0 calc(100% - 11px));
   --chamfer-tr: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
   --chamfer-fab: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
-  --card-surface: linear-gradient(162deg, rgba(16, 25, 40, 0.94) 0%, rgba(9, 13, 19, 0.97) 100%);
-  --card-surface-hover: linear-gradient(162deg, rgba(22, 34, 54, 0.98) 0%, rgba(11, 16, 25, 0.98) 100%);
-  --card-glow-border: rgba(216, 174, 86, 0.68);
-  --card-glow-shadow:
-    0 22px 46px -18px rgba(0, 0, 0, 0.8),
-    0 0 0 1px rgba(216, 174, 86, 0.24),
-    0 0 28px -8px rgba(184, 137, 47, 0.34),
-    inset 0 1px 0 rgba(248, 224, 162, 0.16);
+  --card-surface: #121317;
+  --card-surface-hover: #17191f;
+  --card-glow-border: rgba(216, 174, 86, 0.48);
+  --card-glow-shadow: 0 16px 36px -22px rgba(0, 0, 0, 0.72);
+  --film-grain-opacity: 0.052;
+  --film-grain-size: 220px;
+  --film-grain-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='1.55' intercept='-0.28'/%3E%3CfeFuncG type='linear' slope='1.55' intercept='-0.28'/%3E%3CfeFuncB type='linear' slope='1.55' intercept='-0.28'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
 
@@ -134,11 +134,21 @@ html {
 
 body {
   margin: 0;
-  background: #07090c;
-  color: #eef0f2;
+  background: var(--htl-night);
+  color: var(--ink);
   font-family: var(--font-sans);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 /* Word reveal: 60ms stagger, fade + rise */
@@ -286,7 +296,7 @@ summary {
   position: relative;
   isolation: isolate;
   overflow: clip;
-  background: #07090c;
+  background: var(--htl-night);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -311,24 +321,24 @@ summary {
   justify-content: space-between;
   min-height: 76px;
   padding: max(env(safe-area-inset-top), 0px) clamp(24px, 6vw, 96px) 0;
-  background: linear-gradient(180deg, rgb(7 9 12 / 94%), rgb(7 9 12 / 0%));
+  background: linear-gradient(180deg, rgb(11 11 13 / 92%), rgb(11 11 13 / 0%));
   border: 0;
   border-bottom: 1px solid transparent;
-  transition: background 0.3s, border-color 0.3s;
+  transition: background 0.22s ease, border-color 0.22s ease;
 }
 
 .site-header.is-scrolled {
-  background: rgb(7 9 12 / 96%);
-  backdrop-filter: blur(10px);
-  border-bottom-color: var(--site-line);
+  background: rgb(11 11 13 / 95%);
+  backdrop-filter: blur(12px);
+  border-bottom-color: var(--hairline);
 }
 
 .scene-copy {
-  text-shadow: 0 0 28px var(--color-ink), 0 0 10px var(--color-ink);
+  text-shadow: 0 1px 22px rgba(11, 11, 13, 0.72);
 }
 
 html.nogl body {
-  background: radial-gradient(ellipse at 70% 40%, #0f1b2d 0, #07090c 60%);
+  background: radial-gradient(ellipse at 70% 40%, #15171e 0, #0b0b0d 62%);
 }
 
 html.nogl .flow-label-layer,
@@ -336,24 +346,29 @@ html.nogl .state-hud {
   display: none;
 }
 
-/* Static film grain + vignette (no continuous full-screen repaint animation) */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 9;
-  opacity: 0.04;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-html::after {
-  content: "";
+/* High-end monochrome silver-halide film grain overlay (zero repaint cost, below header & modals) */
+.studio-film-grain {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 8;
-  background: radial-gradient(ellipse at center, transparent 58%, rgb(0 0 0 / 50%));
+  opacity: var(--film-grain-opacity);
+  background-image: var(--film-grain-svg);
+  background-repeat: repeat;
+  background-size: var(--film-grain-size) var(--film-grain-size);
+  transform: translateZ(0);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .studio-film-grain {
+    opacity: 0.02;
+  }
+}
+
+@media (forced-colors: active) {
+  .studio-film-grain {
+    display: none;
+  }
 }
 
 .studio-grid {
@@ -367,24 +382,6 @@ html::after {
     linear-gradient(90deg, rgb(184 137 47 / 14%) 1px, transparent 1px);
   background-size: 72px 72px;
   mask-image: radial-gradient(ellipse at 72% 38%, black 0%, transparent 72%);
-}
-
-@keyframes studio-grain-drift {
-  0% {
-    transform: translate(0, 0);
-  }
-  25% {
-    transform: translate(-2%, 1%);
-  }
-  50% {
-    transform: translate(1%, -2%);
-  }
-  75% {
-    transform: translate(-1%, 2%);
-  }
-  100% {
-    transform: translate(0, 0);
-  }
 }
 
 .section-marker {

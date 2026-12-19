@@ -16,6 +16,7 @@ import { HomeOverview } from './components/HomeOverview';
 import { HowItWorksTimeline } from './components/HowItWorksTimeline';
 import { LanguageProvider, useContent, useLang } from './components/LanguageProvider';
 import { LivingFlow } from './components/LivingFlow';
+import { MagneticCursor } from './components/MagneticCursor';
 import { MethodSection } from './components/MethodSection';
 import { NarrativeRail } from './components/NarrativeRail';
 import { Reveal } from './components/Reveal';
@@ -83,11 +84,12 @@ function RouteFallback() {
 
 const HASH_TO_ROUTE: Record<string, { route: AppRoute; scrollId?: string }> = {
   top: { route: '/' },
-  method: { route: '/', scrollId: 'method' },
-  shift: { route: '/', scrollId: 'shift' },
+  method: { route: '/approach', scrollId: 'method' },
+  shift: { route: '/approach', scrollId: 'shift' },
   flow: { route: '/', scrollId: 'flow' },
   how: { route: '/', scrollId: 'how' },
   'studio-overview': { route: '/', scrollId: 'studio-overview' },
+  'dhaka-studio-proof': { route: '/', scrollId: 'dhaka-studio-proof' },
   'workflow-sandbox': { route: '/', scrollId: 'workflow-sandbox' },
   'roi-calculator': { route: '/', scrollId: 'roi-calculator' },
   'scope-builder': { route: '/pricing', scrollId: 'scope-builder' },
@@ -229,6 +231,7 @@ function Shell() {
         onOpenPalette={openPalette}
       />
       <StudioAtmosphere />
+      <MagneticCursor />
       {(route === '/' || route === '/approach') && (
         <NarrativeRail mode={route === '/' ? 'home' : 'approach'} />
       )}
@@ -248,10 +251,7 @@ function Shell() {
               >
                 <Hero onNavigate={navigate} />
                 <Reveal>
-                  <MethodSection />
-                </Reveal>
-                <Reveal>
-                  <ShiftSection onNavigate={navigate} />
+                  <HomeOverview onNavigate={navigate} onPrefetch={prefetchRoute} />
                 </Reveal>
                 <Reveal>
                   <LivingFlow />
@@ -260,16 +260,13 @@ function Shell() {
                   <HowItWorksTimeline />
                 </Reveal>
                 <Reveal>
-                  <HomeOverview onNavigate={navigate} onPrefetch={prefetchRoute} />
+                  <AiWorkflowSandbox onNavigate={navigate} markerIndex="005" />
                 </Reveal>
                 <Reveal>
-                  <AiWorkflowSandbox onNavigate={navigate} markerIndex="007" />
+                  <AiRoiCalculator onNavigate={navigate} markerIndex="006" />
                 </Reveal>
                 <Reveal>
-                  <AiRoiCalculator onNavigate={navigate} markerIndex="008" />
-                </Reveal>
-                <Reveal>
-                  <FaqSection onNavigate={navigate} markerIndex="009" />
+                  <FaqSection onNavigate={navigate} markerIndex="007" />
                 </Reveal>
               </motion.div>
             )}
@@ -405,8 +402,8 @@ function Shell() {
         </LayoutGroup>
       </main>
 
-      <Footer onNavigate={navigate} onPrefetch={prefetchRoute} />
-      <StickyWhatsApp href={content.hero.whatsappLink} label={content.hero.primaryCta} />
+      <Footer onNavigate={navigate} onPrefetch={prefetchRoute} onOpenPalette={openPalette} />
+      <StickyWhatsApp href={content.hero.whatsappLink} label={content.hero.primaryCta} lang={lang} />
       <AssistantLauncher
         copy={content.assistant}
         whatsapp={whatsappLink}

@@ -1,5 +1,4 @@
-import { Component, lazy, Suspense, useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { CursorRing } from './CursorRing';
+import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { NodeLabels } from './NodeLabels';
 import { detectSoftwareWebGL, detectTier, detectWebGL, isConstrainedDevice, readOverride } from './quality';
 import { useExperienceMode, useReducedMotion } from './mode';
@@ -7,18 +6,6 @@ import { experienceActions, type QualityTier } from './store';
 import { useNarrativeTracking } from './useNarrativeTracking';
 
 const ExperienceCanvas = lazy(() => import('./ExperienceCanvas'));
-
-const FINE_POINTER = '(pointer: fine)';
-
-function subscribeFinePointer(cb: () => void) {
-  const mq = window.matchMedia(FINE_POINTER);
-  mq.addEventListener('change', cb);
-  return () => mq.removeEventListener('change', cb);
-}
-
-function getFinePointer() {
-  return window.matchMedia(FINE_POINTER).matches;
-}
 
 export function Experience() {
   useNarrativeTracking();
@@ -43,7 +30,6 @@ export function Experience() {
     const override = readOverride();
     return Boolean(override && override !== 'fallback');
   });
-  const finePointer = useSyncExternalStore(subscribeFinePointer, getFinePointer, () => false);
 
   useEffect(() => {
     if (!plan || activated) return;
@@ -91,7 +77,6 @@ export function Experience() {
 
   return (
     <>
-      {finePointer && !reduced && <CursorRing />}
       {plan && mode !== 'fallback' && (
         <div className={`experience-layer${live ? ' is-live' : ''}`} aria-hidden="true">
           {activated && (

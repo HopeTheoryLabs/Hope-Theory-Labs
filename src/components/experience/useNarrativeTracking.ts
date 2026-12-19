@@ -38,10 +38,13 @@ export function measureSections() {
       continue;
     }
     const rect = el.getBoundingClientRect();
-    const top = rect.top + scrollY;
-    sections.push({ id, top, height: rect.height });
+    const rawTop = rect.top + scrollY;
+    const prevTop = tops.length ? tops[tops.length - 1] : 0;
+    const top = Math.max(prevTop, rawTop);
+    sections.push({ id, top: rawTop, height: rect.height });
     tops.push(top);
   }
+  sections.sort((a, b) => a.top - b.top);
   frameState.sections = sections;
   cachedTops = tops;
   computeScrollProgress(scrollY);

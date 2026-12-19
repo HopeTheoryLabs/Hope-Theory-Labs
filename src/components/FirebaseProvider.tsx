@@ -25,7 +25,9 @@ interface FirebaseContextValue {
   authError: string | null;
   activateFirebaseAuth: () => void;
   signInAdmin: () => Promise<boolean>;
+  signInGoogleDrive: () => Promise<{ ok: boolean; accessToken: string | null; uid: string | null }>;
   signOutAdmin: () => Promise<void>;
+  signOutUser: () => Promise<void>;
   clearAuthError: () => void;
 }
 
@@ -90,15 +92,19 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
     void (async () => {
       try {
-        const [{ onAuthStateChanged }, firebaseMod] = await Promise.all([
+        const [{ onAuthStateChanged }, firebaseMod, pickerMod] = await Promise.all([
           import('firebase/auth'),
           import('../lib/firebase'),
+          import('../lib/googlePicker'),
         ]);
         if (cancelled) return;
         void firebaseMod.testFirestoreConnection();
         unsubRef.current?.();
         unsubRef.current = onAuthStateChanged(firebaseMod.auth, (nextUser) => {
           if (cancelled) return;
+          if (!nextUser) {
+            pickerMod.clearInMemoryDriveToken();
+          }
           setUser(nextUser);
           setAuthReady(true);
         });
@@ -123,14 +129,16 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     setSigningIn(true);
     setAuthError(null);
     try {
-      const [{ signInWithPopup, signOut }, firebaseMod] = await Promise.all([
+      const [{ signInWithPopup, signOut }, firebaseMod, pickerMod] = await Promise.all([
         import('firebase/auth'),
         import('../lib/firebase'),
+        import('../lib/googlePicker'),
       ]);
       const result = await signInWithPopup(firebaseMod.auth, firebaseMod.googleProvider);
       const signedUser = result.user;
       if (!firebaseMod.isAdminEmail(signedUser.email, signedUser.emailVerified)) {
         await signOut(firebaseMod.auth);
+        pickerMod.clearInMemoryDriveToken();
         setAuthError(
           'Signed-in Google account is not authorized as a Hope Theory Labs studio admin.',
         );
@@ -150,12 +158,35 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const signOutAdmin = useCallback(async () => {
+  const signInGoogleDrive = useCallback(async () => {
+    setAuthActive(true);
+    setSigningIn(true);
     setAuthError(null);
-    const [{ signOut }, firebaseMod] = await Promise.all([
+    try {
+      const pickerMod = await import('../lib/googlePicker');
+      const { user: signedUser, accessToken } = await pickerMod.signInForGoogleDrive();
+      setUser(signedUser);
+      setAuthReady(true);
+      return { ok: true, accessToken, uid: signedUser.uid };
+    } catch (error) {
+      const code = (error as { code?: string })?.code;
+      if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+        setAuthError('Google Drive sign-in could not complete right now. Please try again.');
+      }
+      return { ok: false, accessToken: null, uid: null };
+    } finally {
+      setSigningIn(false);
+    }
+  }, []);
+
+  const signOutUser = useCallback(async () => {
+    setAuthError(null);
+    const [{ signOut }, firebaseMod, pickerMod] = await Promise.all([
       import('firebase/auth'),
       import('../lib/firebase'),
+      import('../lib/googlePicker'),
     ]);
+    pickerMod.clearInMemoryDriveToken();
     await signOut(firebaseMod.auth);
     setUser(null);
   }, []);
@@ -171,7 +202,9 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       authError,
       activateFirebaseAuth,
       signInAdmin,
-      signOutAdmin,
+      signInGoogleDrive,
+      signOutAdmin: signOutUser,
+      signOutUser,
       clearAuthError,
     }),
     [
@@ -182,7 +215,8 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       authError,
       activateFirebaseAuth,
       signInAdmin,
-      signOutAdmin,
+      signInGoogleDrive,
+      signOutUser,
       clearAuthError,
     ],
   );

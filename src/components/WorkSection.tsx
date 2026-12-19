@@ -10,12 +10,12 @@ import {
 } from '../utils/siteLogic';
 import { WORK_DIAGRAMS, type DiagramMeta } from '../utils/architectureDiagrams';
 import { ArchitectureDiagram } from './ArchitectureDiagram';
-import { handleCardGlowLeave, handleCardGlowMove } from '../utils/cardGlow';
 import { useContent, useLang } from './LanguageProvider';
 import { LightboxModal, type LightboxItem } from './LightboxModal';
 import { SectionMarker } from './SectionMarker';
 import { ShonchoyMiniDemo } from './ShonchoyMiniDemo';
 import { WhatsAppCta } from './WhatsAppCta';
+import { WorkPerspectiveSwitcher } from './WorkPerspectiveSwitcher';
 
 function buildWorkGalleryItems(cases: WorkCaseStudy[]): {
   items: LightboxItem[];
@@ -315,8 +315,6 @@ export function WorkSection({ isPageHeading = false, onNavigate }: WorkSectionPr
               key={item.slug}
               className="work-case"
               id={`work-${item.slug}`}
-              onPointerMove={handleCardGlowMove}
-              onPointerLeave={handleCardGlowLeave}
             >
               <div className="work-case-copy scene-copy">
                 <motion.span
@@ -340,21 +338,11 @@ export function WorkSection({ isPageHeading = false, onNavigate }: WorkSectionPr
                   </a>
                 </h3>
                 <p>{item.summary}</p>
-                <dl className="work-case-facts">
-                  <div>
-                    <dt>{isBn ? 'সমস্যা' : 'The problem'}</dt>
-                    <dd>{item.problem}</dd>
-                  </div>
-                  <div>
-                    <dt>{isBn ? 'এটি যা প্রমাণ করে' : 'What it demonstrates'}</dt>
-                    <dd>{item.demonstrates}</dd>
-                  </div>
-                </dl>
-                <ul className="work-deliverables">
-                  {item.deliverables.map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ul>
+                <WorkPerspectiveSwitcher
+                  slug={item.slug}
+                  lang={lang}
+                  idPrefix="work-list-lens"
+                />
                 <p className="work-case-links">
                   {item.link && (
                     <>
@@ -500,6 +488,12 @@ export function WorkCaseDetail({
             </h1>
             <p className="work-detail-summary">{item.summary}</p>
 
+            <WorkPerspectiveSwitcher
+              slug={item.slug}
+              lang={lang}
+              idPrefix="work-detail-lens"
+            />
+
             <dl className="work-case-facts">
               <div>
                 <dt>{isBn ? 'সমস্যা' : 'The problem'}</dt>
@@ -591,8 +585,6 @@ export function WorkCaseDetail({
                   href={`/work/${other.slug}`}
                   className="home-work-card"
                   data-cursor="OPEN"
-                  onPointerMove={handleCardGlowMove}
-                  onPointerLeave={handleCardGlowLeave}
                   onClick={(e) => handleNav(`/work/${other.slug}`, e)}
                 >
                   <div className="home-card-kicker">

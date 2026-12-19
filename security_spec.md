@@ -7,6 +7,7 @@
 4. **Validation Blueprint Synchronicity**: Every `create` and `update` call passes through `isValid[Entity]()` enforcing exact allowed keys (`hasOnly`), required keys (`hasAll`), string `.size()` bounds, regex patterns, and enum checks.
 5. **Immutable Audit Fields**: `ownerId` and `createdAt` can never change on update; `updatedAt` must equal `request.time`.
 6. **Path Variable Hardening**: Every single-document operation validates `isValidId(docId)` (`^[a-zA-Z0-9_\-]+$`, max 128 chars).
+7. **Strictly Owner-Only Personal Collections**: `/users/{userId}`, `/users/{userId}/private/{docId}`, `/conceptAssets/{assetId}`, and `/driveAttachments/{attachmentId}` require verified Google sign-in and enforce `request.auth.uid == ownerId` with zero cross-user or blanket admin read/write overrides. `/projectBriefs/{briefId}` keeps `'draft'` briefs strictly private to the owner; admins may only read or update `status` on explicitly submitted briefs.
 
 ## 2. The "Dirty Dozen" Adversarial Payloads (Must All Return `PERMISSION_DENIED`)
 1. **Unauthenticated Blog Create**: Anonymous client writes `{ title: "Hacked", ... }` to `/blogPosts/p1`.
@@ -21,3 +22,5 @@
 10. **Lead Update / Tampering**: Visitor attempts to `update` or `delete` an existing `/leads/{id}` document.
 11. **Lead Client-Spoofed Timestamp**: Visitor creates `/leads/lead1` with backdated `createdAt` instead of `serverTimestamp()`.
 12. **Path ID Poisoning**: Attacker writes to `/leads/<200-char-invalid-id-with-spaces>` or `/newsletterSubscribers/bad$id`.
+13. **Drive Attachment Cross-User Access & Unsafe URL**: Signed-in user (including studio admin) attempts to spoof `ownerId`, inject `javascript:alert(1)` into `url`, mutate `driveFileId`, or read/update/delete another user's `/driveAttachments/{id}` record.
+14. **Draft Project Brief Snooping**: Non-owner (including studio admin) attempts to read or modify another user's `/projectBriefs/{id}` document while `status == 'draft'`.

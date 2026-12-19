@@ -25,8 +25,10 @@ import { AnimatedNumber } from './AnimatedNumber';
 import { useBriefContext } from './BriefContextProvider';
 import { CurrencyToggle, useCurrency } from './CurrencyProvider';
 import { useLang } from './LanguageProvider';
+import { ProposalBriefModal } from './ProposalBriefModal';
 import { SectionMarker } from './SectionMarker';
 import { WhatsAppCta } from './WhatsAppCta';
+import type { ProposalBriefInput } from '../utils/proposalBrief';
 
 interface AiRoiCalculatorProps {
   onNavigate?: (href: string) => void;
@@ -46,7 +48,8 @@ export function AiRoiCalculator({
   const { lang } = useLang();
   const isBn = lang === 'bn';
   const { currency } = useCurrency();
-  const { setRoiBrief } = useBriefContext();
+  const { briefContext, setRoiBrief } = useBriefContext();
+  const [proposalOpen, setProposalOpen] = useState(false);
   const prefersReduced = useReducedMotion();
   const tabTransition = getGeometricTabTransition(prefersReduced);
   const moneyFormat = currency === 'USD' ? 'usd' : 'bdt';
@@ -152,11 +155,97 @@ export function AiRoiCalculator({
   const chartsActive = Boolean(prefersReduced) || isOutputInView;
   const kpiFillRatios = useMemo(() => computeKpiFillRatios(estimate), [estimate]);
 
+  const syncRoiBrief = () => {
+    setRoiBrief({
+      presetLabel: isBn ? activePreset.bn.label : activePreset.en.label,
+      teamSize,
+      annualHoursSaved: estimate.annualHoursSaved,
+      annualSavingsBdt: estimate.annualSavingsBdt,
+      currency,
+      workflowsCount: selectedWorkflows.length,
+      summary: `${estimate.annualHoursSaved.toLocaleString('en-US')} hrs/yr (${formatMoney(estimate.annualSavingsBdt, currency, { roundUsdTo: 50 })})`,
+      capturedAt: Date.now(),
+    });
+  };
+
+  const adoptionLabel = useMemo(() => {
+    const match = ADOPTION_OPTIONS.find((opt) => opt.id === adoptionPace);
+    return match ? (isBn ? match.bn : match.en) : undefined;
+  }, [adoptionPace, isBn]);
+
+  const proposalInput = useMemo<Omit<ProposalBriefInput, 'preparedFor'>>(
+    () => ({
+      lang,
+      currency,
+      roi: {
+        presetLabel: isBn ? activePreset.bn.label : activePreset.en.label,
+        teamSize,
+        weeklyManualHours,
+        adoptionPaceLabel: adoptionLabel,
+        annualHoursSaved: estimate.annualHoursSaved,
+        monthlyHoursSaved: estimate.monthlyHoursSaved,
+        fteEquivalent: estimate.fteEquivalent,
+        annualSavingsBdt: estimate.annualSavingsBdt,
+        monthlySavingsBdt: estimate.monthlySavingsBdt,
+        engineeringHours: estimate.annualEngineeringHoursSaved,
+        opsHours: estimate.annualOpsHoursSaved,
+        workflows: estimate.contributions
+          .map((item) => {
+            const wf = ROI_WORKFLOWS.find((entry) => entry.id === item.id);
+            if (!wf) return null;
+            return {
+              label: isBn ? wf.bn.label : wf.en.label,
+              annualHoursSaved: item.annualHoursSaved,
+              annualSavingsBdt: item.annualSavingsBdt,
+              sharePercent: item.sharePercent,
+            };
+          })
+          .filter((entry): entry is NonNullable<typeof entry> => entry !== null),
+      },
+      scope: briefContext.scope
+        ? {
+            trackLabel: briefContext.scope.trackLabel,
+            totalWeeks: briefContext.scope.totalWeeks,
+            minBdt: briefContext.scope.minBdt,
+            maxBdt: briefContext.scope.maxBdt,
+            modules: briefContext.scope.modules,
+          }
+        : null,
+      sandbox: briefContext.sandbox
+        ? {
+            scenarioLabel: briefContext.sandbox.scenarioLabel,
+            decision: briefContext.sandbox.decision,
+          }
+        : null,
+    }),
+    [
+      lang,
+      currency,
+      isBn,
+      activePreset,
+      teamSize,
+      weeklyManualHours,
+      adoptionLabel,
+      estimate,
+      briefContext.scope,
+      briefContext.sandbox,
+    ],
+  );
+
   const handleNav = (href: string, e: MouseEvent<HTMLAnchorElement>) => {
     if (!onNavigate) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
     onNavigate(href);
+  };
+
+  const handleCarryToContactFromModal = () => {
+    syncRoiBrief();
+    if (onNavigate) {
+      onNavigate('/contact');
+    } else if (typeof window !== 'undefined') {
+      window.location.href = '/contact';
+    }
   };
 
   return (
@@ -796,21 +885,23 @@ export function AiRoiCalculator({
               <WhatsAppCta href={estimate.whatsappHref} className="roi-primary-cta">
                 {isBn ? 'WhatsApp-এ পাইলট স্কোপ করুন' : 'Scope this pilot on WhatsApp'}
               </WhatsAppCta>
+              <button
+                type="button"
+                className="proposal-trigger-btn"
+                data-sound="cta"
+                onClick={() => {
+                  syncRoiBrief();
+                  setProposalOpen(true);
+                }}
+              >
+                {isBn ? 'এক্সিকিউটিভ ব্রিফ ডাউনলোড' : 'Generate Executive Brief'}
+              </button>
               <a
                 href="/contact"
                 className="text-link brief-carry-link"
                 data-sound="cta"
                 onClick={(e) => {
-                  setRoiBrief({
-                    presetLabel: isBn ? activePreset.bn.label : activePreset.en.label,
-                    teamSize,
-                    annualHoursSaved: estimate.annualHoursSaved,
-                    annualSavingsBdt: estimate.annualSavingsBdt,
-                    currency,
-                    workflowsCount: selectedWorkflows.length,
-                    summary: `${estimate.annualHoursSaved.toLocaleString('en-US')} hrs/yr (${formatMoney(estimate.annualSavingsBdt, currency, { roundUsdTo: 50 })})`,
-                    capturedAt: Date.now(),
-                  });
+                  syncRoiBrief();
                   handleNav('/contact', e);
                 }}
               >
@@ -821,6 +912,12 @@ export function AiRoiCalculator({
           </div>
         </div>
       </div>
+      <ProposalBriefModal
+        open={proposalOpen}
+        onClose={() => setProposalOpen(false)}
+        briefInput={proposalInput}
+        onCarryToContact={handleCarryToContactFromModal}
+      />
     </section>
   );
 }

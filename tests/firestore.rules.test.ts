@@ -318,4 +318,140 @@ describe('Hope Theory Labs Firestore Security Rules — Dirty Dozen + Authorized
     await assertSucceeds(getDoc(doc(adminDb, 'leads', 'lead-valid-1')));
     await assertSucceeds(getDoc(doc(adminDb, 'newsletterSubscribers', 'sub-valid-1')));
   });
+
+  it('DD-13: enforces owner scoping, https URL validation, and immutable fields on driveAttachments', async () => {
+    const ownerDb = testEnv
+      .authenticatedContext(USER_UID, { email: USER_EMAIL, email_verified: true })
+      .firestore();
+    const otherDb = testEnv
+      .authenticatedContext('other-user-2', { email: 'other2@gmail.com', email_verified: true })
+      .firestore();
+    const anonDb = testEnv.unauthenticatedContext().firestore();
+
+    const validAttachment = {
+      ownerId: USER_UID,
+      driveFileId: '1A2b3C_driveFile-99',
+      name: 'ERP-Architecture-Spec.pdf',
+      mimeType: 'application/pdf',
+      url: 'https://drive.google.com/file/d/1A2b3C_driveFile-99/view',
+      sizeBytes: 245760,
+      note: 'Core warehouse intake spec',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    // Anonymous create and spoofed ownerId are denied
+    await assertFails(setDoc(doc(anonDb, 'driveAttachments', 'att-1'), validAttachment));
+    await assertFails(
+      setDoc(doc(otherDb, 'driveAttachments', 'att-spoof'), {
+        ...validAttachment,
+        ownerId: USER_UID,
+      }),
+    );
+
+    // Unsafe javascript: URL is denied
+    await assertFails(
+      setDoc(doc(ownerDb, 'driveAttachments', 'att-xss'), {
+        ...validAttachment,
+        url: 'javascript:alert(1)',
+      }),
+    );
+
+    // Owner creates, reads, lists, updates note, and cannot mutate driveFileId
+    await assertSucceeds(setDoc(doc(ownerDb, 'driveAttachments', 'att-1'), validAttachment));
+    await assertSucceeds(getDoc(doc(ownerDb, 'driveAttachments', 'att-1')));
+    await assertSucceeds(
+      getDocs(query(collection(ownerDb, 'driveAttachments'), where('ownerId', '==', USER_UID))),
+    );
+    await assertSucceeds(
+      updateDoc(doc(ownerDb, 'driveAttachments', 'att-1'), {
+        note: 'Updated spec notes for Q3 rollout',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(ownerDb, 'driveAttachments', 'att-1'), {
+        driveFileId: 'tampered-id',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // Cross-user get, list, update, and delete are denied (even for studio admin)
+    const adminDb = testEnv
+      .authenticatedContext(ADMIN_UID, { email: ADMIN_EMAIL, email_verified: true })
+      .firestore();
+
+    await assertFails(getDoc(doc(otherDb, 'driveAttachments', 'att-1')));
+    await assertFails(getDocs(collection(otherDb, 'driveAttachments')));
+    await assertFails(deleteDoc(doc(otherDb, 'driveAttachments', 'att-1')));
+    await assertFails(getDoc(doc(adminDb, 'driveAttachments', 'att-1')));
+    await assertFails(
+      updateDoc(doc(adminDb, 'driveAttachments', 'att-1'), {
+        note: 'Admin overwrite attempt',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertFails(deleteDoc(doc(adminDb, 'driveAttachments', 'att-1')));
+
+    // Owner can delete their own attachment
+    await assertSucceeds(deleteDoc(doc(ownerDb, 'driveAttachments', 'att-1')));
+  });
+
+  it('DD-14: keeps draft projectBriefs strictly private to the owner and restricts admin edits to submitted status transitions', async () => {
+    const ownerDb = testEnv
+      .authenticatedContext(USER_UID, { email: USER_EMAIL, email_verified: true })
+      .firestore();
+    const adminDb = testEnv
+      .authenticatedContext(ADMIN_UID, { email: ADMIN_EMAIL, email_verified: true })
+      .firestore();
+
+    const draftBrief = {
+      ownerId: USER_UID,
+      businessName: 'Dhaka Retail Co',
+      contactChannel: 'founder@dhakaretail.bd',
+      tier: 'Pro',
+      serviceCategory: 'AI Integration',
+      requirements: 'Automate inventory restock alerts across 4 Dhaka branches.',
+      estimatedBdt: 25000,
+      status: 'draft',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    await assertSucceeds(setDoc(doc(ownerDb, 'projectBriefs', 'brief-1'), draftBrief));
+
+    // Draft brief is private to owner — even studio admin cannot read or modify it
+    await assertFails(getDoc(doc(adminDb, 'projectBriefs', 'brief-1')));
+    await assertFails(
+      updateDoc(doc(adminDb, 'projectBriefs', 'brief-1'), {
+        status: 'reviewing',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+
+    // Once owner submits the brief, admin can read and advance status (but not alter requirements or delete)
+    await assertSucceeds(
+      updateDoc(doc(ownerDb, 'projectBriefs', 'brief-1'), {
+        status: 'submitted',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertSucceeds(getDoc(doc(adminDb, 'projectBriefs', 'brief-1')));
+    await assertSucceeds(
+      updateDoc(doc(adminDb, 'projectBriefs', 'brief-1'), {
+        status: 'reviewing',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertFails(
+      updateDoc(doc(adminDb, 'projectBriefs', 'brief-1'), {
+        requirements: 'Tampered by admin',
+        updatedAt: serverTimestamp(),
+      }),
+    );
+    await assertFails(deleteDoc(doc(adminDb, 'projectBriefs', 'brief-1')));
+
+    // Owner can delete their own brief
+    await assertSucceeds(deleteDoc(doc(ownerDb, 'projectBriefs', 'brief-1')));
+  });
 });

@@ -308,6 +308,68 @@
         }
       },
       "required": ["name", "contact", "need", "lang", "createdAt"]
+    },
+    "DriveAttachment": {
+      "title": "DriveAttachment",
+      "description": "Metadata for a Google Drive file selected via Google Picker and linked to an authenticated user's project brief.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "driveFileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[a-zA-Z0-9_\\-\\.]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "url": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 512,
+          "pattern": "^(|https://.*)$"
+        },
+        "sizeBytes": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "driveFileId",
+        "name",
+        "mimeType",
+        "url",
+        "sizeBytes",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -338,6 +400,10 @@
     "/leads/{leadId}": {
       "schema": { "$ref": "#/entities/Lead" },
       "description": "Write-only visitor project enquiries with strict schema validation; admin-only reads for PII protection."
+    },
+    "/driveAttachments/{attachmentId}": {
+      "schema": { "$ref": "#/entities/DriveAttachment" },
+      "description": "Owner-scoped Google Drive file references selected via Google Picker for a client project brief."
     }
   }
 }

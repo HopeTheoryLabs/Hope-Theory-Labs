@@ -1,5 +1,4 @@
 import { useMemo, useState, type MouseEvent } from 'react';
-import { handleCardGlowLeave, handleCardGlowMove } from '../utils/cardGlow';
 import { SERVICE_DIAGRAMS } from '../utils/architectureDiagrams';
 import { ArchitectureDiagram } from './ArchitectureDiagram';
 import { useContent, useLang } from './LanguageProvider';
@@ -78,8 +77,6 @@ export function ServicesDetailPage({ onNavigate }: ServicesDetailPageProps) {
                 key={pillar.slug}
                 id={pillar.slug}
                 className="services-detail"
-                onPointerMove={handleCardGlowMove}
-                onPointerLeave={handleCardGlowLeave}
               >
                 <div className="services-detail-top">
                   <div className="services-detail-head">
@@ -96,7 +93,11 @@ export function ServicesDetailPage({ onNavigate }: ServicesDetailPageProps) {
                         type="button"
                         className="diagram-preview-trigger"
                         onClick={() => setLightboxIndex(galleryIdx)}
-                        aria-label={`Inspect architecture diagram for ${pillar.title}`}
+                        aria-label={
+                          isBn
+                            ? `${pillar.title}-এর আর্কিটেকচার ডায়াগ্রাম দেখুন`
+                            : `Inspect architecture diagram for ${pillar.title}`
+                        }
                       >
                         <div className="diagram-preview-frame">
                           <ArchitectureDiagram

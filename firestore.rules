@@ -142,9 +142,29 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    function isValidDriveAttachment(data) {
+      return data.keys().hasAll([
+          'ownerId', 'driveFileId', 'name', 'mimeType', 'url', 'sizeBytes', 'note', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'driveFileId', 'name', 'mimeType', 'url', 'sizeBytes', 'note', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.driveFileId is string && data.driveFileId.size() >= 1 && data.driveFileId.size() <= 256
+        && data.driveFileId.matches('^[a-zA-Z0-9_\\-\\.]+$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 200
+        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 150
+        && data.url is string && data.url.size() <= 512 && (data.url == '' || data.url.matches('^https://.*'))
+        && data.sizeBytes is number && data.sizeBytes >= 0 && data.sizeBytes <= 10000000000
+        && data.note is string && data.note.size() <= 240
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // 4. Collection Rules
     match /users/{userId} {
-      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow get: if isValidId(userId) && isOwner(userId);
       allow list: if false;
       allow create: if isValidId(userId)
         && isOwner(userId)
@@ -152,8 +172,8 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(userId)
+        && isOwner(userId)
         && isValidUserProfile(incoming())
-        && (isOwner(userId) || isAdmin())
         && incoming().ownerId == existing().ownerId
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
@@ -161,8 +181,8 @@ service cloud.firestore {
       allow delete: if false;
 
       match /private/{docId} {
-        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
-        allow list: if isOwner(userId) || isAdmin();
+        allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+        allow list: if isOwner(userId);
         allow create: if isValidId(userId) && isValidId(docId)
           && isOwner(userId)
           && isValidUserPrivateInfo(incoming())
@@ -178,8 +198,14 @@ service cloud.firestore {
     }
 
     match /projectBriefs/{briefId} {
-      allow get: if isValidId(briefId) && (isOwner(existing().ownerId) || isAdmin());
-      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow get: if isValidId(briefId) && (
+        isOwner(existing().ownerId) ||
+        (existing().status != 'draft' && isAdmin())
+      );
+      allow list: if isVerifiedUser() && (
+        resource.data.ownerId == request.auth.uid ||
+        (resource.data.status != 'draft' && isAdmin())
+      );
       allow create: if isValidId(briefId)
         && isVerifiedUser()
         && isValidProjectBrief(incoming())
@@ -194,7 +220,11 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          isAdmin() ||
+          (
+            existing().status != 'draft'
+            && isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
           (
             isOwner(existing().ownerId)
             && existing().status != 'approved'
@@ -205,19 +235,19 @@ service cloud.firestore {
             ])
           )
         );
-      allow delete: if isValidId(briefId) && (isOwner(existing().ownerId) || isAdmin());
+      allow delete: if isValidId(briefId) && isOwner(existing().ownerId);
     }
 
     match /conceptAssets/{assetId} {
-      allow get: if isValidId(assetId) && (isOwner(existing().ownerId) || isAdmin());
-      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow get: if isValidId(assetId) && isOwner(existing().ownerId);
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
       allow create: if isValidId(assetId)
         && isVerifiedUser()
         && isValidConceptAsset(incoming())
         && incoming().ownerId == request.auth.uid
         && incoming().createdAt == request.time;
       allow update: if false;
-      allow delete: if isValidId(assetId) && (isOwner(existing().ownerId) || isAdmin());
+      allow delete: if isValidId(assetId) && isOwner(existing().ownerId);
     }
 
     match /blogPosts/{postId} {
@@ -265,6 +295,27 @@ service cloud.firestore {
         && incoming().createdAt == request.time;
       allow update: if false;
       allow delete: if isVerifiedUser() && isValidId(leadId) && isAdmin();
+    }
+
+    match /driveAttachments/{attachmentId} {
+      allow get: if isValidId(attachmentId) && isOwner(existing().ownerId);
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(attachmentId)
+        && isVerifiedUser()
+        && isValidDriveAttachment(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(attachmentId)
+        && isVerifiedUser()
+        && isValidDriveAttachment(incoming())
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().driveFileId == existing().driveFileId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['note', 'updatedAt']);
+      allow delete: if isValidId(attachmentId) && isOwner(existing().ownerId);
     }
   }
 }

@@ -15,8 +15,10 @@ import { AnimatedNumber } from './AnimatedNumber';
 import { useBriefContext } from './BriefContextProvider';
 import { CurrencyToggle, useCurrency } from './CurrencyProvider';
 import { useLang } from './LanguageProvider';
+import { ProposalBriefModal } from './ProposalBriefModal';
 import { SectionMarker } from './SectionMarker';
 import { WhatsAppCta } from './WhatsAppCta';
+import type { ProposalBriefInput } from '../utils/proposalBrief';
 
 interface ProjectScopeBuilderProps {
   onNavigate?: (href: string) => void;
@@ -30,7 +32,8 @@ export function ProjectScopeBuilder({
   const { lang } = useLang();
   const isBn = lang === 'bn';
   const { currency } = useCurrency();
-  const { setScopeBrief } = useBriefContext();
+  const { briefContext, setScopeBrief } = useBriefContext();
+  const [proposalOpen, setProposalOpen] = useState(false);
   const prefersReduced = useReducedMotion();
   const tabTransition = getGeometricTabTransition(prefersReduced);
 
@@ -63,7 +66,7 @@ export function ProjectScopeBuilder({
     );
   };
 
-  const handleCarryToBrief = () => {
+  const syncScopeToBrief = () => {
     setScopeBrief({
       trackId: estimate.track.id,
       trackLabel: estimate.track[lang].label,
@@ -75,12 +78,71 @@ export function ProjectScopeBuilder({
       summary: estimate.summaryText,
       capturedAt: Date.now(),
     });
+  };
+
+  const handleCarryToBrief = () => {
+    syncScopeToBrief();
     if (onNavigate) {
       onNavigate('/contact');
     } else if (typeof window !== 'undefined') {
       window.location.href = '/contact';
     }
   };
+
+  const proposalInput = useMemo<Omit<ProposalBriefInput, 'preparedFor'>>(
+    () => ({
+      lang,
+      currency,
+      scope: {
+        trackLabel: estimate.track[lang].label,
+        paceLabel:
+          pace === 'standard'
+            ? isBn
+              ? 'স্ট্যান্ডার্ড গতি'
+              : 'Standard pace'
+            : isBn
+              ? 'দ্রুত স্প্রিন্ট (1.2×)'
+              : 'Accelerated (1.2×)',
+        totalWeeks: estimate.totalWeeks,
+        minBdt: estimate.minBdt,
+        maxBdt: estimate.maxBdt,
+        deposit50MinBdt: estimate.deposit50MinBdt,
+        deposit50MaxBdt: estimate.deposit50MaxBdt,
+        approval25MinBdt: estimate.approval25MinBdt,
+        approval25MaxBdt: estimate.approval25MaxBdt,
+        launch25MinBdt: estimate.launch25MinBdt,
+        launch25MaxBdt: estimate.launch25MaxBdt,
+        modules: estimate.selectedModules.map((m) => m[lang].label),
+        phases: estimate.phases.map((phase) => ({
+          weekSpan:
+            phase.startWeek === phase.endWeek
+              ? isBn
+                ? `সপ্তাহ ${phase.startWeek}`
+                : `Wk ${phase.startWeek}`
+              : isBn
+                ? `সপ্তাহ ${phase.startWeek}–${phase.endWeek}`
+                : `Wks ${phase.startWeek}–${phase.endWeek}`,
+          title: phase[lang].title,
+          deliverable: phase[lang].deliverable,
+        })),
+      },
+      roi: briefContext.roi
+        ? {
+            presetLabel: briefContext.roi.presetLabel,
+            teamSize: briefContext.roi.teamSize,
+            annualHoursSaved: briefContext.roi.annualHoursSaved,
+            annualSavingsBdt: briefContext.roi.annualSavingsBdt,
+          }
+        : null,
+      sandbox: briefContext.sandbox
+        ? {
+            scenarioLabel: briefContext.sandbox.scenarioLabel,
+            decision: briefContext.sandbox.decision,
+          }
+        : null,
+    }),
+    [lang, currency, estimate, pace, isBn, briefContext.roi, briefContext.sandbox],
+  );
 
   const moneyFormat = currency === 'USD' ? 'usd' : 'bdt';
   const minDisplay = currency === 'USD' ? convertBdtToUsd(estimate.minBdt, 50) : estimate.minBdt;
@@ -337,6 +399,17 @@ export function ProjectScopeBuilder({
                   ? 'এই স্কোপ কনট্যাক্ট ব্রিফে যুক্ত করুন ›'
                   : 'Carry scope into Contact brief ›'}
               </button>
+              <button
+                type="button"
+                className="proposal-trigger-btn"
+                data-sound="cta"
+                onClick={() => {
+                  syncScopeToBrief();
+                  setProposalOpen(true);
+                }}
+              >
+                {isBn ? 'প্রস্তাবনা ব্রিফ তৈরি করুন' : 'Generate Proposal Brief'}
+              </button>
               <WhatsAppCta href={estimate.whatsappHref} size="sm">
                 {isBn ? 'WhatsApp-এ স্কোপ পাঠান' : 'Send scope on WhatsApp'}
               </WhatsAppCta>
@@ -344,6 +417,12 @@ export function ProjectScopeBuilder({
           </div>
         </div>
       </div>
+      <ProposalBriefModal
+        open={proposalOpen}
+        onClose={() => setProposalOpen(false)}
+        briefInput={proposalInput}
+        onCarryToContact={handleCarryToBrief}
+      />
     </section>
   );
 }

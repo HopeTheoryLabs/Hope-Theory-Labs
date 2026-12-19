@@ -1,53 +1,293 @@
-import { useEffect, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import type { Lang } from './LanguageProvider';
 import { playUiSound, primeUiAudioOnFirstGesture } from '../utils/uiAudio';
+import {
+  WHATSAPP_QUICK_MESSAGES,
+  buildWhatsAppQuickMessageUrl,
+  getDhakaTeamStatus,
+} from '../utils/whatsappLauncher';
 
-export function StickyWhatsApp({ href, label }: { href: string; label: string }) {
+const HOVER_CLOSE_DELAY_MS = 200;
+
+export function StickyWhatsApp({
+  href,
+  label,
+  lang = 'en',
+}: {
+  href: string;
+  label: string;
+  lang?: Lang;
+}) {
   const [contactVisible, setContactVisible] = useState(false);
+  const [hoverOpen, setHoverOpen] = useState(false);
+  const [pinnedOpen, setPinnedOpen] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  const isOpen = !contactVisible && (hoverOpen || pinnedOpen);
+  const dhakaStatus = getDhakaTeamStatus(now, lang);
 
   useEffect(() => primeUiAudioOnFirstGesture(), []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNow(new Date());
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const contact = document.getElementById('contact');
     if (!contact || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(
-      (entries) => setContactVisible(Boolean(entries[0]?.isIntersecting)),
+      (entries) => {
+        const visible = Boolean(entries[0]?.isIntersecting);
+        setContactVisible(visible);
+        if (visible) {
+          setHoverOpen(false);
+          setPinnedOpen(false);
+        }
+      },
       { threshold: 0.35 },
     );
     observer.observe(contact);
     return () => observer.disconnect();
   }, []);
 
-  const handlePointerEnter = (e: PointerEvent<HTMLAnchorElement>) => {
-    if (e.pointerType === 'touch' || contactVisible) return;
-    playUiSound('hover');
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setHoverOpen(false);
+        setPinnedOpen(false);
+      }
+    };
+
+    const handlePointerDownOutside = (event: globalThis.PointerEvent) => {
+      const target = event.target as Node | null;
+      if (wrapRef.current && target && !wrapRef.current.contains(target)) {
+        setHoverOpen(false);
+        setPinnedOpen(false);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', handlePointerDownOutside);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handlePointerDownOutside);
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+    };
+  }, []);
+
+  const clearCloseTimer = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
   };
 
-  const handleClick = () => {
-    if (contactVisible) return;
-    playUiSound('click');
+  const handleWrapPointerEnter = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch' || contactVisible) return;
+    clearCloseTimer();
+    if (!hoverOpen && !pinnedOpen) {
+      playUiSound('hover');
+    }
+    setHoverOpen(true);
   };
+
+  const handleWrapPointerLeave = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch') return;
+    clearCloseTimer();
+    closeTimerRef.current = window.setTimeout(() => {
+      setHoverOpen(false);
+    }, HOVER_CLOSE_DELAY_MS);
+  };
+
+  const handleTriggerClick = () => {
+    if (contactVisible) return;
+    clearCloseTimer();
+    playUiSound('click');
+    setPinnedOpen((prev) => {
+      const next = !prev;
+      if (!next) {
+        setHoverOpen(false);
+      }
+      return next;
+    });
+  };
+
+  const handleCloseClick = () => {
+    clearCloseTimer();
+    playUiSound('click');
+    setHoverOpen(false);
+    setPinnedOpen(false);
+  };
+
+  const handleQuickMessageClick = () => {
+    playUiSound('cta');
+    setHoverOpen(false);
+    setPinnedOpen(false);
+  };
+
+  const tooltipCopy =
+    lang === 'bn' ? 'আমাদের ঢাকা টিমের সাথে কথা বলুন' : 'Chat with our Dhaka team';
 
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={label}
-      className={`floating-whatsapp ${contactVisible ? 'is-hidden' : ''}`}
-      onPointerEnter={handlePointerEnter}
-      onClick={handleClick}
+    <div
+      ref={wrapRef}
+      className={`floating-whatsapp-wrap ${contactVisible ? 'is-hidden' : ''} ${
+        isOpen ? 'is-open' : ''
+      }`}
+      onPointerEnter={handleWrapPointerEnter}
+      onPointerLeave={handleWrapPointerLeave}
     >
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+      <div
+        id="floating-whatsapp-menu"
+        role="dialog"
+        aria-label={
+          lang === 'bn'
+            ? 'WhatsApp কুইক মেসেজ অপশন'
+            : 'WhatsApp quick message options'
+        }
+        aria-hidden={!isOpen}
+        className={`floating-whatsapp-menu ${isOpen ? 'is-visible' : ''}`}
       >
-        <path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.7-5.2A8.5 8.5 0 1 1 21 12z" />
-      </svg>
-    </a>
+        <div className="floating-whatsapp-menu-head">
+          <div className="floating-whatsapp-menu-status">
+            <span
+              className={`floating-whatsapp-status-dot ${
+                dhakaStatus.isOnline ? 'is-online' : 'is-offline'
+              }`}
+              aria-hidden="true"
+            />
+            <div>
+              <p className="floating-whatsapp-menu-title">
+                {lang === 'bn' ? 'কুইক মেসেজ বেছে নিন' : 'Choose a quick message'}
+              </p>
+              <p className="floating-whatsapp-menu-sub">{dhakaStatus.detailLabel}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="floating-whatsapp-menu-close"
+            data-sound="off"
+            aria-label={
+              lang === 'bn' ? 'কুইক মেসেজ বন্ধ করুন' : 'Close quick messages'
+            }
+            tabIndex={isOpen ? 0 : -1}
+            onClick={handleCloseClick}
+          >
+            ×
+          </button>
+        </div>
+
+        <ul className="floating-whatsapp-menu-list">
+          {WHATSAPP_QUICK_MESSAGES.map((item) => (
+            <li key={item.id}>
+              <a
+                href={buildWhatsAppQuickMessageUrl(item.message, href)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="floating-whatsapp-option"
+                data-sound="off"
+                tabIndex={isOpen ? 0 : -1}
+                onClick={handleQuickMessageClick}
+              >
+                <span className="floating-whatsapp-option-top">
+                  <span className="floating-whatsapp-option-tag">
+                    {item.tag[lang]}
+                  </span>
+                  <span className="floating-whatsapp-option-arrow" aria-hidden="true">
+                    ›
+                  </span>
+                </span>
+                <span className="floating-whatsapp-option-title">
+                  {item.title[lang]}
+                </span>
+                <span className="floating-whatsapp-option-sub">
+                  {item.subtitle[lang]}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="floating-whatsapp-direct"
+          data-sound="off"
+          tabIndex={isOpen ? 0 : -1}
+          onClick={handleQuickMessageClick}
+        >
+          <span>
+            {lang === 'bn'
+              ? 'অথবা সরাসরি WhatsApp-এ লিখুন'
+              : 'Or open a blank WhatsApp chat'}
+          </span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+
+      <span
+        id="floating-whatsapp-tooltip"
+        role="tooltip"
+        className="floating-whatsapp-tooltip"
+      >
+        <span
+          className={`floating-whatsapp-status-dot ${
+            dhakaStatus.isOnline ? 'is-online' : 'is-offline'
+          }`}
+          aria-hidden="true"
+        />
+        <span className="floating-whatsapp-tooltip-text">{tooltipCopy}</span>
+        <span
+          className={`floating-whatsapp-tooltip-status ${
+            dhakaStatus.isOnline ? 'is-online' : 'is-offline'
+          }`}
+        >
+          {dhakaStatus.responseEstimate
+            ? `${dhakaStatus.statusLabel} · ${dhakaStatus.responseEstimate}`
+            : dhakaStatus.statusLabel}
+        </span>
+      </span>
+
+      <button
+        type="button"
+        aria-label={label}
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        aria-controls="floating-whatsapp-menu"
+        aria-describedby="floating-whatsapp-tooltip"
+        aria-hidden={contactVisible || undefined}
+        tabIndex={contactVisible ? -1 : undefined}
+        className={`floating-whatsapp ${isOpen ? 'is-open' : ''}`}
+        onClick={handleTriggerClick}
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.7-5.2A8.5 8.5 0 1 1 21 12z" />
+        </svg>
+      </button>
+    </div>
   );
 }

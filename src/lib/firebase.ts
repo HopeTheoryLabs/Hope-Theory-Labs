@@ -1,18 +1,29 @@
-import { initializeApp } from 'firebase/app';
+import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 export const ADMIN_EMAIL = 'hopetheorylabs@gmail.com';
+export const GOOGLE_PICKER_SCOPES = [
+  'https://www.googleapis.com/auth/drive.file',
+  'https://www.googleapis.com/auth/drive.metadata.readonly',
+] as const;
 
-const app = initializeApp(firebaseConfig);
+export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const db = getFirestore(
   app,
   (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId || '(default)',
 );
 export const auth = getAuth(app);
+
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+export const googleDriveProvider = new GoogleAuthProvider();
+for (const scope of GOOGLE_PICKER_SCOPES) {
+  googleDriveProvider.addScope(scope);
+}
+googleDriveProvider.setCustomParameters({ prompt: 'select_account' });
 
 export function isAdminEmail(email?: string | null, emailVerified?: boolean | null): boolean {
   return Boolean(email && emailVerified && email.toLowerCase() === ADMIN_EMAIL);

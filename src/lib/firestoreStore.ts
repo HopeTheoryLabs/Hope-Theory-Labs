@@ -2,16 +2,21 @@ import {
   collection,
   deleteDoc,
   doc,
+  documentId,
   getCountFromServer,
   getDocs,
   limit,
+  orderBy,
   query,
   serverTimestamp,
   setDoc,
+  startAfter,
   Timestamp,
   updateDoc,
   where,
   writeBatch,
+  type QueryConstraint,
+  type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import {
   deriveExcerpt,
@@ -23,6 +28,19 @@ import {
   type BlogPost,
   type BlogPostDraft,
 } from '../utils/blogLogic';
+import {
+  buildAttachmentDocId,
+  normalizeAttachmentNote,
+  sanitizePickedDriveFile,
+  type DriveAttachmentRecord,
+  type PickedDriveFile,
+} from '../utils/driveAttachments';
+import {
+  chunkForWriteBatch,
+  FIRESTORE_PAGE_SIZES,
+  isMissingIndexError,
+  slicePaginatedPage,
+} from '../utils/firestorePagination';
 import {
   db,
   emailToSubscriberDocId,
@@ -50,48 +68,94 @@ export interface StoredBlogPost extends BlogPost {
   ownerId?: string;
 }
 
+export type FirestorePageCursor = QueryDocumentSnapshot;
+
+export interface PaginatedBlogPostsResult {
+  posts: StoredBlogPost[];
+  fromFirestore: boolean;
+  nextCursor: FirestorePageCursor | null;
+  hasMore: boolean;
+}
+
+function mapBlogPostDoc(d: QueryDocumentSnapshot): StoredBlogPost {
+  const data = d.data();
+  const category = normalizeCategory(String(data.category ?? 'Engineering'));
+  const base = normalizeBlogPost({
+    id: d.id,
+    slug: String(data.slug ?? slugifyTitle(String(data.title ?? d.id))),
+    title: String(data.title ?? ''),
+    author: String(data.author ?? 'Hope Theory Labs'),
+    date: String(data.publishedDate ?? new Date().toISOString().slice(0, 10)),
+    category,
+    tag: category,
+    featured: Boolean(data.featured),
+    excerpt: String(data.excerpt ?? ''),
+    content: String(data.content ?? ''),
+    updatedAt: formatTimestampIso(data.updatedAt),
+  });
+  return {
+    ...base,
+    status: data.status === 'draft' ? 'draft' : 'published',
+    ownerId: typeof data.ownerId === 'string' ? data.ownerId : undefined,
+  };
+}
+
 export async function fetchBlogPostsFromFirestore(
   includeDrafts: boolean,
-): Promise<{ posts: StoredBlogPost[]; fromFirestore: boolean }> {
+  options: { pageSize?: number; cursor?: FirestorePageCursor | null } = {},
+): Promise<PaginatedBlogPostsResult> {
   const path = 'blogPosts';
-  try {
-    const colRef = collection(db, path);
-    const q = includeDrafts
-      ? query(colRef, limit(50))
-      : query(colRef, where('status', '==', 'published'), limit(50));
+  const pageSize = Math.max(1, options.pageSize ?? FIRESTORE_PAGE_SIZES.BLOG_POSTS);
+  const colRef = collection(db, path);
 
-    const snap = await getDocs(q);
+  try {
+    const constraints: QueryConstraint[] = [];
+    if (!includeDrafts) {
+      constraints.push(where('status', '==', 'published'));
+    }
+    constraints.push(orderBy('publishedDate', 'desc'), orderBy(documentId(), 'desc'));
+    if (options.cursor) {
+      constraints.push(startAfter(options.cursor));
+    }
+    constraints.push(limit(pageSize + 1));
+
+    const snap = await getDocs(query(colRef, ...constraints));
     if (snap.empty) {
-      return { posts: [], fromFirestore: true };
+      return { posts: [], fromFirestore: true, nextCursor: null, hasMore: false };
     }
 
-    const mapped: StoredBlogPost[] = snap.docs.map((d) => {
-      const data = d.data();
-      const category = normalizeCategory(String(data.category ?? 'Engineering'));
-      const base = normalizeBlogPost({
-        id: d.id,
-        slug: String(data.slug ?? slugifyTitle(String(data.title ?? d.id))),
-        title: String(data.title ?? ''),
-        author: String(data.author ?? 'Hope Theory Labs'),
-        date: String(data.publishedDate ?? new Date().toISOString().slice(0, 10)),
-        category,
-        tag: category,
-        featured: Boolean(data.featured),
-        excerpt: String(data.excerpt ?? ''),
-        content: String(data.content ?? ''),
-        updatedAt: formatTimestampIso(data.updatedAt),
-      });
-      return {
-        ...base,
-        status: data.status === 'draft' ? 'draft' : 'published',
-        ownerId: typeof data.ownerId === 'string' ? data.ownerId : undefined,
-      };
-    });
+    const { items: pageDocs, hasMore } = slicePaginatedPage(snap.docs, pageSize);
+    const mapped = pageDocs.map(mapBlogPostDoc);
+    const nextCursor = hasMore ? (pageDocs[pageDocs.length - 1] ?? null) : null;
 
-    return { posts: sortBlogPostsDesc(mapped), fromFirestore: true };
+    return { posts: mapped, fromFirestore: true, nextCursor, hasMore };
   } catch (error) {
-    console.warn('[firestore] could not load blogPosts, using studio archive fallback:', error);
-    return { posts: [], fromFirestore: false };
+    if (isMissingIndexError(error) && !options.cursor) {
+      console.warn(
+        '[firestore] blogPosts composite index not yet deployed; falling back to bounded query:',
+        error,
+      );
+      try {
+        const fallbackQuery = includeDrafts
+          ? query(colRef, limit(pageSize))
+          : query(colRef, where('status', '==', 'published'), limit(pageSize));
+        const fallbackSnap = await getDocs(fallbackQuery);
+        if (fallbackSnap.empty) {
+          return { posts: [], fromFirestore: true, nextCursor: null, hasMore: false };
+        }
+        return {
+          posts: sortBlogPostsDesc(fallbackSnap.docs.map(mapBlogPostDoc)),
+          fromFirestore: true,
+          nextCursor: null,
+          hasMore: false,
+        };
+      } catch (fallbackError) {
+        console.warn('[firestore] fallback blogPosts read failed:', fallbackError);
+      }
+    } else {
+      console.warn('[firestore] could not load blogPosts, using studio archive fallback:', error);
+    }
+    return { posts: [], fromFirestore: false, nextCursor: null, hasMore: false };
   }
 }
 
@@ -251,7 +315,11 @@ export async function subscribeNewsletterInFirestore(
     const msg = error instanceof Error ? error.message : String(error);
     // Because updates are strictly denied on newsletterSubscribers, attempting to re-create
     // the same deterministic email ID returns permission-denied when already subscribed.
-    if (code === 'permission-denied' || msg.includes('PERMISSION_DENIED') || msg.includes('Missing or insufficient permissions')) {
+    if (
+      code === 'permission-denied' ||
+      msg.includes('PERMISSION_DENIED') ||
+      msg.includes('Missing or insufficient permissions')
+    ) {
       return { ok: true, alreadySubscribed: true };
     }
     console.error('[firestore] newsletter subscribe failed:', docPath, error);
@@ -306,25 +374,65 @@ export interface StoredLead {
   createdAt: string;
 }
 
-export async function fetchLeadsFromFirestore(): Promise<StoredLead[]> {
+export interface PaginatedLeadsResult {
+  leads: StoredLead[];
+  nextCursor: FirestorePageCursor | null;
+  hasMore: boolean;
+}
+
+function mapLeadDoc(d: QueryDocumentSnapshot): StoredLead {
+  const data = d.data();
+  return {
+    id: d.id,
+    name: String(data.name ?? ''),
+    contact: String(data.contact ?? ''),
+    need: String(data.need ?? ''),
+    packageName: typeof data.packageName === 'string' ? data.packageName : undefined,
+    lang: data.lang === 'bn' ? 'bn' : 'en',
+    createdAt: formatTimestampIso(data.createdAt),
+  };
+}
+
+export async function fetchLeadsFromFirestore(
+  options: { pageSize?: number; cursor?: FirestorePageCursor | null } = {},
+): Promise<PaginatedLeadsResult> {
   const path = 'leads';
+  const pageSize = Math.max(1, options.pageSize ?? FIRESTORE_PAGE_SIZES.LEADS);
+  const colRef = collection(db, path);
+
   try {
-    const q = query(collection(db, path), limit(50));
-    const snap = await getDocs(q);
-    const items: StoredLead[] = snap.docs.map((d) => {
-      const data = d.data();
-      return {
-        id: d.id,
-        name: String(data.name ?? ''),
-        contact: String(data.contact ?? ''),
-        need: String(data.need ?? ''),
-        packageName: typeof data.packageName === 'string' ? data.packageName : undefined,
-        lang: data.lang === 'bn' ? 'bn' : 'en',
-        createdAt: formatTimestampIso(data.createdAt),
-      };
-    });
-    return items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const constraints: QueryConstraint[] = [
+      orderBy('createdAt', 'desc'),
+      orderBy(documentId(), 'desc'),
+    ];
+    if (options.cursor) {
+      constraints.push(startAfter(options.cursor));
+    }
+    constraints.push(limit(pageSize + 1));
+
+    const snap = await getDocs(query(colRef, ...constraints));
+    const { items: pageDocs, hasMore } = slicePaginatedPage(snap.docs, pageSize);
+    return {
+      leads: pageDocs.map(mapLeadDoc),
+      nextCursor: hasMore ? (pageDocs[pageDocs.length - 1] ?? null) : null,
+      hasMore,
+    };
   } catch (error) {
+    if (isMissingIndexError(error) && !options.cursor) {
+      console.warn(
+        '[firestore] leads composite index not yet deployed; falling back to bounded query:',
+        error,
+      );
+      try {
+        const fallbackSnap = await getDocs(query(colRef, limit(pageSize)));
+        const items = fallbackSnap.docs
+          .map(mapLeadDoc)
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        return { leads: items, nextCursor: null, hasMore: false };
+      } catch (fallbackError) {
+        handleFirestoreError(fallbackError, OperationType.LIST, path);
+      }
+    }
     handleFirestoreError(error, OperationType.LIST, path);
   }
 }
@@ -350,5 +458,165 @@ export async function fetchAdminCounts(): Promise<{ subscribers: number; leads: 
     };
   } catch {
     return null;
+  }
+}
+
+export interface PaginatedDriveAttachmentsResult {
+  attachments: DriveAttachmentRecord[];
+  nextCursor: FirestorePageCursor | null;
+  hasMore: boolean;
+}
+
+function mapDriveAttachmentDoc(d: QueryDocumentSnapshot, fallbackUid: string): DriveAttachmentRecord {
+  const data = d.data();
+  return {
+    id: d.id,
+    ownerId: String(data.ownerId ?? fallbackUid),
+    driveFileId: String(data.driveFileId ?? ''),
+    name: String(data.name ?? 'Drive file'),
+    mimeType: String(data.mimeType ?? 'application/octet-stream'),
+    url: typeof data.url === 'string' && data.url.startsWith('https://') ? data.url : '',
+    sizeBytes:
+      typeof data.sizeBytes === 'number' && Number.isFinite(data.sizeBytes) ? data.sizeBytes : 0,
+    note: typeof data.note === 'string' ? data.note : '',
+    createdAt: formatTimestampIso(data.createdAt),
+    updatedAt: formatTimestampIso(data.updatedAt),
+  };
+}
+
+export async function fetchUserDriveAttachments(
+  uid: string,
+  options: { pageSize?: number; cursor?: FirestorePageCursor | null } = {},
+): Promise<PaginatedDriveAttachmentsResult> {
+  if (!uid) return { attachments: [], nextCursor: null, hasMore: false };
+  const path = 'driveAttachments';
+  const pageSize = Math.max(1, options.pageSize ?? FIRESTORE_PAGE_SIZES.DRIVE_ATTACHMENTS);
+  const colRef = collection(db, path);
+
+  try {
+    const constraints: QueryConstraint[] = [
+      where('ownerId', '==', uid),
+      orderBy('updatedAt', 'desc'),
+      orderBy(documentId(), 'desc'),
+    ];
+    if (options.cursor) {
+      constraints.push(startAfter(options.cursor));
+    }
+    constraints.push(limit(pageSize + 1));
+
+    const snap = await getDocs(query(colRef, ...constraints));
+    const { items: pageDocs, hasMore } = slicePaginatedPage(snap.docs, pageSize);
+    return {
+      attachments: pageDocs.map((d) => mapDriveAttachmentDoc(d, uid)),
+      nextCursor: hasMore ? (pageDocs[pageDocs.length - 1] ?? null) : null,
+      hasMore,
+    };
+  } catch (error) {
+    if (isMissingIndexError(error) && !options.cursor) {
+      console.warn(
+        '[firestore] driveAttachments composite index not yet deployed; falling back to bounded query:',
+        error,
+      );
+      try {
+        const fallbackSnap = await getDocs(
+          query(colRef, where('ownerId', '==', uid), limit(pageSize)),
+        );
+        const rows = fallbackSnap.docs
+          .map((d) => mapDriveAttachmentDoc(d, uid))
+          .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+        return { attachments: rows, nextCursor: null, hasMore: false };
+      } catch (fallbackError) {
+        handleFirestoreError(fallbackError, OperationType.LIST, path);
+      }
+    }
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function saveDriveAttachmentsToFirestore(
+  uid: string,
+  files: readonly PickedDriveFile[],
+  existingDriveFileIds: ReadonlySet<string> = new Set(),
+): Promise<DriveAttachmentRecord[]> {
+  if (!uid || !files.length) return [];
+  const path = 'driveAttachments';
+  const nowIso = new Date().toISOString();
+
+  const prepared: Array<{ docId: string; clean: PickedDriveFile }> = [];
+  const seenInBatch = new Set<string>(existingDriveFileIds);
+
+  for (const rawFile of files) {
+    const clean = sanitizePickedDriveFile(rawFile);
+    if (!clean || seenInBatch.has(clean.id)) continue;
+    seenInBatch.add(clean.id);
+    prepared.push({ docId: buildAttachmentDocId(uid, clean.id), clean });
+  }
+
+  if (!prepared.length) return [];
+
+  const saved: DriveAttachmentRecord[] = [];
+  const chunks = chunkForWriteBatch(prepared);
+
+  try {
+    for (const chunk of chunks) {
+      const batch = writeBatch(db);
+      for (const { docId, clean } of chunk) {
+        batch.set(doc(db, path, docId), {
+          ownerId: uid,
+          driveFileId: clean.id,
+          name: clean.name,
+          mimeType: clean.mimeType,
+          url: clean.url,
+          sizeBytes: clean.sizeBytes,
+          note: '',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await batch.commit();
+      for (const { docId, clean } of chunk) {
+        saved.push({
+          id: docId,
+          ownerId: uid,
+          driveFileId: clean.id,
+          name: clean.name,
+          mimeType: clean.mimeType,
+          url: clean.url,
+          sizeBytes: clean.sizeBytes,
+          note: '',
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        });
+      }
+    }
+    return saved;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function updateDriveAttachmentNoteInFirestore(
+  attachmentId: string,
+  rawNote: string,
+): Promise<string> {
+  const note = normalizeAttachmentNote(rawNote);
+  const docPath = `driveAttachments/${attachmentId}`;
+  try {
+    await updateDoc(doc(db, 'driveAttachments', attachmentId), {
+      note,
+      updatedAt: serverTimestamp(),
+    });
+    return note;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, docPath);
+  }
+}
+
+export async function deleteDriveAttachmentFromFirestore(attachmentId: string): Promise<void> {
+  const docPath = `driveAttachments/${attachmentId}`;
+  try {
+    await deleteDoc(doc(db, 'driveAttachments', attachmentId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, docPath);
   }
 }

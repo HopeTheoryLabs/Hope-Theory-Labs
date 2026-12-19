@@ -1,15 +1,26 @@
-import { useEffect, useRef, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import {
+  isUiAudioMuted,
+  subscribeUiAudioMuted,
+  toggleUiAudioMuted,
+} from '../utils/uiAudio';
 import { BrandMark } from './BrandMark';
-import { useContent } from './LanguageProvider';
+import { useContent, useLang } from './LanguageProvider';
 
 interface FooterProps {
   onNavigate?: (href: string) => void;
   onPrefetch?: (href: string) => void;
+  onOpenPalette?: () => void;
 }
 
-export function Footer({ onNavigate, onPrefetch }: FooterProps) {
+export function Footer({ onNavigate, onPrefetch, onOpenPalette }: FooterProps) {
   const content = useContent();
+  const { lang } = useLang();
+  const isBn = lang === 'bn';
   const ref = useRef<HTMLElement>(null);
+  const [soundMuted, setSoundMuted] = useState<boolean>(() => isUiAudioMuted());
+
+  useEffect(() => subscribeUiAudioMuted(setSoundMuted), []);
 
   useEffect(() => {
     const node = ref.current;
@@ -52,17 +63,48 @@ export function Footer({ onNavigate, onPrefetch }: FooterProps) {
           </a>
         ))}
       </nav>
-      <nav className="footer-social" aria-label="Social">
-        <a
-          href={content.footer.social.href}
-          className="social-link"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={content.footer.social.aria}
+      <div className="footer-utilities">
+        {onOpenPalette && (
+          <button
+            type="button"
+            className="footer-util-btn"
+            aria-label={isBn ? 'দ্রুত কমান্ড প্যালেট খুলুন (⌘K)' : 'Open quick command palette (⌘K)'}
+            onClick={onOpenPalette}
+          >
+            <span aria-hidden="true">⌘K</span>
+            <span>{isBn ? 'খুঁজুন' : 'Jump'}</span>
+          </button>
+        )}
+        <button
+          type="button"
+          className={`footer-util-btn${soundMuted ? ' is-muted' : ''}`}
+          data-sound="off"
+          aria-pressed={!soundMuted}
+          aria-label={
+            soundMuted
+              ? isBn
+                ? 'UI সাউন্ড চালু করুন'
+                : 'Unmute UI sound effects'
+              : isBn
+                ? 'UI সাউন্ড মিউট করুন'
+                : 'Mute UI sound effects'
+          }
+          onClick={() => toggleUiAudioMuted()}
         >
-          {content.footer.social.label}
-        </a>
-      </nav>
+          <span>{soundMuted ? (isBn ? 'সাউন্ড: বন্ধ' : 'Sound: Off') : isBn ? 'সাউন্ড: চালু' : 'Sound: On'}</span>
+        </button>
+        <nav className="footer-social" aria-label="Social">
+          <a
+            href={content.footer.social.href}
+            className="social-link"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={content.footer.social.aria}
+          >
+            {content.footer.social.label}
+          </a>
+        </nav>
+      </div>
     </footer>
   );
 }

@@ -173,102 +173,20 @@
 
 .services-detail {
   position: relative;
-  isolation: isolate;
-  overflow: hidden;
   padding: clamp(26px, 3.6vw, 36px) clamp(20px, 3.2vw, 34px);
-  border: 1px solid rgba(58, 72, 92, 0.7);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-plate);
   background: var(--card-surface);
   scroll-margin-top: 96px;
-  box-shadow: 0 12px 32px -22px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.04);
   transition:
-    transform 280ms var(--ease-signature),
-    border-color 280ms var(--ease-signature),
-    box-shadow 280ms var(--ease-signature),
-    background 280ms var(--ease-signature);
-}
-
-.services-detail > * {
-  position: relative;
-  z-index: 1;
-}
-
-.services-detail::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(
-    480px circle at var(--mx, 50%) var(--my, 0%),
-    rgba(226, 190, 110, 0.11) 0%,
-    rgba(130, 168, 214, 0.04) 48%,
-    transparent 74%
-  );
-  transition: opacity 280ms var(--ease-signature);
-}
-
-.services-detail::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  opacity: 0.24;
-  background-repeat: no-repeat;
-  background-image:
-    linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(232, 201, 123, 0.9) 30%,
-      rgba(255, 232, 174, 1) 50%,
-      rgba(184, 137, 47, 0.85) 70%,
-      transparent 100%
-    ),
-    linear-gradient(#e8c97b, #e8c97b),
-    linear-gradient(#e8c97b, #e8c97b),
-    linear-gradient(#e8c97b, #e8c97b),
-    linear-gradient(#e8c97b, #e8c97b);
-  background-position:
-    top center,
-    0 0,
-    0 0,
-    100% 100%,
-    100% 100%;
-  background-size:
-    0% 1.5px,
-    12px 1.5px,
-    1.5px 12px,
-    12px 1.5px,
-    1.5px 12px;
-  transition:
-    opacity 280ms var(--ease-signature),
-    background-size 360ms var(--ease-signature);
+    border-color 180ms var(--ease-signature),
+    background-color 180ms var(--ease-signature);
 }
 
 .services-detail:hover,
 .services-detail:focus-within {
   border-color: var(--card-glow-border);
   background: var(--card-surface-hover);
-  box-shadow: var(--card-glow-shadow);
-  transform: translateY(-3px);
-}
-
-.services-detail:hover::before,
-.services-detail:focus-within::before {
-  opacity: 1;
-}
-
-.services-detail:hover::after,
-.services-detail:focus-within::after {
-  opacity: 1;
-  background-size:
-    100% 1.5px,
-    16px 1.5px,
-    1.5px 16px,
-    16px 1.5px,
-    1.5px 16px;
 }
 
 .services-detail h2 {
@@ -390,122 +308,27 @@
 
 .pricing-card {
   position: relative;
-  isolation: isolate;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
   background: var(--card-surface);
-  border: 1px solid rgba(58, 72, 92, 0.74);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius-plate);
   padding: 26px 22px;
   color: #eef0f2;
-  box-shadow: 0 12px 32px -22px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.04);
   transition:
-    transform 280ms var(--ease-signature),
-    border-color 280ms var(--ease-signature),
-    box-shadow 280ms var(--ease-signature),
-    background 280ms var(--ease-signature);
-}
-
-.pricing-card > * {
-  position: relative;
-  z-index: 1;
-}
-
-.pricing-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(
-    360px circle at var(--mx, 50%) var(--my, 0%),
-    rgba(226, 190, 110, 0.14) 0%,
-    rgba(130, 168, 214, 0.05) 48%,
-    transparent 74%
-  );
-  transition: opacity 280ms var(--ease-signature);
-}
-
-.pricing-card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  opacity: 0.25;
-  background-repeat: no-repeat;
-  background-image:
-    linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(232, 201, 123, 0.92) 30%,
-      rgba(255, 232, 174, 1) 50%,
-      rgba(184, 137, 47, 0.85) 70%,
-      transparent 100%
-    ),
-    linear-gradient(#e8c97b, #e8c97b),
-    linear-gradient(#e8c97b, #e8c97b),
-    linear-gradient(#e8c97b, #e8c97b),
-    linear-gradient(#e8c97b, #e8c97b);
-  background-position:
-    top center,
-    0 0,
-    0 0,
-    100% 100%,
-    100% 100%;
-  background-size:
-    0% 1.5px,
-    11px 1.5px,
-    1.5px 11px,
-    11px 1.5px,
-    1.5px 11px;
-  transition:
-    opacity 280ms var(--ease-signature),
-    background-size 360ms var(--ease-signature);
+    border-color 180ms var(--ease-signature),
+    background-color 180ms var(--ease-signature);
 }
 
 .pricing-card:hover,
 .pricing-card:focus-within {
   border-color: var(--card-glow-border);
   background: var(--card-surface-hover);
-  box-shadow: var(--card-glow-shadow);
-  transform: translateY(-4px);
-}
-
-.pricing-card:hover::before,
-.pricing-card:focus-within::before {
-  opacity: 1;
-}
-
-.pricing-card:hover::after,
-.pricing-card:focus-within::after {
-  opacity: 1;
-  background-size:
-    100% 1.5px,
-    15px 1.5px,
-    1.5px 15px,
-    15px 1.5px,
-    1.5px 15px;
 }
 
 .pricing-card.is-featured {
   border-color: rgba(216, 174, 86, 0.72);
-  box-shadow:
-    0 18px 40px -20px rgba(0, 0, 0, 0.8),
-    0 0 0 1px rgba(216, 174, 86, 0.24),
-    inset 0 1px 0 rgba(248, 224, 162, 0.14);
-}
-
-.pricing-card.is-featured::after {
-  opacity: 0.72;
-  background-size:
-    100% 2px,
-    14px 1.5px,
-    1.5px 14px,
-    14px 1.5px,
-    1.5px 14px;
+  box-shadow: inset 0 2px 0 var(--htl-brass-bright);
 }
 
 .pricing-badge {
