@@ -9,6 +9,7 @@ export type AppRoute =
   | '/blog'
   | '/about'
   | '/contact'
+  | '/studio'
   | '/404';
 
 export interface ParsedRoute {
@@ -72,7 +73,8 @@ export function parseRoute(pathname: string): ParsedRoute {
     clean === '/pricing' ||
     clean === '/blog' ||
     clean === '/about' ||
-    clean === '/contact'
+    clean === '/contact' ||
+    clean === '/studio'
   ) {
     return { route: clean, workSlug: null };
   }
@@ -92,6 +94,7 @@ const ROUTE_TITLES: Record<AppRoute, string> = {
   '/blog': 'Studio Journal — Hope Theory Labs',
   '/about': 'About — Hope Theory Labs',
   '/contact': 'Contact — Hope Theory Labs',
+  '/studio': 'Studio Leads & Briefs Dashboard — Hope Theory Labs',
   '/404': 'Page Not Found — Hope Theory Labs',
 };
 

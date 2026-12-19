@@ -88,6 +88,15 @@ export const COMMAND_ITEMS: readonly CommandItem[] = [
     action: { type: 'navigate', href: '/contact' },
   },
   {
+    id: 'nav-studio',
+    group: 'navigate',
+    label: { en: 'Studio Leads & Briefs Dashboard', bn: 'স্টুডিও লিডস ও ব্রিফ ড্যাশবোর্ড' },
+    hint: { en: 'Authenticated workspace & client briefs', bn: 'লগইন ওয়ার্কস্পেস ও প্রজেক্ট ব্রিফ' },
+    keywords: ['studio', 'dashboard', 'leads', 'briefs', 'admin', 'login', 'ড্যাশবোর্ড', 'স্টুডিও'],
+    shortcut: 'G D',
+    action: { type: 'navigate', href: '/studio' },
+  },
+  {
     id: 'tool-sandbox',
     group: 'tools',
     label: { en: 'Live AI Workflow Sandbox', bn: 'লাইভ AI ওয়ার্কফ্লো স্যান্ডবক্স' },

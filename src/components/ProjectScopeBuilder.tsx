@@ -422,6 +422,7 @@ export function ProjectScopeBuilder({
         onClose={() => setProposalOpen(false)}
         briefInput={proposalInput}
         onCarryToContact={handleCarryToBrief}
+        onOpenStudio={onNavigate ? () => onNavigate('/studio') : undefined}
       />
     </section>
   );

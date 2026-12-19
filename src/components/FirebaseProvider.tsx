@@ -24,6 +24,7 @@ interface FirebaseContextValue {
   signingIn: boolean;
   authError: string | null;
   activateFirebaseAuth: () => void;
+  signInClient: () => Promise<User | null>;
   signInAdmin: () => Promise<boolean>;
   signInGoogleDrive: () => Promise<{ ok: boolean; accessToken: string | null; uid: string | null }>;
   signOutAdmin: () => Promise<void>;
@@ -124,6 +125,31 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
 
   const isAdmin = isAdminEmailLocal(user?.email, user?.emailVerified);
 
+  const signInClient = useCallback(async () => {
+    setAuthActive(true);
+    setSigningIn(true);
+    setAuthError(null);
+    try {
+      const [{ signInWithPopup }, firebaseMod] = await Promise.all([
+        import('firebase/auth'),
+        import('../lib/firebase'),
+      ]);
+      const result = await signInWithPopup(firebaseMod.auth, firebaseMod.googleProvider);
+      const signedUser = result.user;
+      setUser(signedUser);
+      setAuthReady(true);
+      return signedUser;
+    } catch (error) {
+      const code = (error as { code?: string })?.code;
+      if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+        setAuthError('Google sign-in could not complete right now. Please try again.');
+      }
+      return null;
+    } finally {
+      setSigningIn(false);
+    }
+  }, []);
+
   const signInAdmin = useCallback(async () => {
     setAuthActive(true);
     setSigningIn(true);
@@ -201,6 +227,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       signingIn,
       authError,
       activateFirebaseAuth,
+      signInClient,
       signInAdmin,
       signInGoogleDrive,
       signOutAdmin: signOutUser,
@@ -214,6 +241,7 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
       signingIn,
       authError,
       activateFirebaseAuth,
+      signInClient,
       signInAdmin,
       signInGoogleDrive,
       signOutUser,

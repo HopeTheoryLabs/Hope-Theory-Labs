@@ -25,8 +25,10 @@ import { StickyWhatsApp } from './components/StickyWhatsApp';
 import { StudioAtmosphere } from './components/StudioAtmosphere';
 import { whatsappLink } from './content/types';
 import { shouldTriggerPaletteShortcut } from './utils/commandPalette';
+import { decodeShareableBriefParam, type ProposalBriefInput } from './utils/proposalBrief';
 import { getPageTitle, parseRoute, type AppRoute, type ParsedRoute } from './utils/siteLogic';
 import { installGlobalUiAudio, toggleUiAudioMuted } from './utils/uiAudio';
+import { ProposalBriefModal } from './components/ProposalBriefModal';
 
 const loadAbout = () => import('./components/About');
 const loadBlog = () => import('./components/BlogSection');
@@ -36,6 +38,7 @@ const loadServices = () => import('./components/FeatureGrid');
 const loadPricing = () => import('./components/PricingSection');
 const loadScopeBuilder = () => import('./components/ProjectScopeBuilder');
 const loadWork = () => import('./components/WorkSection');
+const loadStudio = () => import('./components/StudioDashboard');
 const loadNotFound = () => import('./components/NotFound');
 
 const About = lazy(() => loadAbout().then((m) => ({ default: m.About })));
@@ -53,6 +56,7 @@ const ProjectScopeBuilder = lazy(() =>
 );
 const WorkSection = lazy(() => loadWork().then((m) => ({ default: m.WorkSection })));
 const WorkCaseDetail = lazy(() => loadWork().then((m) => ({ default: m.WorkCaseDetail })));
+const StudioDashboard = lazy(() => loadStudio().then((m) => ({ default: m.StudioDashboard })));
 const NotFound = lazy(() => loadNotFound().then((m) => ({ default: m.NotFound })));
 
 const ROUTE_PREFETCHERS: Partial<Record<AppRoute, () => Promise<unknown>>> = {
@@ -62,6 +66,7 @@ const ROUTE_PREFETCHERS: Partial<Record<AppRoute, () => Promise<unknown>>> = {
   '/services': loadServices,
   '/pricing': () => Promise.all([loadPricing(), loadScopeBuilder()]),
   '/work': loadWork,
+  '/studio': loadStudio,
 };
 
 const prefetchedRoutes = new Set<AppRoute>();
@@ -84,8 +89,8 @@ function RouteFallback() {
 
 const HASH_TO_ROUTE: Record<string, { route: AppRoute; scrollId?: string }> = {
   top: { route: '/' },
-  method: { route: '/approach', scrollId: 'method' },
-  shift: { route: '/approach', scrollId: 'shift' },
+  method: { route: '/', scrollId: 'method' },
+  shift: { route: '/', scrollId: 'shift' },
   flow: { route: '/', scrollId: 'flow' },
   how: { route: '/', scrollId: 'how' },
   'studio-overview': { route: '/', scrollId: 'studio-overview' },
@@ -100,6 +105,7 @@ const HASH_TO_ROUTE: Record<string, { route: AppRoute; scrollId?: string }> = {
   blog: { route: '/blog' },
   about: { route: '/about' },
   contact: { route: '/contact' },
+  studio: { route: '/studio' },
 };
 
 function Shell() {
@@ -108,6 +114,11 @@ function Shell() {
   const { toggleCurrency } = useCurrency();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteMounted, setPaletteMounted] = useState(false);
+  const [sharedBrief, setSharedBrief] = useState<ProposalBriefInput | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const raw = new URLSearchParams(window.location.search).get('brief');
+    return decodeShareableBriefParam(raw);
+  });
   const [location, setLocation] = useState<ParsedRoute>(() =>
     typeof window !== 'undefined'
       ? parseRoute(window.location.pathname)
@@ -251,7 +262,10 @@ function Shell() {
               >
                 <Hero onNavigate={navigate} />
                 <Reveal>
-                  <HomeOverview onNavigate={navigate} onPrefetch={prefetchRoute} />
+                  <MethodSection />
+                </Reveal>
+                <Reveal>
+                  <ShiftSection onNavigate={navigate} />
                 </Reveal>
                 <Reveal>
                   <LivingFlow />
@@ -260,13 +274,16 @@ function Shell() {
                   <HowItWorksTimeline />
                 </Reveal>
                 <Reveal>
-                  <AiWorkflowSandbox onNavigate={navigate} markerIndex="005" />
+                  <HomeOverview onNavigate={navigate} onPrefetch={prefetchRoute} />
                 </Reveal>
                 <Reveal>
-                  <AiRoiCalculator onNavigate={navigate} markerIndex="006" />
+                  <AiWorkflowSandbox onNavigate={navigate} markerIndex="007" />
                 </Reveal>
                 <Reveal>
-                  <FaqSection onNavigate={navigate} markerIndex="007" />
+                  <AiRoiCalculator onNavigate={navigate} markerIndex="008" />
+                </Reveal>
+                <Reveal>
+                  <FaqSection onNavigate={navigate} markerIndex="009" />
                 </Reveal>
               </motion.div>
             )}
@@ -289,6 +306,90 @@ function Shell() {
                 <Reveal>
                   <HowItWorksTimeline />
                 </Reveal>
+                <section
+                  className="approach-paper-wrap"
+                  aria-label={lang === 'bn' ? 'আর্কিটেকচারাল প্রতিশ্রুতি' : 'Architectural commitments'}
+                >
+                  <div className="subpage-paper-band approach-paper-band" data-surface="paper">
+                    <div className="subpage-paper-inner">
+                      <div className="subpage-paper-head">
+                        <div>
+                          <p className="eyebrow">
+                            {lang === 'bn'
+                              ? 'হ্যান্ডওভার ও মালিকানার মানদণ্ড'
+                              : 'Handoff & Ownership Standards'}
+                          </p>
+                          <h2>
+                            {lang === 'bn'
+                              ? 'আমরা যা তৈরি করি, তা আপনার নিজস্ব সিস্টেম হিসেবেই স্থায়ী হয়।'
+                              : 'Systems engineered to stay legible long after sprint zero.'}
+                          </h2>
+                        </div>
+                        <div className="subpage-paper-actions">
+                          <a
+                            href="/contact"
+                            className="primary-cta"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              navigate('/contact');
+                            }}
+                          >
+                            {lang === 'bn' ? 'প্রজেক্ট নিয়ে কথা বলুন' : 'Discuss a system'}
+                          </a>
+                          <a
+                            href="/services"
+                            className="paper-link"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              navigate('/services');
+                            }}
+                          >
+                            {lang === 'bn' ? 'সেবাসমূহ দেখুন' : 'Explore services'}{' '}
+                            <span aria-hidden="true">›</span>
+                          </a>
+                        </div>
+                      </div>
+                      <dl className="subpage-paper-ledger">
+                        <div>
+                          <dt>
+                            {lang === 'bn'
+                              ? '০১ · হিউম্যান-ইন-দ্য-লুপ গেট'
+                              : '01 · Human-in-the-Loop Gates'}
+                          </dt>
+                          <dd>
+                            {lang === 'bn'
+                              ? 'আর্থিক, ERP বা কাস্টমার-ফেসিং যেকোনো AI অ্যাকশনের আগে স্পষ্ট কনফিডেন্স থ্রেশহোল্ড ও অনুমোদন লগ যুক্ত থাকে।'
+                              : 'Every financial, ERP, or customer-facing automation ships with confidence thresholds, approval gates, and inspectable logs.'}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>
+                            {lang === 'bn'
+                              ? '০২ · আপনার নিজস্ব রিপো ও ক্লাউড'
+                              : '02 · Your Repos & Cloud From Day One'}
+                          </dt>
+                          <dd>
+                            {lang === 'bn'
+                              ? 'কোনো লক-ইন বা প্রোপ্রাইটারি র‍্যাপার নয় — প্রথম কমিট থেকেই সব কোড আপনার GitHub ও ক্লাউড অ্যাকাউন্টে থাকে।'
+                              : 'Zero vendor lock-in or opaque wrappers. Every commit lands directly inside your GitHub organization and cloud project.'}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>
+                            {lang === 'bn'
+                              ? '০৩ · সাপ্তাহিক লাইভ ডেমো'
+                              : '03 · Weekly Production Demos'}
+                          </dt>
+                          <dd>
+                            {lang === 'bn'
+                              ? 'স্লাইড ডেক নয় — প্রতি সপ্তাহে সরাসরি আপনার অপারেটরদের সাথে কাজ করা বাস্তব কোড রিভিউ ও টেস্ট করা হয়।'
+                              : 'No slide decks. Every sprint concludes with working software tested alongside the operators who will actually use it.'}
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
+                  </div>
+                </section>
               </motion.div>
             )}
 
@@ -385,6 +486,20 @@ function Shell() {
             </motion.div>
           )}
 
+          {route === '/studio' && (
+            <motion.div
+              key="studio"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <Suspense fallback={<RouteFallback />}>
+                <StudioDashboard onNavigate={navigate} />
+              </Suspense>
+            </motion.div>
+          )}
+
           {route === '/404' && (
             <motion.div
               key="not-found"
@@ -410,6 +525,29 @@ function Shell() {
         email={content.contact.email}
         calcomUrl={import.meta.env.VITE_CALCOM_URL?.trim() || undefined}
       />
+      {sharedBrief && (
+        <ProposalBriefModal
+          open={Boolean(sharedBrief)}
+          sharedBanner
+          briefInput={sharedBrief}
+          onClose={() => {
+            setSharedBrief(null);
+            if (typeof window !== 'undefined' && window.location.search.includes('brief=')) {
+              const url = new URL(window.location.href);
+              url.searchParams.delete('brief');
+              window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+            }
+          }}
+          onCarryToContact={() => {
+            setSharedBrief(null);
+            navigate('/contact');
+          }}
+          onOpenStudio={() => {
+            setSharedBrief(null);
+            navigate('/studio');
+          }}
+        />
+      )}
       {paletteMounted && (
         <Suspense fallback={null}>
           <CommandPalette

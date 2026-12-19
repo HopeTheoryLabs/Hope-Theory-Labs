@@ -47,6 +47,15 @@ import {
   handleFirestoreError,
   OperationType,
 } from './firebase';
+import {
+  clampEstimatedBdt,
+  normalizeBriefCategory,
+  normalizeBriefStatus,
+  normalizeBriefTier,
+  type ProjectBriefDraftInput,
+  type ProjectBriefStatus,
+  type StoredProjectBrief,
+} from '../utils/studioDashboard';
 
 const VALID_CATEGORIES = new Set(['AI', 'Engineering', 'Company', 'Case Studies', 'Websites']);
 
@@ -446,18 +455,204 @@ export async function deleteLeadFromFirestore(leadId: string): Promise<void> {
   }
 }
 
-export async function fetchAdminCounts(): Promise<{ subscribers: number; leads: number } | null> {
+export async function fetchAdminCounts(): Promise<{
+  subscribers: number;
+  leads: number;
+  submittedBriefs: number;
+} | null> {
   try {
-    const [subSnap, leadSnap] = await Promise.all([
+    const [subSnap, leadSnap, briefSnap] = await Promise.all([
       getCountFromServer(collection(db, 'newsletterSubscribers')),
       getCountFromServer(collection(db, 'leads')),
+      getCountFromServer(
+        query(
+          collection(db, 'projectBriefs'),
+          where('status', 'in', ['submitted', 'reviewing', 'approved']),
+        ),
+      ),
     ]);
     return {
       subscribers: subSnap.data().count,
       leads: leadSnap.data().count,
+      submittedBriefs: briefSnap.data().count,
     };
   } catch {
     return null;
+  }
+}
+
+export interface PaginatedProjectBriefsResult {
+  briefs: StoredProjectBrief[];
+  nextCursor: FirestorePageCursor | null;
+  hasMore: boolean;
+}
+
+function mapProjectBriefDoc(d: QueryDocumentSnapshot): StoredProjectBrief {
+  const data = d.data();
+  return {
+    id: d.id,
+    ownerId: String(data.ownerId ?? ''),
+    businessName: String(data.businessName ?? ''),
+    contactChannel: String(data.contactChannel ?? ''),
+    tier: normalizeBriefTier(String(data.tier ?? 'Pro')),
+    serviceCategory: normalizeBriefCategory(String(data.serviceCategory ?? 'AI Integration')),
+    requirements: String(data.requirements ?? ''),
+    estimatedBdt: clampEstimatedBdt(Number(data.estimatedBdt ?? 0)),
+    status: normalizeBriefStatus(String(data.status ?? 'submitted')),
+    createdAt: formatTimestampIso(data.createdAt),
+    updatedAt: formatTimestampIso(data.updatedAt),
+  };
+}
+
+export async function fetchUserProjectBriefs(
+  uid: string,
+  options: { pageSize?: number; cursor?: FirestorePageCursor | null } = {},
+): Promise<PaginatedProjectBriefsResult> {
+  if (!uid) return { briefs: [], nextCursor: null, hasMore: false };
+  const path = 'projectBriefs';
+  const pageSize = Math.max(1, options.pageSize ?? 12);
+  const colRef = collection(db, path);
+
+  try {
+    const constraints: QueryConstraint[] = [
+      where('ownerId', '==', uid),
+      orderBy('updatedAt', 'desc'),
+      orderBy(documentId(), 'desc'),
+    ];
+    if (options.cursor) constraints.push(startAfter(options.cursor));
+    constraints.push(limit(pageSize + 1));
+
+    const snap = await getDocs(query(colRef, ...constraints));
+    const { items: pageDocs, hasMore } = slicePaginatedPage(snap.docs, pageSize);
+    return {
+      briefs: pageDocs.map(mapProjectBriefDoc),
+      nextCursor: hasMore ? (pageDocs[pageDocs.length - 1] ?? null) : null,
+      hasMore,
+    };
+  } catch (error) {
+    if (isMissingIndexError(error) && !options.cursor) {
+      try {
+        const fallbackSnap = await getDocs(
+          query(colRef, where('ownerId', '==', uid), limit(pageSize)),
+        );
+        const rows = fallbackSnap.docs
+          .map(mapProjectBriefDoc)
+          .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+        return { briefs: rows, nextCursor: null, hasMore: false };
+      } catch (fallbackError) {
+        handleFirestoreError(fallbackError, OperationType.LIST, path);
+      }
+    }
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function fetchAdminProjectBriefs(
+  options: { pageSize?: number } = {},
+): Promise<PaginatedProjectBriefsResult> {
+  const path = 'projectBriefs';
+  const pageSize = Math.max(1, options.pageSize ?? 20);
+  const colRef = collection(db, path);
+
+  try {
+    const snap = await getDocs(
+      query(
+        colRef,
+        where('status', 'in', ['submitted', 'reviewing', 'approved']),
+        limit(pageSize),
+      ),
+    );
+    const briefs = snap.docs
+      .map(mapProjectBriefDoc)
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    return { briefs, nextCursor: null, hasMore: false };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function createProjectBriefInFirestore(
+  uid: string,
+  draft: ProjectBriefDraftInput,
+): Promise<StoredProjectBrief> {
+  const briefId = `brief-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const docPath = `projectBriefs/${briefId}`;
+  const nowIso = new Date().toISOString();
+  const payload = {
+    ownerId: uid,
+    businessName: draft.businessName.trim().slice(0, 100),
+    contactChannel: draft.contactChannel.trim().slice(0, 120),
+    tier: normalizeBriefTier(draft.tier),
+    serviceCategory: normalizeBriefCategory(draft.serviceCategory),
+    requirements: draft.requirements.trim().slice(0, 1000),
+    estimatedBdt: clampEstimatedBdt(draft.estimatedBdt),
+    status: draft.status === 'draft' ? ('draft' as const) : ('submitted' as const),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  try {
+    await setDoc(doc(db, 'projectBriefs', briefId), payload);
+    return {
+      id: briefId,
+      ownerId: uid,
+      businessName: payload.businessName,
+      contactChannel: payload.contactChannel,
+      tier: payload.tier,
+      serviceCategory: payload.serviceCategory,
+      requirements: payload.requirements,
+      estimatedBdt: payload.estimatedBdt,
+      status: payload.status,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, docPath);
+  }
+}
+
+export async function updateProjectBriefAsOwner(
+  briefId: string,
+  draft: ProjectBriefDraftInput,
+): Promise<void> {
+  const docPath = `projectBriefs/${briefId}`;
+  try {
+    await updateDoc(doc(db, 'projectBriefs', briefId), {
+      businessName: draft.businessName.trim().slice(0, 100),
+      contactChannel: draft.contactChannel.trim().slice(0, 120),
+      tier: normalizeBriefTier(draft.tier),
+      serviceCategory: normalizeBriefCategory(draft.serviceCategory),
+      requirements: draft.requirements.trim().slice(0, 1000),
+      estimatedBdt: clampEstimatedBdt(draft.estimatedBdt),
+      status: draft.status === 'draft' ? 'draft' : 'submitted',
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, docPath);
+  }
+}
+
+export async function updateProjectBriefStatusAsAdmin(
+  briefId: string,
+  status: Exclude<ProjectBriefStatus, 'draft'>,
+): Promise<void> {
+  const docPath = `projectBriefs/${briefId}`;
+  try {
+    await updateDoc(doc(db, 'projectBriefs', briefId), {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, docPath);
+  }
+}
+
+export async function deleteProjectBriefFromFirestore(briefId: string): Promise<void> {
+  const docPath = `projectBriefs/${briefId}`;
+  try {
+    await deleteDoc(doc(db, 'projectBriefs', briefId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, docPath);
   }
 }
 

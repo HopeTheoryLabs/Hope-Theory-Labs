@@ -4,7 +4,9 @@ import {
   addItemToShonchoyCart,
   computeShonchoyBill,
   createInitialShonchoyState,
+  payPartialCustomerDue,
   recordShonchoySale,
+  removeItemFromShonchoyCart,
   settleCustomerDue,
 } from './shonchoyDemo';
 
@@ -22,6 +24,10 @@ test('Shonchoy billing computes partial cash and customer due (baki) accurately'
   assert.equal(updatedBill.subtotalBdt, 720);
   assert.equal(updatedBill.cashPaidBdt, 360);
   assert.equal(updatedBill.addedDueBdt, 360);
+
+  state = removeItemFromShonchoyCart(state, 'soybean-2l');
+  assert.equal(state.cartQtyById['soybean-2l'], undefined);
+  assert.equal(computeShonchoyBill(state).subtotalBdt, 380);
 });
 
 test('Walk-in cash customer enforces 100% cash paid with zero baki', () => {
@@ -35,13 +41,19 @@ test('Walk-in cash customer enforces 100% cash paid with zero baki', () => {
   assert.equal(bill.addedDueBdt, 0);
 });
 
-test('recordShonchoySale deducts stock, increments customer due, and clears cart', () => {
+test('recordShonchoySale deducts stock, increments customer due, supports partial settlement, and clears cart', () => {
   const initial = createInitialShonchoyState();
   const next = recordShonchoySale(initial);
   assert.equal(next.stockById['miniket-5kg'], 17);
   assert.equal(next.dueByCustomerId['karim-store'], 650 + 190);
   assert.deepEqual(next.cartQtyById, {});
   assert.equal(next.recentSales.length, 1);
+
+  const partial = payPartialCustomerDue(next, 'karim-store', 200);
+  assert.equal(partial.dueByCustomerId['karim-store'], 640);
+
+  const overpaid = payPartialCustomerDue(partial, 'karim-store', 9999);
+  assert.equal(overpaid.dueByCustomerId['karim-store'], 0);
 
   const settled = settleCustomerDue(next, 'karim-store');
   assert.equal(settled.dueByCustomerId['karim-store'], 0);

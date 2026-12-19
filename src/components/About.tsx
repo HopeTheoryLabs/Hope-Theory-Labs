@@ -63,37 +63,54 @@ export function About({ isPageHeading = false, onNavigate }: AboutProps) {
             </figcaption>
           </figure>
         </div>
+      </div>
 
-        <ol className="about-principles" role="list">
-          {content.about.principles.map((principle, idx) => (
-            <li key={principle.title} className="about-principle-card">
-              <span className="home-card-index">0{idx + 1}</span>
-              <h3>{principle.title}</h3>
-              <p>{principle.detail}</p>
-            </li>
-          ))}
-        </ol>
-
-        <ul className="about-founder" role="list">
-          <li>
-            <b>{content.about.founder.name}</b>
-            <span>{content.about.founder.role}</span>
-          </li>
-        </ul>
-
-        {onNavigate && (
-          <div className="about-actions">
-            <a href="/services" className="text-link" onClick={(e) => handleNav('/services', e)}>
-              {isBn ? 'সেবাসমূহ দেখুন' : 'Explore services'} <span aria-hidden="true">›</span>
-            </a>
-            <a href="/work" className="text-link" onClick={(e) => handleNav('/work', e)}>
-              {isBn ? 'নির্বাচিত কাজ' : 'Selected work'} <span aria-hidden="true">›</span>
-            </a>
-            <a href="/contact" className="text-link" onClick={(e) => handleNav('/contact', e)}>
-              {isBn ? 'কথা শুরু করুন' : 'Start a conversation'} <span aria-hidden="true">›</span>
-            </a>
+      <div className="subpage-paper-band about-paper-band" data-surface="paper">
+        <div className="subpage-paper-inner">
+          <div className="subpage-paper-head">
+            <div>
+              <p className="eyebrow">
+                {isBn ? 'স্টুডিওর মূলনীতি ও মানদণ্ড' : 'Operating Principles & Standards'}
+              </p>
+              <h2>
+                {isBn
+                  ? 'স্বচ্ছ মালিকানা, সরাসরি ইঞ্জিনিয়ারিং এবং দীর্ঘস্থায়ী সিস্টেম।'
+                  : 'Built by engineers who stay accountable after launch.'}
+              </h2>
+            </div>
+            <div className="about-paper-founder">
+              <b>{content.about.founder.name}</b>
+              <span>{content.about.founder.role}</span>
+            </div>
           </div>
-        )}
+
+          <ol className="about-paper-principles" role="list">
+            {content.about.principles.map((principle, idx) => (
+              <li key={principle.title} className="about-paper-principle-card">
+                <span className="about-paper-index">0{idx + 1}</span>
+                <h3>{principle.title}</h3>
+                <p>{principle.detail}</p>
+              </li>
+            ))}
+          </ol>
+
+          {onNavigate && (
+            <div className="subpage-paper-actions">
+              <a href="/contact" className="primary-cta" onClick={(e) => handleNav('/contact', e)}>
+                {isBn ? 'কথা শুরু করুন' : 'Start a conversation'}
+              </a>
+              <a href="/services" className="paper-link" onClick={(e) => handleNav('/services', e)}>
+                {isBn ? 'সেবাসমূহ দেখুন' : 'Explore services'} <span aria-hidden="true">›</span>
+              </a>
+              <a href="/work" className="paper-link" onClick={(e) => handleNav('/work', e)}>
+                {isBn ? 'নির্বাচিত কাজ' : 'Selected work'} <span aria-hidden="true">›</span>
+              </a>
+              <a href="/studio" className="paper-quiet-link" onClick={(e) => handleNav('/studio', e)}>
+                {isBn ? 'স্টুডিও ড্যাশবোর্ড ›' : 'Studio Desk ›'}
+              </a>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

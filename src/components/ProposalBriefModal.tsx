@@ -1,20 +1,25 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   buildProposalDossier,
   buildProposalFilename,
   buildProposalHtmlDocument,
   buildProposalMarkdown,
+  buildShareableBriefUrl,
   type ProposalBriefInput,
 } from '../utils/proposalBrief';
 import { formatMoney, formatMoneyRange } from '../utils/currency';
+import { buildProjectBriefFromDossier } from '../utils/studioDashboard';
+import { useFirebaseAuth } from './FirebaseProvider';
 import { WhatsAppCta } from './WhatsAppCta';
 
 interface ProposalBriefModalProps {
   open: boolean;
   onClose: () => void;
-  briefInput: Omit<ProposalBriefInput, 'preparedFor'>;
+  briefInput: Omit<ProposalBriefInput, 'preparedFor'> & { preparedFor?: string };
   onCarryToContact?: () => void;
+  onOpenStudio?: () => void;
+  sharedBanner?: boolean;
 }
 
 function triggerFileDownload(filename: string, content: string, mimeType: string) {
@@ -35,30 +40,53 @@ export function ProposalBriefModal({
   onClose,
   briefInput,
   onCarryToContact,
+  onOpenStudio,
+  sharedBanner = false,
 }: ProposalBriefModalProps) {
   const isBn = briefInput.lang === 'bn';
-  const [preparedFor, setPreparedFor] = useState('');
-  const [copied, setCopied] = useState(false);
+  const { user, signingIn, signInClient } = useFirebaseAuth();
+  const [preparedForOverride, setPreparedForOverride] = useState<string | null>(null);
+  const [copiedSummary, setCopiedSummary] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [savingToStudio, setSavingToStudio] = useState(false);
+  const [studioSaveNote, setStudioSaveNote] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const dossier = useMemo(
-    () =>
-      buildProposalDossier({
-        ...briefInput,
-        preparedFor,
-      }),
+  const preparedFor = preparedForOverride ?? briefInput.preparedFor ?? '';
+  const setPreparedFor = (value: string) => setPreparedForOverride(value);
+
+  const handleClose = useCallback(() => {
+    setStudioSaveNote(null);
+    setCopiedLink(false);
+    setCopiedSummary(false);
+    setPreparedForOverride(null);
+    onClose();
+  }, [onClose]);
+
+  const effectiveInput = useMemo<ProposalBriefInput>(
+    () => ({
+      ...briefInput,
+      preparedFor,
+    }),
     [briefInput, preparedFor],
   );
+
+  const dossier = useMemo(() => buildProposalDossier(effectiveInput), [effectiveInput]);
+
+  const shareUrl = useMemo(() => {
+    if (!open) return '';
+    return buildShareableBriefUrl(effectiveInput);
+  }, [open, effectiveInput]);
 
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        handleClose();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  }, [open, handleClose]);
 
   if (!open || typeof document === 'undefined') return null;
 
@@ -84,10 +112,68 @@ export function ProposalBriefModal({
     const md = buildProposalMarkdown(dossier);
     try {
       await navigator.clipboard.writeText(md);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2200);
+      setCopiedSummary(true);
+      window.setTimeout(() => setCopiedSummary(false), 2200);
     } catch {
       /* fallback silently if clipboard API restricted */
+    }
+  };
+
+  const handleCopyShareLink = async () => {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2600);
+    } catch {
+      /* fallback: update URL bar so visitor can copy directly */
+      try {
+        const parsed = new URL(shareUrl);
+        window.history.replaceState(null, '', `${parsed.pathname}${parsed.search}`);
+        setCopiedLink(true);
+        window.setTimeout(() => setCopiedLink(false), 2600);
+      } catch {
+        /* ignore */
+      }
+    }
+  };
+
+  const handleSaveToStudio = async () => {
+    if (savingToStudio) return;
+    setStudioSaveNote(null);
+    setSavingToStudio(true);
+    try {
+      const activeUser = user ?? (await signInClient());
+      if (!activeUser) {
+        setStudioSaveNote({
+          ok: false,
+          text: isBn
+            ? 'ব্রিফ সংরক্ষণ করতে Google সাইন-ইন সম্পন্ন করুন।'
+            : 'Sign in with Google to save this brief to your Studio workspace.',
+        });
+        return;
+      }
+      const { createProjectBriefInFirestore } = await import('../lib/firestoreStore');
+      const draft = buildProjectBriefFromDossier(
+        dossier,
+        activeUser.email || 'hopetheorylabs@gmail.com',
+      );
+      await createProjectBriefInFirestore(activeUser.uid, draft);
+      setStudioSaveNote({
+        ok: true,
+        text: isBn
+          ? 'স্টুডিও ব্রিফ ড্যাশবোর্ডে সংরক্ষিত হয়েছে — আমাদের ঢাকা টিম এটি দেখতে পারবে।'
+          : 'Saved to Studio Briefs — visible in your workspace and our Dhaka review queue.',
+      });
+    } catch {
+      setStudioSaveNote({
+        ok: false,
+        text: isBn
+          ? 'এই মুহূর্তে Firestore-এ সংরক্ষণ করা যায়নি। নিচের লিংক বা WhatsApp ব্যবহার করুন।'
+          : 'Could not save to Firestore right now. Use the share link or WhatsApp below.',
+      });
+    } finally {
+      setSavingToStudio(false);
     }
   };
 
@@ -96,7 +182,7 @@ export function ProposalBriefModal({
       className="proposal-modal-backdrop"
       role="presentation"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) handleClose();
       }}
     >
       <div
@@ -107,6 +193,14 @@ export function ProposalBriefModal({
       >
         <div className="proposal-modal-toolbar">
           <div className="proposal-toolbar-meta">
+            {sharedBanner && (
+              <>
+                <span className="proposal-shared-tag">
+                  {isBn ? 'শেয়ার করা ব্রিফ' : 'Shared Executive Brief'}
+                </span>
+                <span aria-hidden="true">·</span>
+              </>
+            )}
             <span>{dossier.referenceId}</span>
             <span aria-hidden="true">·</span>
             <span>{dossier.dateLabel}</span>
@@ -115,7 +209,7 @@ export function ProposalBriefModal({
             type="button"
             className="proposal-close-btn"
             aria-label={isBn ? 'প্রস্তাবনা ব্রিফ বন্ধ করুন' : 'Close proposal brief'}
-            onClick={onClose}
+            onClick={handleClose}
           >
             {isBn ? 'বন্ধ করুন ×' : 'Close ×'}
           </button>
@@ -200,6 +294,71 @@ export function ProposalBriefModal({
             </div>
           )}
 
+          <div className="proposal-section proposal-share-strip">
+            <div className="proposal-share-copy">
+              <h3>{isBn ? 'শেয়ারযোগ্য এক্সিকিউটিভ লিংক' : 'Shareable Executive Link'}</h3>
+              <p>
+                {isBn
+                  ? 'এই লিংকটি শেয়ার করলে আপনার পার্টনার বা ফাউন্ডার সরাসরি এই পূর্ণ প্রস্তাবনা ব্রিফটি দেখতে পারবেন — কোনো লগইন ছাড়াই।'
+                  : 'Send this direct URL to stakeholders or co-founders to open this exact modeled brief in any browser with zero sign-in required.'}
+              </p>
+            </div>
+            <div className="proposal-share-btns">
+              <button
+                type="button"
+                className="proposal-secondary-btn is-accent"
+                data-testid="copy-shareable-brief-link"
+                onClick={() => void handleCopyShareLink()}
+              >
+                {copiedLink
+                  ? isBn
+                    ? 'শেয়ার লিংক কপি হয়েছে ✓'
+                    : 'Shareable link copied ✓'
+                  : isBn
+                    ? 'শেয়ার লিংক কপি করুন'
+                    : 'Copy shareable link'}
+              </button>
+              <button
+                type="button"
+                className="proposal-secondary-btn"
+                disabled={savingToStudio || signingIn}
+                onClick={() => void handleSaveToStudio()}
+              >
+                {savingToStudio
+                  ? isBn
+                    ? 'সংরক্ষণ হচ্ছে…'
+                    : 'Saving…'
+                  : user
+                    ? isBn
+                      ? 'স্টুডিও ব্রিফে জমা দিন'
+                      : 'Submit to Studio Briefs'
+                    : isBn
+                      ? 'Google দিয়ে সংরক্ষণ করুন'
+                      : 'Sign in & Save Brief'}
+              </button>
+            </div>
+            {studioSaveNote && (
+              <p
+                className={`proposal-save-feedback${studioSaveNote.ok ? ' is-ok' : ' is-err'}`}
+                role="status"
+              >
+                <span>{studioSaveNote.text}</span>
+                {studioSaveNote.ok && onOpenStudio && (
+                  <button
+                    type="button"
+                    className="proposal-quiet-action"
+                    onClick={() => {
+                      handleClose();
+                      onOpenStudio();
+                    }}
+                  >
+                    {isBn ? 'স্টুডিও ড্যাশবোর্ড খুলুন ›' : 'Open Studio Dashboard ›'}
+                  </button>
+                )}
+              </p>
+            )}
+          </div>
+
           <div className="proposal-section proposal-two-col">
             <div>
               <h3>{isBn ? 'ইঞ্জিনিয়ারিং নিশ্চয়তা' : 'Operating Guarantees'}</h3>
@@ -226,21 +385,21 @@ export function ProposalBriefModal({
             className="primary-cta proposal-download-btn"
             onClick={handleDownloadHtml}
           >
-            {isBn ? 'প্রিন্টযোগ্য ব্রিফ ডাউনলোড (.html)' : 'Download Printable Brief (.html)'}
+            {isBn ? 'প্রিন্টযোগ্য ব্রিফ (.html)' : 'Download Printable (.html)'}
           </button>
           <button
             type="button"
             className="proposal-secondary-btn"
             onClick={handleDownloadMarkdown}
           >
-            {isBn ? 'মার্কডাউন (.md)' : 'Download Markdown (.md)'}
+            {isBn ? 'মার্কডাউন (.md)' : 'Markdown (.md)'}
           </button>
           <button
             type="button"
             className="proposal-secondary-btn"
             onClick={() => void handleCopySummary()}
           >
-            {copied
+            {copiedSummary
               ? isBn
                 ? 'কপি হয়েছে ✓'
                 : 'Copied ✓'
@@ -255,7 +414,7 @@ export function ProposalBriefModal({
                 className="proposal-quiet-action"
                 onClick={() => {
                   onCarryToContact();
-                  onClose();
+                  handleClose();
                 }}
               >
                 {isBn ? 'কনট্যাক্ট ব্রিফে নিন ›' : 'Carry to Contact ›'}

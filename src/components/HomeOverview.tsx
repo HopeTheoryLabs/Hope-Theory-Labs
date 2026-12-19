@@ -91,7 +91,7 @@ export function HomeOverview({ onNavigate, onPrefetch }: HomeOverviewProps) {
       className="home-overview-section border-b border-paper/10"
       aria-labelledby="home-capabilities-heading"
     >
-      <SectionMarker index="002" />
+      <SectionMarker index="006" />
       <div className="home-overview-inner scene-copy">
         {/* 1. Core Capabilities — Interactive Hairline Proof Drawer (Enterprise FDE & AI focus) */}
         <div className="home-overview-block">

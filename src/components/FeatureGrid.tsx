@@ -166,20 +166,60 @@ export function ServicesDetailPage({ onNavigate }: ServicesDetailPageProps) {
           </a>
         </div>
 
-        <div id="services-website" className="services-lane services-packages">
-          <h2 className="services-lane-label">{services.packages.label}</h2>
-          <div className="services-lane-item">
-            <b>{services.packages.title}</b>
-            <span>{services.packages.description}</span>
+        <div id="services-website" className="subpage-paper-band services-paper-band" data-surface="paper">
+          <div className="subpage-paper-inner">
+            <div className="subpage-paper-head">
+              <div>
+                <p className="eyebrow">{services.packages.label}</p>
+                <h2>{services.packages.title}</h2>
+                <p className="subpage-paper-lead">{services.packages.description}</p>
+              </div>
+              <div className="subpage-paper-actions">
+                <a
+                  className="primary-cta"
+                  href={services.packages.cta.href}
+                  onClick={(e) => handleNav(services.packages.cta.href, e)}
+                >
+                  {services.packages.cta.label}
+                </a>
+                <a
+                  className="paper-link"
+                  href="/pricing#scope-builder"
+                  onClick={(e) => handleNav('/pricing#scope-builder', e)}
+                >
+                  {isBn ? 'কাস্টম স্কোপ বিল্ডার' : 'Estimate custom AI scope'}{' '}
+                  <span aria-hidden="true">›</span>
+                </a>
+              </div>
+            </div>
+            <p className="subpage-paper-note">{services.packages.note}</p>
+            <dl className="subpage-paper-ledger">
+              <div>
+                <dt>{isBn ? 'কাস্টম FDE ও AI স্প্রিন্ট' : 'Custom FDE & AI Sprints'}</dt>
+                <dd>
+                  {isBn
+                    ? 'মাইলস্টোন-ভিত্তিক স্কোপ, বাস্তব ERP/Workspace ইন্টিগ্রেশন, হিউম্যান-ইন-দ্য-লুপ অনুমোদন এবং সরাসরি ঢাকা ইঞ্জিনিয়ারিং টিম।'
+                    : 'Milestone-scoped sprints embedded with your operators, live ERP/Workspace integration, and human-in-the-loop audit trails.'}
+                </dd>
+              </div>
+              <div>
+                <dt>{isBn ? 'স্থির-মূল্যের ওয়েবসাইট প্যাকেজ' : 'Fixed-Price Website Packages'}</dt>
+                <dd>
+                  {isBn
+                    ? 'Starter (৳10,000), Counter (৳25,000 / Founding ৳15,000), এবং Showroom (৳45,000) — ৫ থেকে ২৮ দিনে লাইভ।'
+                    : 'Starter (৳10,000), Counter (৳25,000 / Founding ৳15,000), and Showroom (৳45,000) — shipped in 5 to 28 days.'}
+                </dd>
+              </div>
+              <div>
+                <dt>{isBn ? '১০০% কোড ও ডোমেইন মালিকানা' : '100% Ownership Guarantee'}</dt>
+                <dd>
+                  {isBn
+                    ? '৫০/২৫/২৫ পেমেন্ট কাঠামো এবং প্রথম দিন থেকেই আপনার নিজস্ব GitHub, ডোমেইন ও ক্লাউড অ্যাকাউন্টে সম্পূর্ণ নিয়ন্ত্রণ।'
+                    : '50 / 25 / 25 milestone billing with full ownership of repositories, cloud accounts, and domains from day one.'}
+                </dd>
+              </div>
+            </dl>
           </div>
-          <p className="services-lane-note">{services.packages.note}</p>
-          <a
-            className="text-link"
-            href={services.packages.cta.href}
-            onClick={(e) => handleNav(services.packages.cta.href, e)}
-          >
-            {services.packages.cta.label} <span aria-hidden="true">›</span>
-          </a>
         </div>
       </div>
 

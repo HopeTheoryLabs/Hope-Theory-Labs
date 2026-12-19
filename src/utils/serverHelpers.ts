@@ -28,6 +28,8 @@ const ROUTE_DESCRIPTIONS: Record<AppRoute, string> = {
     'Meet Hope Theory Labs — a Dhaka software and AI engineering studio led by Fahad Ibrahim with builders directly in the room and full client ownership from day one.',
   '/contact':
     'Start a conversation with Hope Theory Labs on WhatsApp, email, or a scoped brief. Direct access to engineers in Dhaka, Bangladesh.',
+  '/studio':
+    'Authenticated Hope Theory Labs workspace for saving scoped project briefs and managing incoming Dhaka studio leads.',
   '/404':
     'The page you requested could not be found on Hope Theory Labs. Return home or browse services, work, and pricing.',
 };
@@ -41,6 +43,7 @@ const ROUTE_TITLES: Record<AppRoute, string> = {
   '/blog': 'Studio Journal — Hope Theory Labs',
   '/about': 'About — Hope Theory Labs',
   '/contact': 'Contact — Hope Theory Labs',
+  '/studio': 'Studio Leads & Briefs Dashboard — Hope Theory Labs',
   '/404': 'Page Not Found — Hope Theory Labs',
 };
 

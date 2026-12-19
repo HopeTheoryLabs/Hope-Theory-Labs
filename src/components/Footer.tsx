@@ -64,6 +64,15 @@ export function Footer({ onNavigate, onPrefetch, onOpenPalette }: FooterProps) {
         ))}
       </nav>
       <div className="footer-utilities">
+        <a
+          href="/studio"
+          className="footer-util-btn"
+          onMouseEnter={() => onPrefetch?.('/studio')}
+          onFocus={() => onPrefetch?.('/studio')}
+          onClick={(e) => handleLinkClick(e, '/studio')}
+        >
+          <span>{isBn ? 'স্টুডিও ড্যাশবোর্ড' : 'Studio Desk'}</span>
+        </a>
         {onOpenPalette && (
           <button
             type="button"

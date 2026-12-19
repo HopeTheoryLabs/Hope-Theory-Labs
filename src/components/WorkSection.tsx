@@ -66,13 +66,27 @@ function buildWorkGalleryItems(cases: WorkCaseStudy[]): {
 
 function DiagramPreviewCard({
   diagram,
+  slug,
   onInspect,
   isBn,
 }: {
   diagram: DiagramMeta;
+  slug?: string;
   onInspect: () => void;
   isBn: boolean;
 }) {
+  const [surfaceMode, setSurfaceMode] = useState<'obsidian' | 'paper'>('obsidian');
+  const [scriptMode, setScriptMode] = useState<'en' | 'bn'>(isBn ? 'bn' : 'en');
+  const [glTier, setGlTier] = useState<'high' | 'mid' | 'low'>('high');
+
+  const isStudioSite = slug === 'hope-theory-labs-site';
+  const tierSpec =
+    glTier === 'high'
+      ? { particles: '18,000 pts', budget: '3.8 ms / frame', dpr: '2.0× DPR' }
+      : glTier === 'mid'
+        ? { particles: '9,500 pts', budget: '2.4 ms / frame', dpr: '1.5× DPR' }
+        : { particles: '4,200 pts', budget: '1.3 ms / frame', dpr: '1.0× DPR' };
+
   return (
     <div className="diagram-preview-card">
       <button
@@ -90,6 +104,88 @@ function DiagramPreviewCard({
           </span>
         </div>
       </button>
+
+      {isStudioSite && (
+        <div
+          className={`case-inspector-bench${surfaceMode === 'paper' ? ' is-paper-preview' : ''}`}
+          data-surface={surfaceMode === 'paper' ? 'paper' : 'obsidian'}
+          aria-label={isBn ? 'সারফেস ও টাইপোগ্রাফি ইন্সপেক্টর' : 'Surface and typography craft inspector'}
+        >
+          <div className="case-inspector-head">
+            <span className="case-inspector-kicker">
+              {isBn ? 'লাইভ ক্র্যাফট ইন্সপেক্টর' : 'Interactive craft inspector'}
+            </span>
+            <div className="case-inspector-controls">
+              <button
+                type="button"
+                className={surfaceMode === 'obsidian' ? 'is-active' : undefined}
+                onClick={() => setSurfaceMode('obsidian')}
+              >
+                #0B0B0D
+              </button>
+              <button
+                type="button"
+                className={surfaceMode === 'paper' ? 'is-active' : undefined}
+                onClick={() => setSurfaceMode('paper')}
+              >
+                #F6F3EC
+              </button>
+              <button
+                type="button"
+                className={scriptMode === 'en' ? 'is-active' : undefined}
+                onClick={() => setScriptMode('en')}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                className={scriptMode === 'bn' ? 'is-active' : undefined}
+                onClick={() => setScriptMode('bn')}
+              >
+                বাংলা
+              </button>
+            </div>
+          </div>
+
+          <p className="case-inspector-specimen">
+            {scriptMode === 'bn'
+              ? 'যুক্তাক্ষর-সুরক্ষিত বাংলা টাইপোগ্রাফি (Hind Siliguri · 0em tracking)'
+              : 'Editorial contrast specimen — Cormorant Garamond & Plus Jakarta Sans'}
+          </p>
+
+          <div className="case-inspector-tier-row">
+            <span>{isBn ? 'WebGL টিয়ার:' : 'WebGL tier:'}</span>
+            <div className="case-inspector-controls">
+              {(['high', 'mid', 'low'] as const).map((tier) => (
+                <button
+                  key={tier}
+                  type="button"
+                  className={glTier === tier ? 'is-active' : undefined}
+                  onClick={() => setGlTier(tier)}
+                >
+                  {tier.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <dl className="case-inspector-metrics">
+            <div>
+              <dt>{isBn ? 'কনট্রাস্ট' : 'Contrast'}</dt>
+              <dd>{surfaceMode === 'paper' ? '16.2:1 AAA' : '15.4:1 AAA'}</dd>
+            </div>
+            <div>
+              <dt>{isBn ? 'পার্টিকেল' : 'Particles'}</dt>
+              <dd>{tierSpec.particles}</dd>
+            </div>
+            <div>
+              <dt>{isBn ? 'ফ্রেম বাজেট' : 'Frame budget'}</dt>
+              <dd>{tierSpec.budget}</dd>
+            </div>
+          </dl>
+        </div>
+      )}
+
       <div className="diagram-preview-foot">
         <span className="diagram-preview-code">{diagram.code}</span>
         <button type="button" className="diagram-inline-btn" onClick={onInspect}>
@@ -99,6 +195,33 @@ function DiagramPreviewCard({
     </div>
   );
 }
+
+const EMBERFALL_WAVES = {
+  scout: {
+    labelEn: 'Wave 01 · Scout',
+    labelBn: 'ওয়েভ ০১ · স্কাউট',
+    enemies: '14 active entities',
+    frameMs: '2.1 ms / 16.6 ms',
+    audio: '4 Web Audio voices',
+    footprint: '0 KB external audio',
+  },
+  dreadnought: {
+    labelEn: 'Wave 05 · Dreadnought',
+    labelBn: 'ওয়েভ ০৫ · ড্রেডনট',
+    enemies: '48 entities + 96 projectiles',
+    frameMs: '3.6 ms / 16.6 ms',
+    audio: '8 synth channels',
+    footprint: 'Zero GC alloc pool',
+  },
+  boss: {
+    labelEn: 'Boss Swarm',
+    labelBn: 'বস সোয়ার্ম',
+    enemies: '82 entities + particle burst',
+    frameMs: '4.4 ms / 16.6 ms',
+    audio: '12 procedural layers',
+    footprint: '60 FPS locked offline',
+  },
+} as const;
 
 function GamePreview({
   imageSrc,
@@ -114,6 +237,8 @@ function GamePreview({
   isBn: boolean;
 }) {
   const [imgBroken, setImgBroken] = useState(false);
+  const [waveKey, setWaveKey] = useState<keyof typeof EMBERFALL_WAVES>('dreadnought');
+  const activeWave = EMBERFALL_WAVES[waveKey];
 
   return (
     <div className="game-preview" role="group" aria-label={imageAlt}>
@@ -164,6 +289,41 @@ function GamePreview({
           </span>
         </div>
       </button>
+
+      <div className="case-inspector-bench" aria-label="EMBERFALL engine benchmark simulator">
+        <div className="case-inspector-head">
+          <span className="case-inspector-kicker">
+            {isBn ? 'ক্যানভাস ও ওয়েব অডিও সিমুলেটর' : 'Canvas & Web Audio load simulator'}
+          </span>
+          <div className="case-inspector-controls">
+            {(Object.keys(EMBERFALL_WAVES) as Array<keyof typeof EMBERFALL_WAVES>).map((key) => (
+              <button
+                key={key}
+                type="button"
+                className={waveKey === key ? 'is-active' : undefined}
+                onClick={() => setWaveKey(key)}
+              >
+                {isBn ? EMBERFALL_WAVES[key].labelBn : EMBERFALL_WAVES[key].labelEn}
+              </button>
+            ))}
+          </div>
+        </div>
+        <dl className="case-inspector-metrics">
+          <div>
+            <dt>{isBn ? 'এনটিটি পুল' : 'Entity pool'}</dt>
+            <dd>{activeWave.enemies}</dd>
+          </div>
+          <div>
+            <dt>{isBn ? 'ফ্রেম সময়' : 'Frame time'}</dt>
+            <dd>{activeWave.frameMs}</dd>
+          </div>
+          <div>
+            <dt>{isBn ? 'সিন্থ অডিও' : 'Synth audio'}</dt>
+            <dd>{activeWave.audio}</dd>
+          </div>
+        </dl>
+      </div>
+
       <div className="game-preview-actions">
         <a
           className="game-preview-cta"
@@ -184,6 +344,8 @@ function GamePreview({
   );
 }
 
+const PHONE_ITEM_PRICES: readonly number[] = [180, 120, 450, 290, 350];
+
 function PhoneDemo({
   storeName,
   items,
@@ -196,9 +358,27 @@ function PhoneDemo({
   isBn: boolean;
 }) {
   const [cart, setCart] = useState<PhoneCart>({});
+  const [deliveryZone, setDeliveryZone] = useState<'dhaka' | 'outside'>('dhaka');
   const totalCount = countPhoneItems(cart);
-  const liveMessage = buildPhoneWhatsAppMessage(cart, message);
-  const liveHref = buildPhoneWhatsAppHref(cart, message);
+  const deliveryFee = deliveryZone === 'dhaka' ? 70 : 130;
+
+  const subtotalBdt = items.reduce((sum, item, idx) => {
+    const qty = cart[item] ?? 0;
+    const price = PHONE_ITEM_PRICES[idx % PHONE_ITEM_PRICES.length];
+    return sum + qty * price;
+  }, 0);
+  const grandTotalBdt = subtotalBdt > 0 ? subtotalBdt + deliveryFee : 0;
+
+  const baseMessage = buildPhoneWhatsAppMessage(cart, message);
+  const zoneLabel = deliveryZone === 'dhaka' ? 'Inside Dhaka (৳70)' : 'Outside Dhaka (৳130)';
+  const liveMessage =
+    totalCount > 0
+      ? `${baseMessage} Delivery: ${zoneLabel}. COD Total: ৳${grandTotalBdt.toLocaleString('en-US')}.`
+      : baseMessage;
+  const liveHref =
+    totalCount > 0
+      ? `https://wa.me/8801718463471?text=${encodeURIComponent(liveMessage)}`
+      : buildPhoneWhatsAppHref(cart, message);
 
   return (
     <div className="phone-demo-stack">
@@ -213,8 +393,25 @@ function PhoneDemo({
         <div className="phone-store-name">
           {storeName} <span>{isBn ? 'শপ' : 'SHOP'}</span>
         </div>
-        {items.map((item) => {
+        <div className="phone-zone-bar" role="group" aria-label={isBn ? 'ডেলিভারি জোন' : 'Delivery zone'}>
+          <button
+            type="button"
+            className={deliveryZone === 'dhaka' ? 'is-active' : undefined}
+            onClick={() => setDeliveryZone('dhaka')}
+          >
+            {isBn ? 'ঢাকা ৳৭০' : 'Dhaka ৳70'}
+          </button>
+          <button
+            type="button"
+            className={deliveryZone === 'outside' ? 'is-active' : undefined}
+            onClick={() => setDeliveryZone('outside')}
+          >
+            {isBn ? 'বাইরে ৳১৩০' : 'Outside ৳130'}
+          </button>
+        </div>
+        {items.map((item, idx) => {
           const qty = cart[item] ?? 0;
+          const unitPrice = PHONE_ITEM_PRICES[idx % PHONE_ITEM_PRICES.length];
           return (
             <button
               type="button"
@@ -223,7 +420,9 @@ function PhoneDemo({
               aria-label={isBn ? `অর্ডারে ${item} যোগ করুন` : `Add ${item} to order`}
               onClick={() => setCart((prev) => incrementPhoneItem(prev, item))}
             >
-              <span>{item}</span>
+              <span>
+                {item} <em className="phone-unit-price">৳{unitPrice}</em>
+              </span>
               <b>
                 {qty > 0
                   ? isBn
@@ -236,6 +435,14 @@ function PhoneDemo({
             </button>
           );
         })}
+        {totalCount > 0 && (
+          <div className="phone-cod-summary">
+            <span>
+              {isBn ? 'মোট (ক্যাশ অন ডেলিভারি):' : 'COD Total:'}
+            </span>
+            <strong>৳{grandTotalBdt.toLocaleString('en-US')}</strong>
+          </div>
+        )}
         <div className="phone-message-live" aria-live="polite">
           {liveMessage}
         </div>
@@ -276,7 +483,7 @@ interface WorkSectionProps {
 }
 
 export function WorkSection({ isPageHeading = false, onNavigate }: WorkSectionProps) {
-  const { work } = useContent();
+  const { work, hero } = useContent();
   const { lang } = useLang();
   const isBn = lang === 'bn';
   const Heading = isPageHeading ? 'h1' : 'h2';
@@ -415,6 +622,7 @@ export function WorkSection({ isPageHeading = false, onNavigate }: WorkSectionPr
               ) : diagram && diagIdx !== undefined ? (
                 <DiagramPreviewCard
                   diagram={diagram}
+                  slug={item.slug}
                   isBn={isBn}
                   onInspect={() => setLightboxIndex(diagIdx)}
                 />
@@ -423,6 +631,65 @@ export function WorkSection({ isPageHeading = false, onNavigate }: WorkSectionPr
           );
         })}
       </ol>
+
+      {/* Warm Editorial Paper Proof Ledger Band */}
+      <div className="subpage-paper-band work-paper-band" data-surface="paper">
+        <div className="subpage-paper-inner">
+          <div className="subpage-paper-head">
+            <div>
+              <p className="eyebrow">
+                {isBn ? 'যাচাইকৃত স্টুডিও প্রমাণ' : 'Verified Studio Proof Ledger'}
+              </p>
+              <h2>
+                {isBn
+                  ? 'প্রতিটি প্রজেক্ট বাস্তব কোড, স্বচ্ছ অবস্থা ও স্পষ্ট মালিকানায় লেবেল করা।'
+                  : 'Every build is labeled honestly — shipped, in progress, or concept.'}
+              </h2>
+            </div>
+            <div className="subpage-paper-actions">
+              <WhatsAppCta href={hero.whatsappLink} size="sm">
+                {isBn ? 'অনুরূপ সিস্টেম নিয়ে কথা বলুন' : 'Scope a similar system'}
+              </WhatsAppCta>
+              {onNavigate && (
+                <a
+                  href="/pricing#scope-builder"
+                  className="paper-link"
+                  onClick={(e) => handleNav('/pricing#scope-builder', e)}
+                >
+                  {isBn ? 'স্কোপ ও টাইমলাইন বিল্ডার' : 'Open Scope Builder'}{' '}
+                  <span aria-hidden="true">›</span>
+                </a>
+              )}
+            </div>
+          </div>
+          <dl className="subpage-paper-ledger">
+            <div>
+              <dt>{isBn ? '০১ · অফলাইন ও বাংলা-প্রথম' : '01 · Offline & Bangla-First'}</dt>
+              <dd>
+                {isBn
+                  ? 'সঞ্চয় ও EMBERFALL প্রমাণ করে আমাদের সফটওয়্যার দুর্বল নেটওয়ার্কেও দ্রুত কাজ করে এবং প্রাকৃতিক বাংলায় চলে।'
+                  : 'Shonchoy and EMBERFALL prove our architectures hold up on Dhaka mobile networks with crisp Bangla-first UX.'}
+              </dd>
+            </div>
+            <div>
+              <dt>{isBn ? '০২ · জিরো-অ্যাপ কমার্স' : '02 · Zero-App Commerce'}</dt>
+              <dd>
+                {isBn
+                  ? 'রোলার্স রিপাবলিক দেখায় কীভাবে ক্রেতারা কোনো অ্যাপ ছাড়াই ব্রাউজার থেকে সরাসরি WhatsApp COD অর্ডার দিতে পারে।'
+                  : 'Rollers Republic demonstrates mobile-first checkout that converts directly into structured WhatsApp COD orders.'}
+              </dd>
+            </div>
+            <div>
+              <dt>{isBn ? '০৩ · পূর্ণ কোড মালিকানা' : '03 · 100% Code Ownership'}</dt>
+              <dd>
+                {isBn
+                  ? 'প্রতিটি প্রজেক্টে ক্লায়েন্ট প্রথম দিন থেকেই GitHub রিপোজিটরি, ক্লাউড অ্যাকাউন্ট ও ডকুমেন্টেশনের মালিক থাকেন।'
+                  : 'Every client engagement ships directly into your GitHub organization, cloud accounts, and written architecture docs.'}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </div>
 
       <LightboxModal
         items={gallery.items}
@@ -505,15 +772,6 @@ export function WorkCaseDetail({
               </div>
             </dl>
 
-            <h2 className="work-detail-subhead">
-              {isBn ? 'যাচাইকৃত ডেলিভারেবল' : 'Verified deliverables'}
-            </h2>
-            <ul className="work-deliverables">
-              {item.deliverables.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-
             <div className="work-detail-actions">
               {item.link && (
                 <a
@@ -570,34 +828,54 @@ export function WorkCaseDetail({
           ) : diagram && diagIdx !== undefined ? (
             <DiagramPreviewCard
               diagram={diagram}
+              slug={item.slug}
               isBn={isBn}
               onInspect={() => setLightboxIndex(diagIdx)}
             />
           ) : null}
         </div>
+      </div>
 
-        <div className="work-detail-more">
-          <p className="eyebrow">{isBn ? 'স্টুডিওর আরও কাজ' : 'More from the studio'}</p>
-          <ul className="home-work-grid work-more-grid" role="list">
-            {others.map((other) => (
-              <li key={other.slug}>
-                <a
-                  href={`/work/${other.slug}`}
-                  className="home-work-card"
-                  data-cursor="OPEN"
-                  onClick={(e) => handleNav(`/work/${other.slug}`, e)}
-                >
-                  <div className="home-card-kicker">
-                    <span className="home-card-status">{other.tag}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{other.discipline}</span>
-                  </div>
-                  <h3>{other.title}</h3>
-                  <p>{other.summary}</p>
-                </a>
-              </li>
-            ))}
-          </ul>
+      {/* Warm Editorial Paper Deliverables & More Studio Work Band */}
+      <div className="subpage-paper-band work-detail-paper-band" data-surface="paper">
+        <div className="subpage-paper-inner">
+          <div className="work-paper-deliverables">
+            <div>
+              <p className="eyebrow">
+                {isBn ? 'যাচাইকৃত ডেলিভারেবল' : 'Verified Deliverables'}
+              </p>
+              <h2>{item.title}</h2>
+            </div>
+            <ul className="work-paper-check-list" role="list">
+              {item.deliverables.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="work-detail-more">
+            <p className="eyebrow">{isBn ? 'স্টুডিওর আরও কাজ' : 'More from the studio'}</p>
+            <ul className="work-paper-more-grid" role="list">
+              {others.map((other) => (
+                <li key={other.slug}>
+                  <a
+                    href={`/work/${other.slug}`}
+                    className="work-paper-more-card"
+                    data-cursor="OPEN"
+                    onClick={(e) => handleNav(`/work/${other.slug}`, e)}
+                  >
+                    <div className="artifact-card-meta">
+                      <span className="artifact-card-tag">{other.tag}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{other.discipline}</span>
+                    </div>
+                    <h3>{other.title}</h3>
+                    <p>{other.summary}</p>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
 

@@ -181,6 +181,25 @@ export function recordShonchoySale(state: ShonchoyDemoState): ShonchoyDemoState 
   };
 }
 
+export function removeItemFromShonchoyCart(
+  state: ShonchoyDemoState,
+  productId: string,
+): ShonchoyDemoState {
+  const currentQty = state.cartQtyById[productId] ?? 0;
+  if (currentQty <= 0) return state;
+  const nextQty = currentQty - 1;
+  const nextCart = { ...state.cartQtyById };
+  if (nextQty === 0) {
+    delete nextCart[productId];
+  } else {
+    nextCart[productId] = nextQty;
+  }
+  return {
+    ...state,
+    cartQtyById: nextCart,
+  };
+}
+
 export function settleCustomerDue(state: ShonchoyDemoState, customerId: string): ShonchoyDemoState {
   if ((state.dueByCustomerId[customerId] ?? 0) <= 0) return state;
   return {
@@ -188,6 +207,22 @@ export function settleCustomerDue(state: ShonchoyDemoState, customerId: string):
     dueByCustomerId: {
       ...state.dueByCustomerId,
       [customerId]: 0,
+    },
+  };
+}
+
+export function payPartialCustomerDue(
+  state: ShonchoyDemoState,
+  customerId: string,
+  amountBdt: number,
+): ShonchoyDemoState {
+  const current = state.dueByCustomerId[customerId] ?? 0;
+  if (current <= 0 || amountBdt <= 0) return state;
+  return {
+    ...state,
+    dueByCustomerId: {
+      ...state.dueByCustomerId,
+      [customerId]: Math.max(0, current - Math.round(amountBdt)),
     },
   };
 }

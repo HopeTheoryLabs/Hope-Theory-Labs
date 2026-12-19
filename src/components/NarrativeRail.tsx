@@ -4,11 +4,12 @@ import { StateHud } from './StateHud';
 
 const HOME_SECTIONS = [
   { id: 'top', en: 'Origin', bn: 'শুরু' },
-  { id: 'studio-overview', en: 'Proof & Studio', bn: 'সক্ষমতা ও প্রমাণ' },
+  { id: 'method', en: 'Digital self', bn: 'ডিজিটাল ভিত্তি' },
+  { id: 'shift', en: 'Storyline', bn: 'ইন্টেলিজেন্স' },
   { id: 'flow', en: 'Living flow', bn: 'জীবন্ত প্রবাহ' },
   { id: 'how', en: 'Process', bn: 'পদ্ধতি' },
+  { id: 'studio-overview', en: 'Proof & Studio', bn: 'প্রমাণ ও স্টুডিও' },
   { id: 'roi-calculator', en: 'AI ROI', bn: 'AI ROI' },
-  { id: 'faq', en: 'FAQ', bn: 'প্রশ্নোত্তর' },
 ] as const;
 
 const APPROACH_SECTIONS = [

@@ -917,6 +917,7 @@ export function AiRoiCalculator({
         onClose={() => setProposalOpen(false)}
         briefInput={proposalInput}
         onCarryToContact={handleCarryToContactFromModal}
+        onOpenStudio={onNavigate ? () => onNavigate('/studio') : undefined}
       />
     </section>
   );

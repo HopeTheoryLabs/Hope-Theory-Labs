@@ -436,3 +436,263 @@ export function buildProposalHtmlDocument(dossier: ExecutiveProposalDossier): st
 </body>
 </html>`;
 }
+
+const MAX_ENCODED_BRIEF_LEN = 8000;
+
+interface CompactSharePayload {
+  v: 1;
+  l: ProposalLang;
+  c: DisplayCurrency;
+  p?: string;
+  d?: string;
+  r?: ProposalRoiInput;
+  s?: ProposalScopeInput;
+  x?: { scenarioLabel: string; decision: string };
+}
+
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  const base64 =
+    typeof btoa === 'function'
+      ? btoa(binary)
+      : Buffer.from(bytes).toString('base64');
+  return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function base64UrlToBytes(raw: string): Uint8Array | null {
+  if (!/^[A-Za-z0-9_-]+$/.test(raw)) return null;
+  const padded = raw.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (raw.length % 4)) % 4);
+  try {
+    if (typeof atob === 'function') {
+      const binary = atob(padded);
+      const out = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) {
+        out[i] = binary.charCodeAt(i);
+      }
+      return out;
+    }
+    return new Uint8Array(Buffer.from(padded, 'base64'));
+  } catch {
+    return null;
+  }
+}
+
+function clampStr(value: unknown, maxLen: number): string {
+  if (typeof value !== 'string') return '';
+  return value.trim().slice(0, maxLen);
+}
+
+function clampNum(value: unknown, min: number, max: number, fallback = 0): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, value));
+}
+
+export function encodeShareableBriefParam(input: ProposalBriefInput): string {
+  const payload: CompactSharePayload = {
+    v: 1,
+    l: input.lang === 'bn' ? 'bn' : 'en',
+    c: input.currency === 'USD' ? 'USD' : 'BDT',
+  };
+
+  const prepared = clampStr(input.preparedFor, 80);
+  if (prepared) payload.p = prepared;
+
+  if (input.generatedAt instanceof Date && !Number.isNaN(input.generatedAt.getTime())) {
+    payload.d = input.generatedAt.toISOString().slice(0, 10);
+  }
+
+  if (input.roi) {
+    payload.r = {
+      presetLabel: clampStr(input.roi.presetLabel, 80),
+      teamSize: Math.round(clampNum(input.roi.teamSize, 1, 5000, 10)),
+      annualHoursSaved: Math.round(clampNum(input.roi.annualHoursSaved, 0, 5_000_000, 0)),
+      annualSavingsBdt: Math.round(clampNum(input.roi.annualSavingsBdt, 0, 500_000_000, 0)),
+      ...(typeof input.roi.fteEquivalent === 'number'
+        ? { fteEquivalent: Number(clampNum(input.roi.fteEquivalent, 0, 500, 0).toFixed(1)) }
+        : {}),
+      ...(input.roi.adoptionPaceLabel
+        ? { adoptionPaceLabel: clampStr(input.roi.adoptionPaceLabel, 40) }
+        : {}),
+      ...(Array.isArray(input.roi.workflows) && input.roi.workflows.length > 0
+        ? {
+            workflows: input.roi.workflows.slice(0, 6).map((wf) => ({
+              label: clampStr(wf.label, 80),
+              annualHoursSaved: Math.round(clampNum(wf.annualHoursSaved, 0, 5_000_000, 0)),
+              annualSavingsBdt: Math.round(clampNum(wf.annualSavingsBdt, 0, 500_000_000, 0)),
+              sharePercent: Math.round(clampNum(wf.sharePercent, 0, 100, 0)),
+            })),
+          }
+        : {}),
+    };
+  }
+
+  if (input.scope) {
+    payload.s = {
+      trackLabel: clampStr(input.scope.trackLabel, 80),
+      ...(input.scope.paceLabel ? { paceLabel: clampStr(input.scope.paceLabel, 40) } : {}),
+      totalWeeks: Math.round(clampNum(input.scope.totalWeeks, 1, 104, 4)),
+      minBdt: Math.round(clampNum(input.scope.minBdt, 0, 500_000_000, 0)),
+      maxBdt: Math.round(clampNum(input.scope.maxBdt, 0, 500_000_000, 0)),
+      modules: Array.isArray(input.scope.modules)
+        ? input.scope.modules.slice(0, 10).map((m) => clampStr(m, 60)).filter(Boolean)
+        : [],
+      ...(Array.isArray(input.scope.phases) && input.scope.phases.length > 0
+        ? {
+            phases: input.scope.phases.slice(0, 8).map((ph) => ({
+              weekSpan: clampStr(ph.weekSpan, 24),
+              title: clampStr(ph.title, 70),
+              deliverable: clampStr(ph.deliverable, 120),
+            })),
+          }
+        : {}),
+    };
+  }
+
+  if (input.sandbox) {
+    payload.x = {
+      scenarioLabel: clampStr(input.sandbox.scenarioLabel, 80),
+      decision: clampStr(input.sandbox.decision, 60),
+    };
+  }
+
+  const json = JSON.stringify(payload);
+  const bytes = new TextEncoder().encode(json);
+  return bytesToBase64Url(bytes);
+}
+
+export function decodeShareableBriefParam(raw: string | null | undefined): ProposalBriefInput | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > MAX_ENCODED_BRIEF_LEN) return null;
+
+  const bytes = base64UrlToBytes(trimmed);
+  if (!bytes) return null;
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
+
+  if (!parsed || typeof parsed !== 'object') return null;
+  const obj = parsed as Record<string, unknown>;
+  if (obj.v !== 1) return null;
+
+  const lang: ProposalLang = obj.l === 'bn' ? 'bn' : 'en';
+  const currency: DisplayCurrency = obj.c === 'USD' ? 'USD' : 'BDT';
+  const preparedFor = clampStr(obj.p, 80) || undefined;
+
+  let generatedAt: Date | undefined;
+  if (typeof obj.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(obj.d)) {
+    const dt = new Date(`${obj.d}T12:00:00.000Z`);
+    if (!Number.isNaN(dt.getTime())) generatedAt = dt;
+  }
+
+  let roi: ProposalRoiInput | null = null;
+  if (obj.r && typeof obj.r === 'object') {
+    const r = obj.r as Record<string, unknown>;
+    const presetLabel = clampStr(r.presetLabel, 80);
+    if (presetLabel) {
+      roi = {
+        presetLabel,
+        teamSize: Math.round(clampNum(r.teamSize, 1, 5000, 10)),
+        annualHoursSaved: Math.round(clampNum(r.annualHoursSaved, 0, 5_000_000, 0)),
+        annualSavingsBdt: Math.round(clampNum(r.annualSavingsBdt, 0, 500_000_000, 0)),
+        ...(typeof r.fteEquivalent === 'number'
+          ? { fteEquivalent: Number(clampNum(r.fteEquivalent, 0, 500, 0).toFixed(1)) }
+          : {}),
+        ...(typeof r.adoptionPaceLabel === 'string' && r.adoptionPaceLabel.trim()
+          ? { adoptionPaceLabel: clampStr(r.adoptionPaceLabel, 40) }
+          : {}),
+        ...(Array.isArray(r.workflows)
+          ? {
+              workflows: r.workflows
+                .slice(0, 6)
+                .filter((w): w is Record<string, unknown> => Boolean(w && typeof w === 'object'))
+                .map((w) => ({
+                  label: clampStr(w.label, 80),
+                  annualHoursSaved: Math.round(clampNum(w.annualHoursSaved, 0, 5_000_000, 0)),
+                  annualSavingsBdt: Math.round(clampNum(w.annualSavingsBdt, 0, 500_000_000, 0)),
+                  sharePercent: Math.round(clampNum(w.sharePercent, 0, 100, 0)),
+                }))
+                .filter((w) => Boolean(w.label)),
+            }
+          : {}),
+      };
+    }
+  }
+
+  let scope: ProposalScopeInput | null = null;
+  if (obj.s && typeof obj.s === 'object') {
+    const s = obj.s as Record<string, unknown>;
+    const trackLabel = clampStr(s.trackLabel, 80);
+    if (trackLabel) {
+      scope = {
+        trackLabel,
+        ...(typeof s.paceLabel === 'string' && s.paceLabel.trim()
+          ? { paceLabel: clampStr(s.paceLabel, 40) }
+          : {}),
+        totalWeeks: Math.round(clampNum(s.totalWeeks, 1, 104, 4)),
+        minBdt: Math.round(clampNum(s.minBdt, 0, 500_000_000, 0)),
+        maxBdt: Math.round(clampNum(s.maxBdt, 0, 500_000_000, 0)),
+        modules: Array.isArray(s.modules)
+          ? s.modules.slice(0, 10).map((m) => clampStr(m, 60)).filter(Boolean)
+          : [],
+        ...(Array.isArray(s.phases)
+          ? {
+              phases: s.phases
+                .slice(0, 8)
+                .filter((p): p is Record<string, unknown> => Boolean(p && typeof p === 'object'))
+                .map((p) => ({
+                  weekSpan: clampStr(p.weekSpan, 24),
+                  title: clampStr(p.title, 70),
+                  deliverable: clampStr(p.deliverable, 120),
+                }))
+                .filter((p) => Boolean(p.title)),
+            }
+          : {}),
+      };
+    }
+  }
+
+  let sandbox: { scenarioLabel: string; decision: string } | null = null;
+  if (obj.x && typeof obj.x === 'object') {
+    const x = obj.x as Record<string, unknown>;
+    const scenarioLabel = clampStr(x.scenarioLabel, 80);
+    const decision = clampStr(x.decision, 60);
+    if (scenarioLabel && decision) {
+      sandbox = { scenarioLabel, decision };
+    }
+  }
+
+  if (!roi && !scope && !sandbox) return null;
+
+  return {
+    lang,
+    currency,
+    preparedFor,
+    generatedAt,
+    roi,
+    scope,
+    sandbox,
+  };
+}
+
+export function buildShareableBriefUrl(
+  input: ProposalBriefInput,
+  origin?: string,
+): string {
+  const baseOrigin = (
+    origin ??
+    (typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'https://hopetheorylabs.vercel.app')
+  ).replace(/\/+$/, '');
+  const encoded = encodeShareableBriefParam(input);
+  return `${baseOrigin}/?brief=${encoded}`;
+}
+

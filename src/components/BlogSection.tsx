@@ -600,6 +600,15 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
                   ? 'Hide client leads'
                   : `View client leads${adminCounts ? ` (${adminCounts.leads})` : ''}`}
               </button>
+              {onNavigate && (
+                <button
+                  type="button"
+                  className="blog-admin-signout"
+                  onClick={() => onNavigate('/studio')}
+                >
+                  Open Studio Desk ›
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -1102,7 +1111,8 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
 
           <article
             ref={readerRef}
-            className="blog-reader"
+            className="blog-reader blog-reader-paper"
+            data-surface="paper"
             aria-live="polite"
             aria-label="Selected article"
           >

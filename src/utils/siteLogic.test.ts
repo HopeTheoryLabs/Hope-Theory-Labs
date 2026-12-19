@@ -67,6 +67,7 @@ test('parseRoute and normalizeRoute map valid routes, /work/:slug, and /404 clea
   assert.equal(normalizeRoute('/blog'), '/blog');
   assert.equal(normalizeRoute('/contact'), '/contact');
   assert.equal(normalizeRoute('/about'), '/about');
+  assert.equal(normalizeRoute('/studio/'), '/studio');
   assert.equal(normalizeRoute('/unknown'), '/404');
 
   assert.deepEqual(parseRoute('/work/shonchoy'), { route: '/work', workSlug: 'shonchoy' });
@@ -76,6 +77,7 @@ test('parseRoute and normalizeRoute map valid routes, /work/:slug, and /404 clea
   assert.match(getPageTitle('/approach'), /Approach/);
   assert.match(getPageTitle('/work'), /Selected Work/);
   assert.match(getPageTitle('/work', 'shonchoy'), /Shonchoy/);
+  assert.match(getPageTitle('/studio'), /Studio Leads/);
   assert.match(getPageTitle('/404'), /Not Found/);
 });
 
