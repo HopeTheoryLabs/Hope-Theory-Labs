@@ -111,15 +111,16 @@ test('calculatePackageBreakdown enforces approved taka prices and 50/25/25 miles
   assert.equal(starter.approval25Bdt, 2500);
   assert.equal(starter.launch25Bdt, 2500);
 
-  const counterFounding = calculatePackageBreakdown('Counter', { foundingOffer: true, monthlyCare: true });
-  assert.equal(counterFounding.isFoundingApplied, true);
-  assert.equal(counterFounding.effectiveBdt, 15000);
-  assert.equal(counterFounding.deposit50Bdt, 7500);
-  assert.equal(formatBdt(counterFounding.effectiveBdt), '৳15,000');
+  const counter = calculatePackageBreakdown('Counter', { monthlyCare: true });
+  assert.equal(counter.effectiveBdt, 25000);
+  assert.equal(counter.deposit50Bdt, 12500);
+  assert.equal(counter.approval25Bdt, 6250);
+  assert.equal(counter.launch25Bdt, 6250);
+  assert.equal(formatBdt(counter.effectiveBdt), '৳25,000');
 
-  const showroom = calculatePackageBreakdown('Showroom', { foundingOffer: true });
-  assert.equal(showroom.isFoundingApplied, false);
+  const showroom = calculatePackageBreakdown('Showroom');
   assert.equal(showroom.effectiveBdt, 45000);
+  assert.equal(showroom.deposit50Bdt, 22500);
 });
 
 test('validateContactBrief catches blank or malformed submissions and formats structured WhatsApp URLs', () => {
@@ -156,12 +157,26 @@ test('assistant KB FAQ matching, bilingual Bangla replies, identity guard, and p
   assert.match(bnPriceMatch.reply, /৳10,000/);
   assert.match(bnPriceMatch.reply, /[\u0980-\u09FF]/);
 
+  const discountMatch = matchFaq('Do you have a discount or early offer?');
+  assert.equal(discountMatch.id, 'discount');
+  assert.match(discountMatch.reply, /first 10 clients get a discount/i);
+  assert.match(discountMatch.reply, /discussed with each client/i);
+  assert.match(discountMatch.reply, /WhatsApp/i);
+  assert.doesNotMatch(discountMatch.reply, /15,000|%/);
+
+  const bnDiscountMatch = matchFaq('কোনো ডিসকাউন্ট বা অফার আছে?');
+  assert.equal(bnDiscountMatch.id, 'discount');
+  assert.match(bnDiscountMatch.reply, /প্রথম ১০ জন/);
+  assert.match(bnDiscountMatch.reply, /wa\.me\/8801718463471/);
+  assert.doesNotMatch(bnDiscountMatch.reply, /15,000|১৫,০০০|%/);
+
   assert.equal(isIdentityQuestion('Who made you?'), true);
   assert.equal(isIdentityQuestion('Are you ChatGPT or Gemini?'), true);
   assert.equal(isIdentityQuestion('তোমাকে কে বানিয়েছে?'), true);
   assert.equal(isIdentityQuestion('How much does Counter cost?'), false);
 
-  assert.equal(unknownPrice('Counter is ৳25,000 and Founding is ৳15,000.'), null);
+  assert.equal(unknownPrice('Starter is ৳10,000, Counter is ৳25,000, Showroom is ৳45,000.'), null);
+  assert.equal(unknownPrice('Special offer only ৳15,000!'), '৳15,000');
   assert.equal(unknownPrice('Special offer only ৳9,500!'), '৳9,500');
 });
 
@@ -263,7 +278,7 @@ test('serverHelpers SEO resolution, HTML injection, rate limiter, IP fingerprint
 
   const studioSeo = resolveRouteSeo('/studio', 'https://hopetheorylabs.vercel.app');
   assert.equal(studioSeo.status, 200);
-  assert.match(injectRouteSeo(sampleHtml, studioSeo), /noindex, follow/);
+  assert.match(injectRouteSeo(sampleHtml, studioSeo), /noindex, nofollow/);
 
   const fp1 = fingerprintIp('203.0.113.10');
   const fp2 = fingerprintIp('203.0.113.10');

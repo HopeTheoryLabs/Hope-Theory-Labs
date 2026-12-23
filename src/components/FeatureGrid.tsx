@@ -184,10 +184,10 @@ export function ServicesDetailPage({ onNavigate }: ServicesDetailPageProps) {
                 </a>
                 <a
                   className="paper-link"
-                  href="/pricing#scope-builder"
-                  onClick={(e) => handleNav('/pricing#scope-builder', e)}
+                  href="/contact"
+                  onClick={(e) => handleNav('/contact', e)}
                 >
-                  {isBn ? 'কাস্টম স্কোপ বিল্ডার' : 'Estimate custom AI scope'}{' '}
+                  {isBn ? 'কাস্টম প্রজেক্ট নিয়ে কথা বলুন' : 'Discuss a custom scope'}{' '}
                   <span aria-hidden="true">›</span>
                 </a>
               </div>
@@ -206,8 +206,8 @@ export function ServicesDetailPage({ onNavigate }: ServicesDetailPageProps) {
                 <dt>{isBn ? 'স্থির-মূল্যের ওয়েবসাইট প্যাকেজ' : 'Fixed-Price Website Packages'}</dt>
                 <dd>
                   {isBn
-                    ? 'Starter (৳10,000), Counter (৳25,000 / Founding ৳15,000), এবং Showroom (৳45,000) — ৫ থেকে ২৮ দিনে লাইভ।'
-                    : 'Starter (৳10,000), Counter (৳25,000 / Founding ৳15,000), and Showroom (৳45,000) — shipped in 5 to 28 days.'}
+                    ? 'Starter (৳10,000), Counter (৳25,000), এবং Showroom (৳45,000) — আমাদের প্রথম ১০ জন ক্লায়েন্ট ডিসকাউন্ট পাবেন।'
+                    : 'Starter (৳10,000), Counter (৳25,000), and Showroom (৳45,000). Our first 10 clients get a discount; the amount is discussed with each client.'}
                 </dd>
               </div>
               <div>

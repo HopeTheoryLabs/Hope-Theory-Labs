@@ -86,7 +86,7 @@ export default function LabsBackground() {
     function start() {
       if (running || !visible) return;
       running = true;
-      if (reduced.matches) {
+      if (reduced.matches || mobile.matches) {
         step(0);
         running = false;
       } else {

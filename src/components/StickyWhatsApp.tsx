@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { Lang } from './LanguageProvider';
-import { playUiSound, primeUiAudioOnFirstGesture } from '../utils/uiAudio';
 import {
   WHATSAPP_QUICK_MESSAGES,
   buildWhatsAppQuickMessageUrl,
@@ -37,8 +36,6 @@ export function StickyWhatsApp({
     (observedContact.route === currentRoute && observedContact.visible);
   const isOpen = !contactVisible && (hoverOpen || pinnedOpen);
   const dhakaStatus = getDhakaTeamStatus(now, lang);
-
-  useEffect(() => primeUiAudioOnFirstGesture(), []);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -111,9 +108,6 @@ export function StickyWhatsApp({
   const handleWrapPointerEnter = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'touch' || contactVisible) return;
     clearCloseTimer();
-    if (!hoverOpen && !pinnedOpen) {
-      playUiSound('hover');
-    }
     setHoverOpen(true);
   };
 
@@ -128,7 +122,6 @@ export function StickyWhatsApp({
   const handleTriggerClick = () => {
     if (contactVisible) return;
     clearCloseTimer();
-    playUiSound('click');
     setPinnedOpen((prev) => {
       const next = !prev;
       if (!next) {
@@ -140,13 +133,11 @@ export function StickyWhatsApp({
 
   const handleCloseClick = () => {
     clearCloseTimer();
-    playUiSound('click');
     setHoverOpen(false);
     setPinnedOpen(false);
   };
 
   const handleQuickMessageClick = () => {
-    playUiSound('cta');
     setHoverOpen(false);
     setPinnedOpen(false);
   };

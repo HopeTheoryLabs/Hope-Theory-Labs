@@ -54,10 +54,7 @@ test.describe('Hope Theory Labs E2E & Accessibility', () => {
           .withTags(['wcag2a', 'wcag2aa'])
           .analyze();
 
-        const blocking = results.violations.filter(
-          (v) => v.impact === 'critical' || v.impact === 'serious',
-        );
-        expect(blocking, `Blocking EN accessibility issues on ${route}`).toEqual([]);
+        expect(results.violations, `EN accessibility issues on ${route}`).toEqual([]);
         expect(consoleErrors, `Console errors on ${route}`).toEqual([]);
         expect(pageErrors, `Uncaught page errors on ${route}`).toEqual([]);
       } finally {
@@ -74,7 +71,7 @@ test.describe('Hope Theory Labs E2E & Accessibility', () => {
     await page.goto('/pricing', { waitUntil: 'domcontentloaded' });
 
     await switchLanguage(page, 'bn');
-    await expect(page.getByText('পেমেন্ট ও ফাউন্ডিং মাইলস্টোন হিসাব')).toBeVisible();
+    await expect(page.getByText('পেমেন্ট মাইলস্টোন হিসাব')).toBeVisible();
 
     for (const route of BANGLA_A11Y_ROUTES) {
       await page.goto(route, { waitUntil: 'domcontentloaded' });
@@ -88,10 +85,7 @@ test.describe('Hope Theory Labs E2E & Accessibility', () => {
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa'])
         .analyze();
-      const blocking = results.violations.filter(
-        (v) => v.impact === 'critical' || v.impact === 'serious',
-      );
-      expect(blocking, `Blocking BN accessibility issues on ${route}`).toEqual([]);
+      expect(results.violations, `BN accessibility issues on ${route}`).toEqual([]);
     }
 
     await page.goto('/pricing', { waitUntil: 'domcontentloaded' });
@@ -99,7 +93,7 @@ test.describe('Hope Theory Labs E2E & Accessibility', () => {
       await switchLanguage(page, 'bn');
     }
     await switchLanguage(page, 'en');
-    await expect(page.getByText('Payment & Founding Milestone Estimator')).toBeVisible();
+    await expect(page.getByText('Payment Milestone Estimator')).toBeVisible();
   });
 
   test('contact lead form validates empty fields and completes submission with WhatsApp handoff', async ({
@@ -168,53 +162,41 @@ test.describe('Hope Theory Labs E2E & Accessibility', () => {
     await expect(page.locator('.asst-log')).toContainText(/Hope Theory Labs/i);
   });
 
-  test('AI ROI calculator recalculates annual hours and BDT savings on preset and workflow changes', async ({ page }) => {
-    await page.goto('/services', { waitUntil: 'domcontentloaded' });
-    const summary = page.getByTestId('roi-output-summary');
-    await expect(summary).toBeVisible();
-    await expect(summary).toContainText('3,162');
-
-    await page.getByRole('button', { name: /RMG & Buying House/i }).click();
-    await expect(summary).toContainText('6,212');
-
-    await page.getByRole('button', { name: /Full rollout \(100%\)/i }).click();
-    await expect(summary).toContainText('7,308');
+  test('pricing page displays all three website package prices, quoted-per-scope custom work, and first-10-clients offer', async ({
+    page,
+  }) => {
+    await page.goto('/pricing', { waitUntil: 'domcontentloaded' });
+    const main = page.locator('#main');
+    await expect(main).toContainText('৳10,000');
+    await expect(main).toContainText('৳25,000');
+    await expect(main).toContainText('৳45,000');
+    await expect(main).toContainText(/first 10 clients get a discount/i);
+    await expect(main).not.toContainText('15,000');
+    await expect(main).not.toContainText(/200,000|315,000/);
   });
 
-  test('AI Workflow Sandbox switches Dhaka operations scenarios and enforces human approval gate', async ({
+  test('AI assistant answers discount questions with the first-10-clients offer and WhatsApp CTA', async ({
     page,
   }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    const sandbox = page.getByTestId('workflow-sandbox-output');
-    await expect(sandbox).toBeVisible();
-
-    await page.getByRole('button', { name: /WhatsApp Retail Order/i }).click();
-    await expect(sandbox).toContainText(/2× Ceramic Mug Set, 1× Bamboo Tray/);
-    await expect(sandbox).toContainText(/Dhanmondi \(Road 7\)/);
-
-    const approveBtn = page.getByRole('button', { name: /Approve & sync/i });
-    await approveBtn.click();
-    await expect(page.getByRole('button', { name: /Approved & synced/i })).toBeVisible();
-    await expect(sandbox).toContainText(/Order confirmed|queued|dispatch/i);
+    await page.getByRole('button', { name: /hope theory assistant/i }).click();
+    const input = page.getByLabel(/your message/i);
+    await input.fill('Do you offer a discount?');
+    await page.getByRole('button', { name: /^send$/i }).click();
+    const log = page.locator('.asst-log');
+    await expect(log).toContainText(/first 10 clients get a discount/i);
+    await expect(log).toContainText(/WhatsApp/i);
+    await expect(log).not.toContainText('15,000');
   });
 
-  test('Command Palette opens with Control+K, filters destinations, and navigates to Shonchoy case study', async ({
-    page,
-  }) => {
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('h1').first()).toBeVisible();
-    await page.keyboard.press('Control+k');
+  test('public routes do not link to /studio and /studio emits noindex, nofollow', async ({ page }) => {
+    for (const route of ['/', '/about', '/blog', '/pricing', '/contact']) {
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('a[href="/studio"], a[href*="/studio"]')).toHaveCount(0);
+    }
 
-    const dialog = page.getByRole('dialog', { name: /Quick navigation command palette/i });
-    await expect(dialog).toBeVisible();
-
-    const input = dialog.getByRole('combobox');
-    await input.fill('shonchoy');
-    await page.keyboard.press('Enter');
-
-    await expect(dialog).toHaveCount(0);
-    await expect(page).toHaveURL(/\/work\/shonchoy$/);
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(/Shonchoy/i);
+    await page.goto('/studio', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex,\s*nofollow/i);
   });
 
   test('Shonchoy Mini-Demo updates customer due ledger on partial-cash sale and settles dues', async ({
@@ -227,12 +209,12 @@ test.describe('Hope Theory Labs E2E & Accessibility', () => {
     const dueReadout = page.getByTestId('shonchoy-current-due');
     await expect(dueReadout).toContainText('৳650');
 
-    // Initial cart has 1× Miniket Rice (৳340) + adding 1× Soybean Oil (৳380) = ৳720 total -> 50% due (+৳360) => ৳1,010
-    await demo.getByRole('button', { name: /Soybean Oil/i }).click();
+    // Initial cart has 1× Miniket Rice (৳380) + adding 1× Soybean Oil (৳340) = ৳720 total -> 50% due (+৳360) => ৳1,010
+    await demo.getByRole('button', { name: 'Add one Soybean Oil (2 L)' }).click();
     await demo.getByRole('button', { name: /Record sale & update stock/i }).click();
     await expect(dueReadout).toContainText('৳1,010');
 
-    await demo.getByRole('button', { name: /Settle due/i }).click();
+    await demo.getByRole('button', { name: /Settle full/i }).click();
     await expect(dueReadout).toContainText('৳0');
   });
 });

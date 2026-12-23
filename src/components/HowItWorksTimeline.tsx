@@ -1,14 +1,10 @@
 import { useEffect, useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
-import { getGeometricTabTransition } from '../utils/tabMotion';
 import { experienceActions } from './experience/store';
 import { useContent } from './LanguageProvider';
 import { SectionMarker } from './SectionMarker';
 
 export function HowItWorksTimeline() {
   const content = useContent();
-  const prefersReduced = useReducedMotion();
-  const tabTransition = getGeometricTabTransition(prefersReduced);
   const [active, setActive] = useState(0);
 
   useEffect(() => {
@@ -35,14 +31,7 @@ export function HowItWorksTimeline() {
                   experienceActions.requestBurst();
                 }}
               >
-                {isActive && (
-                  <motion.span
-                    layoutId="geo-how-step-beam"
-                    className="geo-how-beam"
-                    aria-hidden="true"
-                    transition={tabTransition}
-                  />
-                )}
+                {isActive && <span className="geo-how-beam" aria-hidden="true" />}
                 <b>0{index + 1}</b>
                 {step.label}
               </button>

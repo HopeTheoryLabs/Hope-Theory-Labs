@@ -168,7 +168,19 @@ p {
 
 .word-reveal .word-inner {
   display: inline-block;
-  will-change: transform, opacity;
+}
+
+.route-panel {
+  animation: route-panel-enter 160ms var(--ease-signature);
+}
+
+@keyframes route-panel-enter {
+  from {
+    opacity: 0.96;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 /* Section reveal */

@@ -1,12 +1,7 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 import type { AppRoute } from '../utils/siteLogic';
-import {
-  isUiAudioMuted,
-  subscribeUiAudioMuted,
-  toggleUiAudioMuted,
-} from '../utils/uiAudio';
 import { BrandMark } from './BrandMark';
-import { useContent, useLang } from './LanguageProvider';
+import { useContent } from './LanguageProvider';
 import { LanguageToggle } from './LanguageToggle';
 import { WhatsAppCta } from './WhatsAppCta';
 
@@ -14,19 +9,13 @@ interface HeaderProps {
   currentRoute: AppRoute;
   onNavigate: (href: string) => void;
   onPrefetch?: (href: string) => void;
-  onOpenPalette?: () => void;
 }
 
-export function Header({ currentRoute, onNavigate, onPrefetch, onOpenPalette }: HeaderProps) {
+export function Header({ currentRoute, onNavigate, onPrefetch }: HeaderProps) {
   const content = useContent();
-  const { lang } = useLang();
-  const isBn = lang === 'bn';
   const { header } = content;
   const headerRef = useRef<HTMLElement>(null);
   const detailsRef = useRef<HTMLDetailsElement>(null);
-  const [soundMuted, setSoundMuted] = useState<boolean>(() => isUiAudioMuted());
-
-  useEffect(() => subscribeUiAudioMuted(setSoundMuted), []);
 
   useEffect(() => {
     let wasScrolled: boolean | null = null;
@@ -73,11 +62,6 @@ export function Header({ currentRoute, onNavigate, onPrefetch, onOpenPalette }: 
 
   const handlePrefetch = (href: string) => {
     onPrefetch?.(href);
-  };
-
-  const handleOpenPalette = () => {
-    if (detailsRef.current) detailsRef.current.open = false;
-    onOpenPalette?.();
   };
 
   return (
@@ -157,30 +141,6 @@ export function Header({ currentRoute, onNavigate, onPrefetch, onOpenPalette }: 
           >
             {header.cta.label}
           </a>
-          {onOpenPalette && (
-            <button
-              type="button"
-              className="mobile-cmdk-btn"
-              onClick={handleOpenPalette}
-            >
-              {isBn ? 'দ্রুত খুঁজুন (⌘K)' : 'Quick jump (⌘K)'}
-            </button>
-          )}
-          <button
-            type="button"
-            className="mobile-cmdk-btn"
-            data-sound="off"
-            aria-pressed={!soundMuted}
-            onClick={() => toggleUiAudioMuted()}
-          >
-            {soundMuted
-              ? isBn
-                ? 'UI সাউন্ড: মিউট (চালু করুন)'
-                : 'UI sound: Muted (Enable)'
-              : isBn
-                ? 'UI সাউন্ড: চালু (মিউট করুন)'
-                : 'UI sound: On (Mute)'}
-          </button>
           <LanguageToggle />
           <WhatsAppCta href={content.hero.whatsappLink}>{header.whatsapp}</WhatsAppCta>
         </nav>

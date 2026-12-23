@@ -78,22 +78,24 @@ export function Experience() {
   return (
     <>
       {plan && mode !== 'fallback' && (
-        <div className={`experience-layer${live ? ' is-live' : ''}`} aria-hidden="true">
+        <div className={`experience-layer${live ? ' is-live' : ''}`}>
           {activated && (
-            <ExperienceBoundary onError={handleFailure}>
-              <Suspense fallback={null}>
-                <ExperienceCanvas
-                  initialTier={plan.tier}
-                  isSoftwareGl={plan.isSoftwareGl}
-                  reduced={reduced}
-                  introStart={plan.introStart}
-                  onReady={handleReady}
-                  onFailure={handleFailure}
-                />
-              </Suspense>
-            </ExperienceBoundary>
+            <div aria-hidden="true">
+              <ExperienceBoundary onError={handleFailure}>
+                <Suspense fallback={null}>
+                  <ExperienceCanvas
+                    initialTier={plan.tier}
+                    isSoftwareGl={plan.isSoftwareGl}
+                    reduced={reduced}
+                    introStart={plan.introStart}
+                    onReady={handleReady}
+                    onFailure={handleFailure}
+                  />
+                </Suspense>
+              </ExperienceBoundary>
+            </div>
           )}
-          <NodeLabels />
+          {live && <NodeLabels />}
         </div>
       )}
     </>

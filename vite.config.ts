@@ -13,7 +13,7 @@ export default defineConfig(() => {
       dedupe: ['react', 'react-dom'],
     },
     optimizeDeps: {
-      include: ['react', 'react-dom', 'motion/react', 'lucide-react'],
+      include: ['react', 'react-dom'],
     },
     build: {
       chunkSizeWarningLimit: 600,
@@ -25,11 +25,6 @@ export default defineConfig(() => {
                 name: 'vendor-react',
                 test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
                 priority: 30,
-              },
-              {
-                name: 'vendor-motion',
-                test: /node_modules[\\/](motion|framer-motion)[\\/]/,
-                priority: 25,
               },
               {
                 name: 'vendor-firebase-firestore',

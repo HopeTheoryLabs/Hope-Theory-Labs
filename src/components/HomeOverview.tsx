@@ -12,6 +12,7 @@ import { useContent, useLang } from './LanguageProvider';
 import { SectionMarker } from './SectionMarker';
 import { WhatsAppCta } from './WhatsAppCta';
 
+const FOUNDER_PORTRAIT_WEBP = '/assets/aistudio/Smiling_portrait_with_soft_lighting_23cfe8ae.webp';
 const FOUNDER_PORTRAIT_SRC = '/assets/aistudio/Smiling_portrait_with_soft_lighting_23cfe8ae.png';
 
 interface HomeOverviewProps {
@@ -113,20 +114,13 @@ export function HomeOverview({ onNavigate, onPrefetch }: HomeOverviewProps) {
                 {isBn ? 'সম্পূর্ণ সেবার বিবরণ' : 'Full services breakdown'} <span aria-hidden="true">›</span>
               </a>
               <a
-                href="/pricing#scope-builder"
+                href="/pricing"
                 className="text-link"
                 onMouseEnter={() => prefetch('/pricing')}
                 onFocus={() => prefetch('/pricing')}
-                onClick={(e) => handleNav(e, '/pricing#scope-builder')}
+                onClick={(e) => handleNav(e, '/pricing')}
               >
-                {isBn ? 'স্কোপ ও বাজেট বিল্ডার' : 'Scope & timeline builder'} <span aria-hidden="true">›</span>
-              </a>
-              <a
-                href="#roi-calculator"
-                className="text-link"
-                onClick={(e) => handleNav(e, '#roi-calculator')}
-              >
-                {isBn ? 'AI ROI হিসাব করুন' : 'Estimate AI ROI'} <span aria-hidden="true">›</span>
+                {isBn ? 'মূল্যতালিকা ও ওয়েবসাইট প্যাকেজ' : 'Pricing & website packages'} <span aria-hidden="true">›</span>
               </a>
             </div>
           </div>
@@ -208,19 +202,22 @@ export function HomeOverview({ onNavigate, onPrefetch }: HomeOverviewProps) {
         <div className="founder-proof-block">
           <figure className="founder-proof-media">
             {!studioImgError ? (
-              <img
-                src={FOUNDER_PORTRAIT_SRC}
-                alt={
-                  isBn
-                    ? 'ফাহাদ ইব্রাহিম — প্রতিষ্ঠাতা, Hope Theory Labs, ঢাকা'
-                    : 'Fahad Ibrahim — Founder, Hope Theory Labs, Dhaka'
-                }
-                className="founder-proof-img"
-                loading="lazy"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                onError={() => setStudioImgError(true)}
-              />
+              <picture>
+                <source srcSet={FOUNDER_PORTRAIT_WEBP} type="image/webp" />
+                <img
+                  src={FOUNDER_PORTRAIT_SRC}
+                  alt={
+                    isBn
+                      ? 'ফাহাদ ইব্রাহিম — প্রতিষ্ঠাতা, Hope Theory Labs, ঢাকা'
+                      : 'Fahad Ibrahim — Founder, Hope Theory Labs, Dhaka'
+                  }
+                  className="founder-proof-img"
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  onError={() => setStudioImgError(true)}
+                />
+              </picture>
             ) : (
               <div className="artifact-slide-fallback">
                 <span>Dhaka · Engineering Studio</span>

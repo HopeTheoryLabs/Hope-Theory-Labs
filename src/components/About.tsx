@@ -2,6 +2,7 @@ import { useState, type MouseEvent } from 'react';
 import { useContent, useLang } from './LanguageProvider';
 import { SectionMarker } from './SectionMarker';
 
+const FOUNDER_PORTRAIT_WEBP = '/assets/aistudio/Smiling_portrait_with_soft_lighting_23cfe8ae.webp';
 const FOUNDER_PORTRAIT_SRC = '/assets/aistudio/Smiling_portrait_with_soft_lighting_23cfe8ae.png';
 
 interface AboutProps {
@@ -39,19 +40,22 @@ export function About({ isPageHeading = false, onNavigate }: AboutProps) {
           </div>
           <figure className="about-studio-figure">
             {!imgBroken ? (
-              <img
-                src={FOUNDER_PORTRAIT_SRC}
-                alt={
-                  isBn
-                    ? 'ফাহাদ ইব্রাহিম — প্রতিষ্ঠাতা, হোপ থিওরি ল্যাবস, ঢাকা'
-                    : 'Fahad Ibrahim — Founder, Hope Theory Labs in Dhaka'
-                }
-                className="about-studio-img"
-                loading="lazy"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                onError={() => setImgBroken(true)}
-              />
+              <picture>
+                <source srcSet={FOUNDER_PORTRAIT_WEBP} type="image/webp" />
+                <img
+                  src={FOUNDER_PORTRAIT_SRC}
+                  alt={
+                    isBn
+                      ? 'ফাহাদ ইব্রাহিম — প্রতিষ্ঠাতা, হোপ থিওরি ল্যাবস, ঢাকা'
+                      : 'Fahad Ibrahim — Founder, Hope Theory Labs in Dhaka'
+                  }
+                  className="about-studio-img"
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  onError={() => setImgBroken(true)}
+                />
+              </picture>
             ) : (
               <div className="artifact-slide-fallback" style={{ aspectRatio: '4 / 5' }}>
                 <span>HTL · DHAKA</span>
@@ -105,9 +109,6 @@ export function About({ isPageHeading = false, onNavigate }: AboutProps) {
               </a>
               <a href="/work" className="paper-link" onClick={(e) => handleNav('/work', e)}>
                 {isBn ? 'নির্বাচিত কাজ' : 'Selected work'} <span aria-hidden="true">›</span>
-              </a>
-              <a href="/studio" className="paper-quiet-link" onClick={(e) => handleNav('/studio', e)}>
-                {isBn ? 'স্টুডিও ড্যাশবোর্ড ›' : 'Studio Desk ›'}
               </a>
             </div>
           )}

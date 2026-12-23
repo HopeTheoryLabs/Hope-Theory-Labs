@@ -834,7 +834,7 @@
   aspect-ratio: 4 / 5;
   max-height: 520px;
   object-fit: cover;
-  object-position: 50% 18%;
+  object-position: 50% 15%;
 }
 
 .about-studio-caption {
@@ -929,8 +929,9 @@
 
 @media (max-width: 640px) {
   .home-paper-band {
-    margin-inline: -24px;
-    padding: 48px 24px;
+    margin-left: -20px;
+    margin-right: -68px;
+    padding: 36px 68px 36px 20px;
   }
 
   .artifact-deck-dots {
@@ -1068,7 +1069,7 @@
   width: 100%;
   aspect-ratio: 4 / 5;
   object-fit: cover;
-  object-position: 50% 18%;
+  object-position: 50% 15%;
 }
 
 .founder-proof-caption {
@@ -1567,13 +1568,14 @@
   --paper-line: rgba(20, 22, 27, 0.14);
   --paper-brass: #8c631c;
   position: relative;
-  margin-top: clamp(48px, 6vw, 72px);
+  margin-top: clamp(28px, 4vw, 44px);
   margin-inline: calc(clamp(16px, 5vw, 64px) * -1);
-  margin-bottom: calc(clamp(72px, 10vw, 120px) * -1);
-  padding: clamp(56px, 7vw, 88px) clamp(16px, 5vw, 64px) clamp(72px, 8vw, 104px);
+  margin-bottom: 0;
+  padding: clamp(44px, 6vw, 72px) clamp(16px, 5vw, 64px);
   background: var(--paper-bg);
   color: var(--paper-ink);
   border-top: 1px solid var(--paper-line);
+  border-bottom: 1px solid var(--paper-line);
   text-shadow: none;
   isolation: isolate;
 }
@@ -1726,7 +1728,7 @@
   color: var(--paper-muted);
 }
 
-.pricing-paper-band .pricing-founding,
+.pricing-paper-band .pricing-early-offer,
 .pricing-paper-band .pricing-subhead {
   color: var(--paper-ink);
 }
@@ -1806,9 +1808,10 @@
 .contact-desk-img {
   display: block;
   width: 100%;
-  aspect-ratio: 5 / 4;
+  aspect-ratio: 4 / 5;
+  max-height: 460px;
   object-fit: cover;
-  object-position: 50% 18%;
+  object-position: 50% 15%;
 }
 
 .contact-desk-caption {
@@ -2337,8 +2340,8 @@
 }
 
 .blog-reader-paper .blog-pill {
-  color: var(--paper-brass);
-  border-color: rgba(140, 99, 28, 0.35);
+  color: #734f12;
+  border-color: rgba(115, 79, 18, 0.38);
   background: rgba(140, 99, 28, 0.08);
 }
 
@@ -3470,20 +3473,243 @@
   }
 }
 
+@media (max-width: 860px) {
+  .hero-section,
+  .home-overview-section,
+  .story-section,
+  .flow-section,
+  .how-section,
+  .faq-section,
+  .services-section,
+  .services-page,
+  .work-section,
+  .blog-section,
+  .about-section,
+  .contact-section,
+  .pricing-section {
+    padding-left: 20px;
+    padding-right: 68px;
+  }
+
+  .hero-index {
+    left: 20px;
+    right: 68px;
+  }
+
+  .site-footer {
+    padding-left: 20px;
+    padding-right: 68px;
+    padding-bottom: 128px;
+  }
+}
+
 @media (max-width: 640px) {
+  .hero-section {
+    min-height: auto;
+    padding-top: 84px;
+    padding-bottom: 52px;
+  }
+
+  .hero-grid {
+    gap: 20px;
+  }
+
+  .hero-visual-static {
+    max-width: 240px;
+    margin: 8px auto 0;
+  }
+
   .about-paper-band,
   .work-paper-band,
   .work-detail-paper-band {
-    margin-inline: -24px;
-    padding: 44px 24px;
+    margin-left: -20px;
+    margin-right: -68px;
+    padding: 36px 68px 36px 20px;
+  }
+
+  .pricing-paper-band {
+    margin-left: -20px;
+    margin-right: -68px;
+    padding: 36px 68px 36px 20px;
   }
 
   .approach-paper-band {
-    padding: 44px 24px;
+    padding: 36px 68px 36px 20px;
   }
 
   .services-paper-band {
     padding: 24px 20px;
+  }
+
+  .founder-proof-media {
+    max-width: 268px;
+  }
+
+  .founder-proof-img,
+  .about-studio-img,
+  .contact-desk-img {
+    aspect-ratio: 4 / 5;
+    max-height: none;
+    object-fit: cover;
+    object-position: 50% 15%;
+  }
+
+  .home-overview-section {
+    padding-top: 36px;
+    padding-bottom: 36px;
+    gap: 28px;
+  }
+
+  .home-overview-inner {
+    gap: 24px;
+  }
+
+  .studio-proof-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .studio-proof-item {
+    padding: 12px;
+  }
+
+  .cap-drawer {
+    gap: 14px;
+  }
+
+  .cap-drawer-index {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 8px;
+    padding-bottom: 6px;
+    border-top: 0;
+    scrollbar-width: thin;
+  }
+
+  .cap-drawer-row {
+    flex: 0 0 auto;
+    min-width: 184px;
+    max-width: 214px;
+    padding: 10px 12px;
+    border: 1px solid rgba(242, 240, 235, 0.14);
+    border-radius: 3px;
+    scroll-snap-align: start;
+  }
+
+  .cap-drawer-row.is-active {
+    border-color: rgba(216, 174, 86, 0.65);
+    background: rgba(216, 174, 86, 0.1);
+  }
+
+  .cap-drawer-row-lane,
+  .cap-drawer-arrow {
+    display: none;
+  }
+
+  .cap-drawer-plate {
+    padding: 18px 16px;
+    gap: 12px;
+  }
+
+  .home-artifact-grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 14px;
+    padding-bottom: 8px;
+    scrollbar-width: thin;
+  }
+
+  .home-artifact-grid > li {
+    flex: 0 0 88%;
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+
+  .home-journal-band {
+    margin-top: 20px;
+    padding-top: 20px;
+  }
+
+  .home-journal-grid {
+    gap: 10px;
+  }
+
+  .home-journal-card {
+    padding: 14px;
+  }
+
+  .story-section {
+    min-height: auto;
+    padding-top: 32px;
+    padding-bottom: 32px;
+  }
+
+  .flow-section,
+  .how-section,
+  .faq-section {
+    padding-top: 36px;
+    padding-bottom: 36px;
+  }
+
+  .flow-pills {
+    margin-top: 18px;
+    gap: 10px;
+  }
+
+  .flow-pill {
+    padding: 12px 14px;
+  }
+
+  .flow-tracer {
+    margin-top: 18px;
+    padding-top: 16px;
+  }
+
+  .flow-tracer-grid {
+    gap: 6px;
+  }
+
+  .flow-tracer-btn {
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .how-steps {
+    margin-top: 18px;
+    gap: 8px;
+  }
+
+  .how-step {
+    min-height: 44px;
+    padding: 10px 12px;
+  }
+
+  .how-step-text {
+    min-height: 0;
+    margin-top: 12px;
+    font-size: 15.5px;
+  }
+
+  .faq-inner {
+    gap: 20px;
+  }
+
+  .faq-trigger {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .faq-question-text {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+
+  .faq-answer {
+    font-size: 14.5px;
+    line-height: 1.55;
   }
 }
 

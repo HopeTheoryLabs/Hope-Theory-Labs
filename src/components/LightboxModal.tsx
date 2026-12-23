@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { ArchitectureDiagramId } from '../utils/architectureDiagrams';
 import {
   getNextZoom,
@@ -33,7 +32,6 @@ interface LightboxModalProps {
   onChangeIndex: (nextIndex: number) => void;
 }
 
-const SIGNATURE_EASE = [0.16, 1, 0.3, 1] as const;
 
 export function LightboxModal({
   items,
@@ -75,7 +73,6 @@ export function LightboxModal({
   };
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
-  const prefersReduced = useReducedMotion();
 
   useEffect(() => {
     if (!isOpen) return;
@@ -121,32 +118,20 @@ export function LightboxModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, items.length, safeIndex, onClose, onChangeIndex, setZoom]);
 
-  if (typeof document === 'undefined') return null;
+  if (typeof document === 'undefined' || !isOpen || !current) return null;
 
   return createPortal(
-    <AnimatePresence>
-      {isOpen && current && (
-        <motion.div
-          className="lightbox-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="lightbox-title"
-          aria-describedby="lightbox-caption"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: prefersReduced ? 0.12 : 0.22 }}
-          onClick={(event) => {
-            if (event.target === event.currentTarget) onClose();
-          }}
-        >
-          <motion.div
-            className="lightbox-dialog"
-            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.985 }}
-            transition={{ duration: prefersReduced ? 0.14 : 0.28, ease: SIGNATURE_EASE }}
-          >
+    <div
+      className="lightbox-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lightbox-title"
+      aria-describedby="lightbox-caption"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="lightbox-dialog">
             <header className="lightbox-header">
               <div className="lightbox-meta">
                 <span className="lightbox-code">{current.code}</span>
@@ -310,10 +295,8 @@ export function LightboxModal({
                 ))}
               </div>
             )}
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>,
+      </div>
+    </div>,
     document.body,
   );
 }

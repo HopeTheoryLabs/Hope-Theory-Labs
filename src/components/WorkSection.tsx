@@ -1,5 +1,4 @@
 import { useMemo, useState, type MouseEvent } from 'react';
-import { motion } from 'motion/react';
 import type { WorkCaseStudy } from '../content/types';
 import {
   buildPhoneWhatsAppHref,
@@ -524,11 +523,7 @@ export function WorkSection({ isPageHeading = false, onNavigate }: WorkSectionPr
               id={`work-${item.slug}`}
             >
               <div className="work-case-copy scene-copy">
-                <motion.span
-                  layoutId={`work-shared-beam-${item.slug}`}
-                  className="work-shared-beam"
-                  aria-hidden="true"
-                />
+                <span className="work-shared-beam" aria-hidden="true" />
                 <div className="work-case-meta">
                   <span className="work-case-status">{item.tag}</span>
                   <span aria-hidden="true">·</span>
@@ -652,11 +647,11 @@ export function WorkSection({ isPageHeading = false, onNavigate }: WorkSectionPr
               </WhatsAppCta>
               {onNavigate && (
                 <a
-                  href="/pricing#scope-builder"
+                  href="/pricing"
                   className="paper-link"
-                  onClick={(e) => handleNav('/pricing#scope-builder', e)}
+                  onClick={(e) => handleNav('/pricing', e)}
                 >
-                  {isBn ? 'স্কোপ ও টাইমলাইন বিল্ডার' : 'Open Scope Builder'}{' '}
+                  {isBn ? 'মূল্যতালিকা ও প্যাকেজ দেখুন' : 'View pricing & packages'}{' '}
                   <span aria-hidden="true">›</span>
                 </a>
               )}
@@ -740,11 +735,7 @@ export function WorkCaseDetail({
 
         <div className="work-detail-layout">
           <div className="work-case-copy">
-            <motion.span
-              layoutId={`work-shared-beam-${item.slug}`}
-              className="work-shared-beam is-detail"
-              aria-hidden="true"
-            />
+            <span className="work-shared-beam is-detail" aria-hidden="true" />
             <div className="work-case-meta">
               <span className="work-case-status">{item.tag}</span>
               <span aria-hidden="true">·</span>

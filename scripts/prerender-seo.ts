@@ -45,13 +45,20 @@ function main(): void {
     written += 1;
   }
 
+  // Emit dist/studio/index.html with noindex metadata so /studio stays excluded from search engines
+  const studioSeo = resolveRouteSeo('/studio', SITE_ORIGIN);
+  const studioHtml = injectRouteSeo(templateHtml, studioSeo);
+  const studioFile = resolve(DIST_DIR, 'studio', 'index.html');
+  mkdirSync(dirname(studioFile), { recursive: true });
+  writeFileSync(studioFile, studioHtml, 'utf8');
+
   // Also emit dist/404.html with noindex metadata for static hosts (e.g. Vercel)
   const notFoundSeo = resolveRouteSeo('/404', SITE_ORIGIN);
   const notFoundHtml = injectRouteSeo(templateHtml, notFoundSeo);
   writeFileSync(resolve(DIST_DIR, '404.html'), notFoundHtml, 'utf8');
 
   console.log(
-    `[prerender-seo] Wrote ${written} static route HTML files from sitemap.xml plus dist/404.html.`,
+    `[prerender-seo] Wrote ${written} static route HTML files from sitemap.xml plus dist/studio/index.html and dist/404.html.`,
   );
 }
 

@@ -1,5 +1,4 @@
-import { useRef, type CSSProperties } from 'react';
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import type { CSSProperties } from 'react';
 import { useFocusedNode } from './experience/mode';
 import { NODE_COLORS } from './experience/nodes';
 import { experienceActions } from './experience/store';
@@ -9,15 +8,6 @@ import { SectionMarker } from './SectionMarker';
 export function LivingFlow() {
   const { story, hero } = useContent();
   const active = useFocusedNode();
-  const sectionRef = useRef<HTMLElement>(null);
-  const prefersReduced = useReducedMotion() ?? false;
-
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ['start end', 'end start'],
-  });
-  const beamScaleX = useTransform(scrollYProgress, [0.12, 0.78], [0, 1]);
-  const tracerY = useTransform(scrollYProgress, [0, 1], [16, -12]);
 
   const handleSelectSource = (index: number) => {
     const next = active === index ? -1 : index;
@@ -28,7 +18,6 @@ export function LivingFlow() {
 
   return (
     <section
-      ref={sectionRef}
       id="flow"
       className="flow-section flow-section-html border-b border-paper/10"
       aria-labelledby="flow-heading"
@@ -42,10 +31,7 @@ export function LivingFlow() {
         </div>
         <div className="flow-pills-frame">
           <span className="flow-scrub-rail" aria-hidden="true">
-            <motion.i
-              className="flow-scrub-rail-fill"
-              style={prefersReduced ? { scaleX: 1 } : { scaleX: beamScaleX }}
-            />
+            <i className="flow-scrub-rail-fill" />
           </span>
           <div className="flow-pills">
             {story.flowItems.map((item, i) => (
@@ -57,10 +43,7 @@ export function LivingFlow() {
             ))}
           </div>
         </div>
-        <motion.div
-          className="flow-tracer scene-copy"
-          style={prefersReduced ? undefined : { y: tracerY }}
-        >
+        <div className="flow-tracer scene-copy">
           <p className="flow-tracer-hint">{story.flowHint}</p>
           <div className="flow-tracer-grid" role="group" aria-label={story.flowHint}>
             {hero.coreNodes.map((node, i) => {
@@ -70,7 +53,6 @@ export function LivingFlow() {
                   key={node}
                   type="button"
                   aria-pressed={isSelected}
-                  data-cursor="TRACE"
                   className={`flow-tracer-btn${isSelected ? ' is-active' : ''}`}
                   style={{ '--node-color': NODE_COLORS[i] } as CSSProperties}
                   onClick={() => handleSelectSource(i)}
@@ -90,7 +72,7 @@ export function LivingFlow() {
               hero.coreDescription
             )}
           </p>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

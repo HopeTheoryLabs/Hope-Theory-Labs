@@ -564,9 +564,13 @@
   margin: 0 0 8px;
 }
 
-.pricing-founding {
+.pricing-early-offer {
   color: #fff;
   font-weight: 600;
+}
+
+.pricing-bespoke-band {
+  margin-top: clamp(48px, 6vw, 72px);
 }
 
 .pricing-subhead {

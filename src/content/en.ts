@@ -216,7 +216,7 @@ export const en: SiteContent = {
       label: 'Separate offer · Available now',
       title: 'Standard website packages',
       description:
-        'Fast, mobile-first sites with WhatsApp ordering and cash on delivery. From ৳10,000. Founding clients get the Counter for ৳15,000 with a short review and permission to show the site.',
+        'Fast, mobile-first sites with WhatsApp ordering and cash on delivery. Fixed-price packages: Starter ৳10,000, Counter ৳25,000, and Showroom ৳45,000. Our first 10 clients get a discount. The amount is discussed with each client.',
       note: 'A website is not required before any other work. It is a separate offer for businesses that need one.',
       cta: { label: 'See website packages', href: '/pricing' },
     },
@@ -286,8 +286,8 @@ export const en: SiteContent = {
         whatsappLink: whatsappFor('the Showroom store (৳45,000)'),
       },
     ],
-    founding:
-      'Founding clients: ৳15,000 for the Counter, in exchange for a short review and permission to show your site.',
+    earlyClientOffer:
+      'Our first 10 clients get a discount. The amount is discussed with each client.',
     payment: 'Payment: 50% deposit, 25% at design approval, 25% before launch.',
     addOnsHeading: 'Add-ons',
     addOns: [
@@ -567,7 +567,7 @@ export const en: SiteContent = {
         category: 'pricing',
         question: 'What do fixed-price website packages cost and how are payments split?',
         answer:
-          'Published website packages are Starter (৳10,000), Counter (৳25,000, or ৳15,000 under the Founding offer with a short review and permission to showcase the site), and Showroom (৳45,000). Standard milestone billing is 50% deposit to begin, 25% on staging approval, and 25% at launch.',
+          'Published website packages are Starter (৳10,000), Counter (৳25,000), and Showroom (৳45,000). Our first 10 clients get a discount. The amount is discussed with each client. Standard milestone billing is 50% deposit to begin, 25% on staging approval, and 25% at launch.',
       },
       {
         id: 'audit-or-site-required',

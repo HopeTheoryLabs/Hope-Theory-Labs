@@ -53,7 +53,12 @@ export function NodeLabels() {
   }, [content.hero.coreNodeDetails]);
 
   return (
-    <div ref={rootRef} className="flow-label-layer" aria-hidden="true">
+    <div
+      ref={rootRef}
+      className="flow-label-layer"
+      aria-hidden="true"
+      style={{ visibility: 'hidden' }}
+    >
       {content.hero.coreNodes.map((name, i) => (
         <button
           key={name}
@@ -61,8 +66,9 @@ export function NodeLabels() {
             itemRefs.current[i] = el;
           }}
           type="button"
+          tabIndex={-1}
           className={`flow-node${nodeSide(i) < 0 ? ' flow-node-left' : ' flow-node-right'}`}
-          style={{ '--node-color': NODE_COLORS[i] } as React.CSSProperties}
+          style={{ '--node-color': NODE_COLORS[i], opacity: 0 } as React.CSSProperties}
           onPointerEnter={() => experienceActions.setFocusNode(i)}
           onPointerLeave={(e) => {
             if (e.pointerType === 'mouse' && getDiscrete().focusNode === i) experienceActions.setFocusNode(-1);

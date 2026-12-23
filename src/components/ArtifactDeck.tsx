@@ -1,5 +1,4 @@
 import { useState, type MouseEvent } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import shonchoyDeskImg from '../assets/images/work_shonchoy_desk_1797711405066.jpg';
 import rollersMobileImg from '../assets/images/work_rollers_mobile_1797711406054.jpg';
 import emberfallArcadeImg from '../assets/images/work_emberfall_arcade_1797711406962.jpg';
@@ -41,7 +40,6 @@ interface ArtifactDeckProps {
 
 export function ArtifactDeck({ item, lang, onNavigate, onPrefetch }: ArtifactDeckProps) {
   const isBn = lang === 'bn';
-  const prefersReduced = useReducedMotion();
   const [slideIndex, setSlideIndex] = useState(0);
   const [imgBroken, setImgBroken] = useState(false);
 
@@ -67,76 +65,53 @@ export function ArtifactDeck({ item, lang, onNavigate, onPrefetch }: ArtifactDec
     <article className="artifact-card">
       <div className="artifact-deck-frame" aria-roledescription="carousel" aria-label={item.title}>
         <div className="artifact-deck-viewport">
-          <AnimatePresence mode="wait" initial={false}>
-            {slideIndex === 0 && (
-              <motion.div
-                key="slide-visual"
-                className="artifact-slide artifact-slide-media"
-                initial={prefersReduced ? { opacity: 1 } : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={prefersReduced ? { opacity: 1 } : { opacity: 0 }}
-                transition={{ duration: prefersReduced ? 0 : 0.18 }}
-              >
-                {!imgBroken ? (
-                  <img
-                    src={visual.src}
-                    alt={isBn ? visual.altBn : visual.altEn}
-                    className="artifact-slide-img"
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    onError={() => setImgBroken(true)}
-                  />
-                ) : (
-                  <div className="artifact-slide-fallback">
-                    <span>{item.tag}</span>
-                    <strong>{item.title}</strong>
-                  </div>
-                )}
-              </motion.div>
-            )}
+          {slideIndex === 0 && (
+            <div key="slide-visual" className="artifact-slide artifact-slide-media route-panel">
+              {!imgBroken ? (
+                <img
+                  src={visual.src}
+                  alt={isBn ? visual.altBn : visual.altEn}
+                  className="artifact-slide-img"
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  onError={() => setImgBroken(true)}
+                />
+              ) : (
+                <div className="artifact-slide-fallback">
+                  <span>{item.tag}</span>
+                  <strong>{item.title}</strong>
+                </div>
+              )}
+            </div>
+          )}
 
-            {slideIndex === 1 && (
-              <motion.div
-                key="slide-diagram"
-                className="artifact-slide artifact-slide-diagram"
-                initial={prefersReduced ? { opacity: 1 } : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={prefersReduced ? { opacity: 1 } : { opacity: 0 }}
-                transition={{ duration: prefersReduced ? 0 : 0.18 }}
-              >
-                {diagram ? (
-                  <ArchitectureDiagram id={diagram.id} className="artifact-diagram-svg" />
-                ) : (
-                  <div className="artifact-slide-fallback">
-                    <span>{item.discipline}</span>
-                    <strong>{item.title}</strong>
-                  </div>
-                )}
-              </motion.div>
-            )}
+          {slideIndex === 1 && (
+            <div key="slide-diagram" className="artifact-slide artifact-slide-diagram route-panel">
+              {diagram ? (
+                <ArchitectureDiagram id={diagram.id} className="artifact-diagram-svg" />
+              ) : (
+                <div className="artifact-slide-fallback">
+                  <span>{item.discipline}</span>
+                  <strong>{item.title}</strong>
+                </div>
+              )}
+            </div>
+          )}
 
-            {slideIndex === 2 && (
-              <motion.div
-                key="slide-specs"
-                className="artifact-slide artifact-slide-specs"
-                initial={prefersReduced ? { opacity: 1 } : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={prefersReduced ? { opacity: 1 } : { opacity: 0 }}
-                transition={{ duration: prefersReduced ? 0 : 0.18 }}
-              >
-                <p className="artifact-spec-eyebrow">
-                  {isBn ? 'কী ডেলিভার করা হয়েছে' : 'Verified build scope'}
-                </p>
-                <p className="artifact-spec-problem">{item.problem}</p>
-                <ul className="artifact-spec-list">
-                  {item.deliverables.slice(0, 3).map((d) => (
-                    <li key={d}>{d}</li>
-                  ))}
-                </ul>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {slideIndex === 2 && (
+            <div key="slide-specs" className="artifact-slide artifact-slide-specs route-panel">
+              <p className="artifact-spec-eyebrow">
+                {isBn ? 'কী ডেলিভার করা হয়েছে' : 'Verified build scope'}
+              </p>
+              <p className="artifact-spec-problem">{item.problem}</p>
+              <ul className="artifact-spec-list">
+                {item.deliverables.slice(0, 3).map((d) => (
+                  <li key={d}>{d}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
 
         <div className="artifact-deck-bar">

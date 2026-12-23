@@ -450,10 +450,10 @@
 
 @media (max-width: 640px) {
   .asst-b {
-    right: 16px;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 78px);
-    width: 52px;
-    height: 52px;
+    right: 12px;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 66px);
+    width: 44px;
+    height: 44px;
   }
 }
 

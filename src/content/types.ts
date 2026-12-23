@@ -183,7 +183,7 @@ export interface SiteContent {
     packagesIntro: string;
     customNote: string;
     tiers: PricingTier[];
-    founding: string;
+    earlyClientOffer: string;
     payment: string;
     addOnsHeading: string;
     addOns: { label: string; price: string }[];

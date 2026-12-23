@@ -525,6 +525,7 @@ html.nogl .hero-visual-static {
   .story-section,
   .flow-section,
   .how-section,
+  .faq-section,
   .services-section,
   .services-page,
   .work-section,
@@ -532,13 +533,17 @@ html.nogl .hero-visual-static {
   .about-section,
   .contact-section,
   .pricing-section {
-    padding-right: 80px;
+    padding-left: 20px;
+    padding-right: 68px;
   }
   .hero-index {
-    right: 80px;
+    left: 20px;
+    right: 68px;
   }
   .site-footer {
-    padding-right: 80px;
+    padding-left: 20px;
+    padding-right: 68px;
+    padding-bottom: 128px;
   }
   .blog-workspace,
   .blog-editor-fields {
@@ -593,8 +598,9 @@ html.nogl .hero-visual-static {
     padding-right: 20px;
   }
   .hero-section {
-    padding-top: 88px;
-    padding-bottom: 84px;
+    min-height: auto;
+    padding-top: 84px;
+    padding-bottom: 64px;
   }
   .services-pillar {
     grid-template-columns: 30px minmax(0, 1fr);
@@ -604,20 +610,20 @@ html.nogl .hero-visual-static {
     grid-column: 2;
   }
   .services-page {
-    padding-top: 120px;
+    padding-top: 108px;
   }
   .about-founder li {
     grid-template-columns: 1fr;
     gap: 4px;
   }
   .work-section {
-    gap: 38px;
+    gap: 32px;
   }
   .phone-mockup {
     margin: 0 auto;
   }
   .contact-section {
-    padding-bottom: 140px;
+    padding-bottom: 128px;
   }
   .contact-links {
     align-items: flex-start;
@@ -630,16 +636,21 @@ html.nogl .hero-visual-static {
   .site-footer {
     flex-direction: column;
     align-items: flex-start;
-    padding-left: 22px;
-    padding-right: 80px;
+    padding-left: 20px;
+    padding-right: 68px;
+    padding-bottom: 128px;
   }
   .floating-whatsapp-wrap {
-    right: 16px;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+    right: 12px;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
   }
   .floating-whatsapp {
-    width: 52px;
-    height: 52px;
+    width: 44px;
+    height: 44px;
+  }
+  .floating-whatsapp svg {
+    width: 20px;
+    height: 20px;
   }
   .floating-whatsapp-tooltip {
     right: calc(100% + 10px);
@@ -652,8 +663,8 @@ html.nogl .hero-visual-static {
   }
   .floating-whatsapp-menu {
     right: calc(100% + 10px);
-    bottom: 54px;
-    width: min(296px, calc(100vw - 86px));
+    bottom: 50px;
+    width: min(296px, calc(100vw - 76px));
   }
 }
 

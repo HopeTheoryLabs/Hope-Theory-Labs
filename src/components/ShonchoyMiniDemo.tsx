@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
 import {
   SHONCHOY_SAMPLE_CUSTOMERS,
   SHONCHOY_SAMPLE_PRODUCTS,
@@ -12,7 +11,6 @@ import {
   settleCustomerDue,
   type ShonchoyDemoState,
 } from '../utils/shonchoyDemo';
-import { getGeometricTabTransition } from '../utils/tabMotion';
 
 interface ShonchoyMiniDemoProps {
   isBn: boolean;
@@ -26,8 +24,6 @@ const PAY_RATIOS: ReadonlyArray<{ value: 1 | 0.5 | 0; labelEn: string; labelBn: 
 ];
 
 export function ShonchoyMiniDemo({ isBn, onInspectDiagram }: ShonchoyMiniDemoProps) {
-  const prefersReduced = useReducedMotion() ?? false;
-  const tabTransition = getGeometricTabTransition(prefersReduced);
   const [state, setState] = useState<ShonchoyDemoState>(() => createInitialShonchoyState());
   const [showReceipt, setShowReceipt] = useState(false);
 
@@ -97,14 +93,7 @@ export function ShonchoyMiniDemo({ isBn, onInspectDiagram }: ShonchoyMiniDemoPro
                 className={`shonchoy-cust-btn${active ? ' is-active' : ''}`}
                 onClick={() => setState((prev) => ({ ...prev, selectedCustomerId: cust.id }))}
               >
-                {active && (
-                  <motion.span
-                    layoutId="geo-shonchoy-customer"
-                    className="geo-tab-frame"
-                    transition={tabTransition}
-                    aria-hidden="true"
-                  />
-                )}
+                {active && <span className="geo-tab-frame" aria-hidden="true" />}
                 <span className="geo-tab-label">{isBn ? cust.nameBn : cust.nameEn}</span>
               </button>
             );
@@ -204,14 +193,7 @@ export function ShonchoyMiniDemo({ isBn, onInspectDiagram }: ShonchoyMiniDemoPro
                   className={`shonchoy-pay-btn${active ? ' is-active' : ''}`}
                   onClick={() => setState((prev) => ({ ...prev, cashPaidRatio: opt.value }))}
                 >
-                  {active && (
-                    <motion.span
-                      layoutId="geo-shonchoy-pay"
-                      className="geo-tab-plate"
-                      transition={tabTransition}
-                      aria-hidden="true"
-                    />
-                  )}
+                  {active && <span className="geo-tab-plate" aria-hidden="true" />}
                   <span className="geo-tab-label">{isBn ? opt.labelBn : opt.labelEn}</span>
                 </button>
               );

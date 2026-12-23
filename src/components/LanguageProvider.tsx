@@ -19,8 +19,12 @@ let bnPromise: Promise<SiteContent | null> | null = null;
 const loadBn = (): Promise<SiteContent | null> => {
   if (bnCache) return Promise.resolve(bnCache);
   if (!bnPromise) {
-    bnPromise = import('../content/bn')
-      .then((m) => {
+    bnPromise = Promise.all([
+      import('../content/bn'),
+      import('@fontsource/hind-siliguri/400.css'),
+      import('@fontsource/hind-siliguri/600.css'),
+    ])
+      .then(([m]) => {
         bnCache = m.bn;
         return m.bn;
       })

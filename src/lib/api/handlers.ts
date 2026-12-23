@@ -290,6 +290,19 @@ export async function handleChatPost(params: {
       };
     }
 
+    const policyMatch = matchFaq(last.content);
+    if (policyMatch.id === 'discount') {
+      logEvent('chat.discount_guard', { lang });
+      return {
+        status: 200,
+        body: {
+          reply: policyMatch.reply,
+          source: 'policy:discount',
+          lang,
+        },
+      };
+    }
+
     const system = buildSystemPrompt();
     let reply = await askGroq(turns, system);
     let source = 'groq';

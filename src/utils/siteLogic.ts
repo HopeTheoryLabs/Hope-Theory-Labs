@@ -144,7 +144,6 @@ export interface PackageBreakdown {
   tierName: PackageName;
   baseBdt: number;
   effectiveBdt: number;
-  isFoundingApplied: boolean;
   deposit50Bdt: number;
   approval25Bdt: number;
   launch25Bdt: number;
@@ -160,11 +159,10 @@ const PACKAGE_PRICES: Record<PackageName, { base: number; delivery: string }> = 
 
 export function calculatePackageBreakdown(
   tierName: PackageName,
-  options: { foundingOffer?: boolean; atCostDomain?: boolean; monthlyCare?: boolean } = {},
+  options: { atCostDomain?: boolean; monthlyCare?: boolean } = {},
 ): PackageBreakdown {
   const spec = PACKAGE_PRICES[tierName];
-  const isFoundingApplied = tierName === 'Counter' && Boolean(options.foundingOffer);
-  const effectiveBdt = isFoundingApplied ? 15000 : spec.base;
+  const effectiveBdt = spec.base;
   const deposit50Bdt = Math.round(effectiveBdt * 0.5);
   const approval25Bdt = Math.round(effectiveBdt * 0.25);
   const launch25Bdt = effectiveBdt - deposit50Bdt - approval25Bdt;
@@ -173,15 +171,12 @@ export function calculatePackageBreakdown(
   if (options.atCostDomain) extras.push('domain & hosting at cost');
   if (options.monthlyCare) extras.push('monthly care inquiry');
   const note = extras.length > 0 ? ` Extras: ${extras.join(', ')}.` : '';
-  const message = `Hi Hope Theory Labs, I'm interested in the ${tierName} package (৳${effectiveBdt.toLocaleString('en-US')}${
-    isFoundingApplied ? ' — Founding client offer' : ''
-  }).${note}`;
+  const message = `Hi Hope Theory Labs, I'm interested in the ${tierName} package (৳${effectiveBdt.toLocaleString('en-US')}).${note}`;
 
   return {
     tierName,
     baseBdt: spec.base,
     effectiveBdt,
-    isFoundingApplied,
     deposit50Bdt,
     approval25Bdt,
     launch25Bdt,

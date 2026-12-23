@@ -1,78 +1,37 @@
-import { motion, useReducedMotion, type Transition } from 'motion/react';
-import { splitRevealWords, WORD_REVEAL_SPRING } from '../utils/wordReveal';
-
-const SIGNATURE_EASE = [0.16, 1, 0.3, 1] as const;
+import type { CSSProperties } from 'react';
+import { splitRevealWords } from '../utils/wordReveal';
 
 interface WordRevealProps {
   text: string;
   startIndex?: number;
   baseDelay?: number;
   stagger?: number;
-  spring?: Transition;
 }
 
 export function WordReveal({
   text,
   startIndex = 0,
-  baseDelay = 0.04,
-  stagger = 0.044,
-  spring = WORD_REVEAL_SPRING,
+  baseDelay = 0.03,
+  stagger = 0.035,
 }: WordRevealProps) {
-  const prefersReduced = useReducedMotion();
   const words = splitRevealWords(text);
 
   return (
     <span className="word-reveal" aria-hidden="true">
       {words.map((word, index) => {
         const order = startIndex + index;
-        const delay = prefersReduced ? 0 : baseDelay + order * stagger;
+        const delayMs = Math.round((baseDelay + order * stagger) * 1000);
         const isLast = index === words.length - 1;
 
         return (
           <span key={`${word}-${order}`} className="word-mask">
-            <motion.span
-              className="word-inner"
-              initial={
-                prefersReduced
-                  ? { opacity: 0 }
-                  : { y: '112%', scale: 0.92, opacity: 0 }
-              }
-              animate={
-                prefersReduced
-                  ? { opacity: 1 }
-                  : { y: '0%', scale: 1, opacity: 1 }
-              }
-              whileHover={
-                prefersReduced
-                  ? undefined
-                  : {
-                      y: -3,
-                      scale: 1.02,
-                      transition: { type: 'spring', stiffness: 520, damping: 24, mass: 0.42 },
-                    }
-              }
-              whileTap={
-                prefersReduced
-                  ? undefined
-                  : {
-                      y: 0,
-                      scale: 0.985,
-                      transition: { type: 'spring', stiffness: 600, damping: 28, mass: 0.35 },
-                    }
-              }
-              transition={
-                prefersReduced
-                  ? { duration: 0.2, ease: SIGNATURE_EASE }
-                  : {
-                      y: { ...spring, delay },
-                      scale: { ...spring, delay },
-                      opacity: { duration: 0.26, delay, ease: SIGNATURE_EASE },
-                    }
-              }
+            <span
+              className="word-inner word-inner-css"
+              style={{ '--word-delay': `${delayMs}ms` } as CSSProperties}
             >
               {word}
               {isLast ? '' : '\u00A0'}
-            </motion.span>
+            </span>
           </span>
         );
       })}

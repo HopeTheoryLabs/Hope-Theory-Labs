@@ -1,6 +1,4 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
-import { getGeometricTabTransition } from '../utils/tabMotion';
 import {
   deleteBlogPostFromFirestore,
   deleteLeadFromFirestore,
@@ -153,8 +151,6 @@ const EMPTY_DRAFT = (): AdminPostDraft => ({
 export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionProps) {
   const { lang } = useLang();
   const isBn = lang === 'bn';
-  const prefersReduced = useReducedMotion();
-  const tabTransition = getGeometricTabTransition(prefersReduced);
   const {
     user,
     authReady,
@@ -600,15 +596,6 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
                   ? 'Hide client leads'
                   : `View client leads${adminCounts ? ` (${adminCounts.leads})` : ''}`}
               </button>
-              {onNavigate && (
-                <button
-                  type="button"
-                  className="blog-admin-signout"
-                  onClick={() => onNavigate('/studio')}
-                >
-                  Open Studio Desk ›
-                </button>
-              )}
             </div>
           </div>
         )}
@@ -778,14 +765,7 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
                   className={`blog-tag-btn${isSelected ? ' is-active' : ''}`}
                   onClick={() => setActiveCategory(category)}
                 >
-                  {isSelected && (
-                    <motion.span
-                      layoutId="geo-blog-category-indicator"
-                      className="geo-tab-frame"
-                      aria-hidden="true"
-                      transition={tabTransition}
-                    />
-                  )}
+                  {isSelected && <span className="geo-tab-frame" aria-hidden="true" />}
                   <span className="geo-tab-label">
                     <span>{category}</span>
                     <span className="blog-tag-count">{count}</span>
@@ -828,14 +808,7 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
                   className={previewTab === 'write' ? 'is-active' : undefined}
                   onClick={() => setPreviewTab('write')}
                 >
-                  {previewTab === 'write' && (
-                    <motion.span
-                      layoutId="geo-blog-editor-plate"
-                      className="geo-tab-plate"
-                      aria-hidden="true"
-                      transition={tabTransition}
-                    />
-                  )}
+                  {previewTab === 'write' && <span className="geo-tab-plate" aria-hidden="true" />}
                   <span className="geo-tab-label">Write Markdown</span>
                 </button>
                 <button
@@ -844,14 +817,7 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
                   className={previewTab === 'preview' ? 'is-active' : undefined}
                   onClick={() => setPreviewTab('preview')}
                 >
-                  {previewTab === 'preview' && (
-                    <motion.span
-                      layoutId="geo-blog-editor-plate"
-                      className="geo-tab-plate"
-                      aria-hidden="true"
-                      transition={tabTransition}
-                    />
-                  )}
+                  {previewTab === 'preview' && <span className="geo-tab-plate" aria-hidden="true" />}
                   <span className="geo-tab-label">Live Preview</span>
                 </button>
               </div>

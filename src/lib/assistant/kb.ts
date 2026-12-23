@@ -11,14 +11,14 @@ const pillars = en.services.pillars;
 /** The approved package ladder, read straight from the pricing block. */
 export const PACKAGES = `${en.pricing.tiers
   .map((tier) => `${tier.name} ${tier.price}`)
-  .join(', ')}. ${en.pricing.payment} ${en.pricing.founding}`;
+  .join(', ')}. ${en.pricing.payment} ${en.pricing.earlyClientOffer}`;
 
 export const FACTS = {
   studio: `${en.about.heading} ${en.about.text} ${en.about.founder.name}: ${en.about.founder.role}.`,
   website: `${website.title}: ${website.description} ${website.note}`,
   services: pillars.map((item) => `${item.title}: ${item.summary}`).join(' '),
   customQuote: en.services.customNote,
-  founding: en.pricing.founding,
+  earlyClientOffer: en.pricing.earlyClientOffer,
   pricing: en.pricing.intro,
   packages: PACKAGES,
   whatYouGet: en.whatYouGet.items.join(', '),
@@ -37,7 +37,7 @@ export const FACTS_LINES: readonly string[] = [
   `What a website includes: ${FACTS.whatYouGet}`,
   `Price: ${FACTS.pricing}`,
   `Packages: ${FACTS.packages}`,
-  `Founding offer: ${FACTS.founding}`,
+  `Early client discount: ${FACTS.earlyClientOffer}`,
   `Services: ${FACTS.services}`,
   `Custom work pricing: ${FACTS.customQuote}`,
   `How we work: ${FACTS.steps}`,
@@ -110,6 +110,12 @@ type Rule = { id: string; test: RegExp; reply: string; replyBn: string };
 
 const RULES: Rule[] = [
   {
+    id: 'discount',
+    test: /discount|offer|deal|promo|coupon|first\s*10|early[- ]?client|f[o]unding|ডিসকাউন্ট|ছাড়|ছাড়|অফার|ফ[া]উন্ডিং/i,
+    reply: `${en.pricing.earlyClientOffer} Message us on WhatsApp to discuss your project: ${WHATSAPP}`,
+    replyBn: `আমাদের প্রথম ১০ জন ক্লায়েন্ট ডিসকাউন্ট পাবেন। ডিসকাউন্টের পরিমাণ প্রতিটি ক্লায়েন্টের সাথে আলাদাভাবে আলোচনা করা হয়। আপনার প্রজেক্ট নিয়ে কথা বলতে হোয়াটসঅ্যাপে মেসেজ করুন: ${WHATSAPP}`,
+  },
+  {
     id: 'contact',
     test: /whatsapp|phone|number|e-?mail|contact|reach you|talk to|নম্বর|যোগাযোগ|ইমেইল|ফোন|হোয়াটসঅ্যাপ|হোয়াটসঅ্যাপ/i,
     reply: `You can reach us on WhatsApp at ${WHATSAPP_DISPLAY}, or email ${EMAIL}.`,
@@ -120,7 +126,7 @@ const RULES: Rule[] = [
     test: /price|pricing|cost|budget|how much|৳|taka|price list|quote|charge|package|tier|starter|counter|showroom|care plan|দাম|খরচ|কত|টাকা|বাজেট|প্যাকেজ/i,
     reply: `${en.pricing.intro} ${PACKAGES}`.trim(),
     replyBn:
-      'কাস্টম সফটওয়্যার ও AI কাজ স্কোপ অনুযায়ী কোট করা হয়। ফিক্সড-প্রাইস ওয়েবসাইট প্যাকেজ: Starter ৳10,000, Counter ৳25,000 (ফাউন্ডিং অফারে ৳15,000), এবং Showroom ৳45,000। পেমেন্ট: ৫০% অ্যাডভান্স, ২৫% ডিজাইন অনুমোদনে, ২৫% লঞ্চের আগে।',
+      'কাস্টম সফটওয়্যার ও AI কাজ স্কোপ অনুযায়ী কোট করা হয়। ফিক্সড-প্রাইস ওয়েবসাইট প্যাকেজ: Starter ৳10,000, Counter ৳25,000, এবং Showroom ৳45,000। আমাদের প্রথম ১০ জন ক্লায়েন্ট ডিসকাউন্ট পাবেন। ডিসকাউন্টের পরিমাণ প্রতিটি ক্লায়েন্টের সাথে আলাদাভাবে আলোচনা করা হয়। পেমেন্ট: ৫০% অ্যাডভান্স, ২৫% ডিজাইন অনুমোদনে, ২৫% লঞ্চের আগে।',
   },
   {
     id: 'concept',
@@ -181,6 +187,7 @@ export function buildSystemPrompt(): string {
     '- Reply in the visitor’s language: Bangla if they write Bengali script or ask in Bangla, otherwise English.',
     '- At most 90 words, plain sentences, no markdown, no bullet characters, no emoji.',
     '- Never invent prices, packages, discounts, timelines, clients, reviews, statistics or credentials.',
+    '- If asked about discounts or offers, say only that our first 10 clients get a discount and the amount is discussed with each client, and invite them to message on WhatsApp. Never state, hint at or calculate a discount amount or percentage.',
     '- Never say a call, meeting or booking is confirmed or created. Enquiries and bookings continue on WhatsApp.',
     '- Do not name anyone except the team members in the facts.',
     `- WhatsApp: ${WHATSAPP}. Email: ${EMAIL}.`,

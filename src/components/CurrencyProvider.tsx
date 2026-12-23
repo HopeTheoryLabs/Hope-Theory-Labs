@@ -6,14 +6,12 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
 import {
   INDICATIVE_BDT_PER_USD,
   readStoredCurrency,
   writeStoredCurrency,
   type DisplayCurrency,
 } from '../utils/currency';
-import { getGeometricTabTransition } from '../utils/tabMotion';
 import { useLang } from './LanguageProvider';
 
 interface CurrencyContextValue {
@@ -61,11 +59,9 @@ export function CurrencyToggle({ idPrefix = 'global' }: { idPrefix?: string }) {
   const { currency, setCurrency } = useCurrency();
   const { lang } = useLang();
   const isBn = lang === 'bn';
-  const prefersReduced = useReducedMotion();
-  const transition = getGeometricTabTransition(prefersReduced);
 
   return (
-    <div className="currency-toggle-wrap">
+    <div className="currency-toggle-wrap" data-currency-toggle={idPrefix}>
       <div
         className="currency-switch"
         role="group"
@@ -81,14 +77,7 @@ export function CurrencyToggle({ idPrefix = 'global' }: { idPrefix?: string }) {
               className={`currency-switch-btn${active ? ' is-active' : ''}`}
               onClick={() => setCurrency(code)}
             >
-              {active && (
-                <motion.span
-                  layoutId={`geo-currency-plate-${idPrefix}`}
-                  className="geo-tab-plate"
-                  aria-hidden="true"
-                  transition={transition}
-                />
-              )}
+              {active && <span className="geo-tab-plate" aria-hidden="true" />}
               <span className="geo-tab-label">
                 {code === 'BDT' ? '৳ BDT' : '$ USD'}
               </span>

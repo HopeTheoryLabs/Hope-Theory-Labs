@@ -191,10 +191,10 @@ A concept proves speed and buyer flow. Moving to production deploys on the merch
     category: 'Websites',
     tag: 'Websites',
     excerpt:
-      'Bloated multi-step checkouts cut mobile social commerce conversion in half. Know when to ship a fast Counter catalog and when to upgrade to Showroom.',
-    content: `## The five-second mobile threshold
+      'Heavy multi-step checkouts add unnecessary friction for mobile social commerce shoppers. Know when to ship a fast Counter catalog and when to upgrade to Showroom.',
+    content: `## Fast mobile ordering without unnecessary steps
 
-In Dhaka, most retail discovery starts inside Facebook or Instagram feeds on a phone screen over variable mobile data. When clicking *Shop Now* triggers a 4MB page builder, popup cookie banners, and a mandatory five-screen signup wall, half of ready buyers drop off and go back to messaging in DMs.
+In Dhaka, most retail discovery starts inside Facebook or Instagram feeds on a phone screen over variable mobile data. When clicking *Shop Now* opens a heavy page builder, popup banners, and a long multi-screen signup wall, interested buyers often give up and go back to messaging in DMs.
 
 A fast website does not need to imitate an enterprise marketplace to lift sales—it needs to eliminate friction between product discovery and order confirmation.
 
@@ -203,7 +203,7 @@ A fast website does not need to imitate an enterprise marketplace to lift sales�
 We separated our standard website packages from custom AI work so small businesses never overbuy heavy infrastructure too early:
 
 - **Starter (৳10,000)**: One clean mobile-first page—your offer, photos, map location, call and WhatsApp buttons, ready in ~5 days. Ideal for clinics, cafés, and local services.
-- **Counter (৳25,000 · ৳15,000 Founding)**: A full mobile catalog where buyers tap items and send structured Cash on Delivery orders straight to your WhatsApp. Fast to load and easy to update yourself.
+- **Counter (৳25,000)**: A full mobile catalog where buyers tap items and send structured Cash on Delivery orders straight to your WhatsApp. Fast to load and easy to update yourself.
 - **Showroom (৳45,000)**: Full WooCommerce store admin for stock levels and coupons, **bKash/Nagad** gateways, **Pathao/Steadfast/RedX** courier integration, Search Console SEO, and a grounded AI assistant for product Q&A.
 
 > Stay light while closing under 20–30 daily orders over WhatsApp; graduate to Showroom when inventory tracking and courier manifests become your daily bottleneck.

@@ -1,13 +1,10 @@
 import { useMemo, useState, type MouseEvent } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { filterFaqItems, toggleFaqItem, type FaqFilter } from '../utils/faqLogic';
-import { getGeometricTabTransition } from '../utils/tabMotion';
 import { useContent, useLang } from './LanguageProvider';
 import { SectionMarker } from './SectionMarker';
 import { WhatsAppCta } from './WhatsAppCta';
 
 const FILTER_ORDER: FaqFilter[] = ['all', 'pricing', 'timelines', 'deliverables'];
-const ACCORDION_EASE = [0.16, 1, 0.3, 1] as const;
 
 interface FaqSectionProps {
   onNavigate?: (href: string) => void;
@@ -18,8 +15,6 @@ export function FaqSection({ onNavigate, markerIndex = '007' }: FaqSectionProps)
   const { faq, hero } = useContent();
   const { lang } = useLang();
   const isBn = lang === 'bn';
-  const prefersReduced = useReducedMotion();
-  const tabTransition = getGeometricTabTransition(prefersReduced);
   const [activeFilter, setActiveFilter] = useState<FaqFilter>('all');
   const [openId, setOpenId] = useState<string | null>(faq.items[0]?.id ?? null);
 
@@ -73,14 +68,7 @@ export function FaqSection({ onNavigate, markerIndex = '007' }: FaqSectionProps)
                   aria-pressed={isSelected}
                   onClick={() => handleFilterChange(key)}
                 >
-                  {isSelected && (
-                    <motion.span
-                      layoutId="geo-faq-filter-indicator"
-                      className="geo-tab-frame"
-                      aria-hidden="true"
-                      transition={tabTransition}
-                    />
-                  )}
+                  {isSelected && <span className="geo-tab-frame" aria-hidden="true" />}
                   <span className="geo-tab-label">{faq.categories[key]}</span>
                 </button>
               );
@@ -118,25 +106,16 @@ export function FaqSection({ onNavigate, markerIndex = '007' }: FaqSectionProps)
                   </button>
                 </h3>
 
-                <AnimatePresence initial={false}>
-                  {isOpen && (
-                    <motion.div
-                      id={panelId}
-                      role="region"
-                      aria-labelledby={triggerId}
-                      className="faq-panel-wrap"
-                      initial={prefersReduced ? { opacity: 0 } : { height: 0, opacity: 0 }}
-                      animate={prefersReduced ? { opacity: 1 } : { height: 'auto', opacity: 1 }}
-                      exit={prefersReduced ? { opacity: 0 } : { height: 0, opacity: 0 }}
-                      transition={{
-                        duration: prefersReduced ? 0.14 : 0.28,
-                        ease: ACCORDION_EASE,
-                      }}
-                    >
-                      <p className="faq-answer">{item.answer}</p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                {isOpen && (
+                  <div
+                    id={panelId}
+                    role="region"
+                    aria-labelledby={triggerId}
+                    className="faq-panel-wrap route-panel"
+                  >
+                    <p className="faq-answer">{item.answer}</p>
+                  </div>
+                )}
               </li>
             );
           })}

@@ -509,16 +509,16 @@ export function StudioDashboard({ onNavigate }: StudioDashboardProps) {
                     <button
                       type="button"
                       className="paper-quiet-link"
-                      onClick={() => onNavigate('/#roi-calculator')}
+                      onClick={() => onNavigate('/services')}
                     >
-                      {isBn ? 'AI ROI ক্যালকুলেটর ›' : 'AI ROI Calculator ›'}
+                      {isBn ? 'সেবাসমূহ ›' : 'Services ›'}
                     </button>
                     <button
                       type="button"
                       className="paper-quiet-link"
-                      onClick={() => onNavigate('/pricing#scope-builder')}
+                      onClick={() => onNavigate('/pricing')}
                     >
-                      {isBn ? 'স্কোপ ও টাইমলাইন বিল্ডার ›' : 'Scope Builder ›'}
+                      {isBn ? 'মূল্য তালিকা ›' : 'Pricing ›'}
                     </button>
                     <button
                       type="button"

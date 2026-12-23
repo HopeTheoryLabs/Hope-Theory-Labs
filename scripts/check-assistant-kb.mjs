@@ -8,7 +8,13 @@ const files = [
   'src/lib/assistant/kb.ts',
 ];
 
-const EXPECTED_PRICES = ['৳10,000', '৳15,000', '৳25,000', '৳45,000'];
+const EXPECTED_PRICES = ['৳10,000', '৳25,000', '৳45,000'];
+const FORBIDDEN_PATTERNS = [
+  { label: '15,000', regex: /15[,\s]?000/i },
+  { label: '১৫,০০০', regex: /১৫[,\s]?০০০/ },
+  { label: 'founding', regex: /\bfounding\b/i },
+  { label: 'ফাউন্ডিং', regex: /ফাউন্ডিং/ },
+];
 let failures = 0;
 
 for (const rel of files) {
@@ -27,9 +33,15 @@ for (const rel of files) {
       failures += 1;
     }
   }
+  for (const rule of FORBIDDEN_PATTERNS) {
+    if (rule.regex.test(content)) {
+      console.error(`[check-assistant-kb] Forbidden term "${rule.label}" found in ${rel}`);
+      failures += 1;
+    }
+  }
 }
 
 if (failures > 0) {
   process.exit(1);
 }
-console.log('[check-assistant-kb] OK — all taka price figures match approved catalog.');
+console.log('[check-assistant-kb] OK — all taka price figures match approved catalog and zero forbidden terms remain.');

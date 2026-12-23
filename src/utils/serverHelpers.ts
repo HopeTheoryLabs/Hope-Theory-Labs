@@ -219,7 +219,9 @@ export function injectRouteSeo(html: string, seo: RouteSeoMetadata): string {
     out = out.replace(/<\/head>/i, `    <meta property="og:url" content="${safeUrl}" />\n  </head>`);
   }
 
-  if ((seo.status === 404 || seo.route === '/studio') && !/<meta\s+name="robots"/i.test(out)) {
+  if (seo.route === '/studio' && !/<meta\s+name="robots"/i.test(out)) {
+    out = out.replace(/<\/head>/i, `    <meta name="robots" content="noindex, nofollow" />\n  </head>`);
+  } else if (seo.status === 404 && !/<meta\s+name="robots"/i.test(out)) {
     out = out.replace(/<\/head>/i, `    <meta name="robots" content="noindex, follow" />\n  </head>`);
   }
 

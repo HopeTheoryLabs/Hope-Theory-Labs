@@ -1,82 +1,25 @@
-import { useCallback, useMemo, useState, type FormEvent } from 'react';
-import {
-  composeContactNeedPrefill,
-  inferContactWorkTypeIndex,
-} from '../utils/briefContext';
-import { formatMoney, formatMoneyRange } from '../utils/currency';
-import {
-  formatDriveAttachmentsForBrief,
-  type DriveAttachmentRecord,
-} from '../utils/driveAttachments';
-import type { ProposalBriefInput } from '../utils/proposalBrief';
+import { useState, type FormEvent } from 'react';
 import { buildContactWhatsAppHref, validateContactBrief } from '../utils/siteLogic';
 import { getDhakaTeamStatus } from '../utils/whatsappLauncher';
-import { useBriefContext } from './BriefContextProvider';
-import { useCurrency } from './CurrencyProvider';
-import { DriveBriefAttachments } from './DriveBriefAttachments';
 import { useContent, useLang } from './LanguageProvider';
-import { ProposalBriefModal } from './ProposalBriefModal';
 import { SectionMarker } from './SectionMarker';
 
+const FOUNDER_PORTRAIT_WEBP = '/assets/aistudio/Smiling_portrait_with_soft_lighting_23cfe8ae.webp';
 const FOUNDER_PORTRAIT_SRC = '/assets/aistudio/Smiling_portrait_with_soft_lighting_23cfe8ae.png';
 
 export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) {
   const content = useContent();
   const { lang } = useLang();
   const isBn = lang === 'bn';
-  const { currency } = useCurrency();
-  const { briefContext, attachedCount, clearBriefSection, clearAllBriefContext } = useBriefContext();
   const dhakaStatus = getDhakaTeamStatus(new Date(), lang);
-  const [proposalOpen, setProposalOpen] = useState(false);
   const [deskImgError, setDeskImgError] = useState(false);
 
   const [name, setName] = useState('');
   const [contactInfo, setContactInfo] = useState('');
-  const [customWorkTypeIndex, setCustomWorkTypeIndex] = useState<number | null>(null);
-  const [customNeed, setCustomNeed] = useState<string | null>(null);
+  const [workTypeIndex, setWorkTypeIndex] = useState(0);
+  const [need, setNeed] = useState('');
   const [timeframeIndex, setTimeframeIndex] = useState(0);
   const [honeypot, setHoneypot] = useState('');
-  const [driveAttachments, setDriveAttachments] = useState<DriveAttachmentRecord[]>([]);
-  const handleDriveAttachmentsChange = useCallback((rows: DriveAttachmentRecord[]) => {
-    setDriveAttachments(rows);
-  }, []);
-
-  const proposalInput = useMemo<Omit<ProposalBriefInput, 'preparedFor'>>(
-    () => ({
-      lang,
-      currency,
-      roi: briefContext.roi
-        ? {
-            presetLabel: briefContext.roi.presetLabel,
-            teamSize: briefContext.roi.teamSize,
-            annualHoursSaved: briefContext.roi.annualHoursSaved,
-            annualSavingsBdt: briefContext.roi.annualSavingsBdt,
-          }
-        : null,
-      scope: briefContext.scope
-        ? {
-            trackLabel: briefContext.scope.trackLabel,
-            totalWeeks: briefContext.scope.totalWeeks,
-            minBdt: briefContext.scope.minBdt,
-            maxBdt: briefContext.scope.maxBdt,
-            modules: briefContext.scope.modules,
-          }
-        : null,
-      sandbox: briefContext.sandbox
-        ? {
-            scenarioLabel: briefContext.sandbox.scenarioLabel,
-            decision: briefContext.sandbox.decision,
-          }
-        : null,
-    }),
-    [lang, currency, briefContext],
-  );
-
-  const prefilledNeed = composeContactNeedPrefill(briefContext, lang);
-  const inferredWorkTypeIndex =
-    inferContactWorkTypeIndex(briefContext, content.contact.typeOptions.length) ?? 0;
-  const need = customNeed ?? prefilledNeed;
-  const workTypeIndex = customWorkTypeIndex ?? inferredWorkTypeIndex;
   const [errors, setErrors] = useState<{ name?: string; contact?: string; need?: string }>({});
   const [submitting, setSubmitting] = useState(false);
   const [readyHref, setReadyHref] = useState<string | null>(null);
@@ -85,6 +28,7 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
     notified: boolean;
     message: string;
   } | null>(null);
+
   const Heading = isPageHeading ? 'h1' : 'h2';
   const workType =
     content.contact.typeOptions[workTypeIndex] ?? content.contact.typeOptions[0] ?? 'Not sure yet';
@@ -108,10 +52,8 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
     const trimmedName = name.trim();
     const trimmedContact = contactInfo.trim();
     const trimmedNeed = need.trim();
-    const driveSummary = formatDriveAttachmentsForBrief(driveAttachments, lang);
-    const enrichedNeed = driveSummary ? `${trimmedNeed} | ${driveSummary}` : trimmedNeed;
-    const fullNeed = `${enrichedNeed} (${isBn ? 'সময়সীমা' : 'Timeline'}: ${timeframe})`.slice(0, 600);
-    const href = buildContactWhatsAppHref(trimmedName, enrichedNeed, {
+    const fullNeed = `${trimmedNeed} (${isBn ? 'সময়সীমা' : 'Timeline'}: ${timeframe})`.slice(0, 600);
+    const href = buildContactWhatsAppHref(trimmedName, trimmedNeed, {
       workType,
       timeframe,
       contact: trimmedContact,
@@ -202,117 +144,7 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
           <p className="eyebrow">{content.contact.eyebrow}</p>
           <Heading id="contact-heading">{content.contact.heading}</Heading>
           <p>{content.contact.note}</p>
-          {attachedCount > 0 && (
-            <div
-              className="contact-context-dossier"
-              aria-label={isBn ? 'যুক্ত ইঞ্জিনিয়ারিং তথ্য' : 'Attached studio tool context'}
-            >
-              <div className="contact-context-head">
-                <span>
-                  {isBn
-                    ? `ইন্টারেক্টিভ টুল থেকে যুক্ত তথ্য (${attachedCount})`
-                    : `Attached from studio tools (${attachedCount})`}
-                </span>
-                <div className="contact-context-head-actions">
-                  <button
-                    type="button"
-                    className="contact-context-btn is-accent"
-                    onClick={() => setProposalOpen(true)}
-                  >
-                    {isBn ? 'ব্রিফ প্রিভিউ / ডাউনলোড' : 'Preview / Download Brief'}
-                  </button>
-                  {customNeed !== null && (
-                    <button
-                      type="button"
-                      className="contact-context-btn"
-                      onClick={() => setCustomNeed(null)}
-                    >
-                      {isBn ? 'ব্রিফে বসান' : 'Insert into brief'}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="contact-context-btn"
-                    onClick={() => {
-                      clearAllBriefContext();
-                      if (customNeed === null) setCustomNeed('');
-                    }}
-                  >
-                    {isBn ? 'সব মুছুন' : 'Clear all'}
-                  </button>
-                </div>
-              </div>
-              <ul className="contact-context-list" role="list">
-                {briefContext.scope && (
-                  <li className="contact-context-item">
-                    <div>
-                      <strong>{isBn ? 'স্কোপ বিল্ডার' : 'Scope Builder'}</strong>
-                      <span>
-                        {briefContext.scope.trackLabel} · ~{briefContext.scope.totalWeeks}{' '}
-                        {isBn ? 'সপ্তাহ' : 'wks'} ·{' '}
-                        {formatMoneyRange(
-                          briefContext.scope.minBdt,
-                          briefContext.scope.maxBdt,
-                          briefContext.scope.currency,
-                        )}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      className="contact-context-dismiss"
-                      aria-label={isBn ? 'স্কোপ তথ্য সরান' : 'Remove scope context'}
-                      onClick={() => clearBriefSection('scope')}
-                    >
-                      ×
-                    </button>
-                  </li>
-                )}
-                {briefContext.roi && (
-                  <li className="contact-context-item">
-                    <div>
-                      <strong>{isBn ? 'AI ROI মডেল' : 'AI ROI Model'}</strong>
-                      <span>
-                        {briefContext.roi.presetLabel} ({briefContext.roi.teamSize}{' '}
-                        {isBn ? 'জন' : 'ppl'}) · ~
-                        {briefContext.roi.annualHoursSaved.toLocaleString('en-US')}{' '}
-                        {isBn ? 'ঘণ্টা/বছর' : 'hrs/yr'} ·{' '}
-                        {formatMoney(briefContext.roi.annualSavingsBdt, briefContext.roi.currency, {
-                          roundUsdTo: 50,
-                        })}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      className="contact-context-dismiss"
-                      aria-label={isBn ? 'ROI তথ্য সরান' : 'Remove ROI context'}
-                      onClick={() => clearBriefSection('roi')}
-                    >
-                      ×
-                    </button>
-                  </li>
-                )}
-                {briefContext.sandbox && (
-                  <li className="contact-context-item">
-                    <div>
-                      <strong>{isBn ? 'ওয়ার্কফ্লো স্যান্ডবক্স' : 'Workflow Sandbox'}</strong>
-                      <span>
-                        {briefContext.sandbox.scenarioLabel} · {briefContext.sandbox.decision}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      className="contact-context-dismiss"
-                      aria-label={isBn ? 'স্যান্ডবক্স তথ্য সরান' : 'Remove sandbox context'}
-                      onClick={() => clearBriefSection('sandbox')}
-                    >
-                      ×
-                    </button>
-                  </li>
-                )}
-              </ul>
-            </div>
-          )}
-          <DriveBriefAttachments onAttachmentsChange={handleDriveAttachmentsChange} />
+
           <form className="contact-form" onSubmit={(e) => void sendMessage(e)} noValidate>
             <label>
               {content.contact.nameLabel}
@@ -362,7 +194,7 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
               <select
                 name="workType"
                 value={workTypeIndex}
-                onChange={(e) => setCustomWorkTypeIndex(Number(e.target.value))}
+                onChange={(e) => setWorkTypeIndex(Number(e.target.value))}
               >
                 {content.contact.typeOptions.map((option, idx) => (
                   <option key={option} value={idx}>
@@ -382,7 +214,7 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
                 aria-describedby={errors.need ? 'contact-err-need' : undefined}
                 value={need}
                 onChange={(e) => {
-                  setCustomNeed(e.target.value);
+                  setNeed(e.target.value);
                   if (errors.need) setErrors((prev) => ({ ...prev, need: undefined }));
                 }}
               />
@@ -459,19 +291,22 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
         >
           <figure className="contact-desk-figure">
             {!deskImgError ? (
-              <img
-                src={FOUNDER_PORTRAIT_SRC}
-                alt={
-                  isBn
-                    ? 'ফাহাদ ইব্রাহিম — প্রতিষ্ঠাতা, Hope Theory Labs, ঢাকা'
-                    : 'Fahad Ibrahim — Founder, Hope Theory Labs in Dhaka'
-                }
-                className="contact-desk-img"
-                loading="lazy"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                onError={() => setDeskImgError(true)}
-              />
+              <picture>
+                <source srcSet={FOUNDER_PORTRAIT_WEBP} type="image/webp" />
+                <img
+                  src={FOUNDER_PORTRAIT_SRC}
+                  alt={
+                    isBn
+                      ? 'ফাহাদ ইব্রাহিম — প্রতিষ্ঠাতা, Hope Theory Labs, ঢাকা'
+                      : 'Fahad Ibrahim — Founder, Hope Theory Labs in Dhaka'
+                  }
+                  className="contact-desk-img"
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  onError={() => setDeskImgError(true)}
+                />
+              </picture>
             ) : (
               <div className="artifact-slide-fallback">
                 <span>Dhaka · Engineering Desk</span>
@@ -537,11 +372,6 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
           </div>
         </aside>
       </div>
-      <ProposalBriefModal
-        open={proposalOpen}
-        onClose={() => setProposalOpen(false)}
-        briefInput={proposalInput}
-      />
     </section>
   );
 }
