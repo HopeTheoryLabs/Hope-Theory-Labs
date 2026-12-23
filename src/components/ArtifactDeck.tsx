@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import shonchoyDeskImg from '../assets/images/work_shonchoy_desk_1797711405066.jpg';
 import rollersMobileImg from '../assets/images/work_rollers_mobile_1797711406054.jpg';
 import emberfallArcadeImg from '../assets/images/work_emberfall_arcade_1797711406962.jpg';
-import studioWorkspaceImg from '../assets/images/studio_dhaka_workspace_1797711405083.jpg';
+import htlPlatformImg from '../assets/images/work_htl_platform_1798053209383.jpg';
 import type { WorkCaseStudy } from '../content/types';
 import { WORK_DIAGRAMS } from '../utils/architectureDiagrams';
 import { formatSlideCounter, stepDeckSlide, type Lang } from '../utils/editorialShowcase';
@@ -26,9 +26,9 @@ const PROJECT_VISUALS: Record<string, { src: string; altEn: string; altBn: strin
     altBn: 'স্টুডিও মনিটরে EMBERFALL ৬০fps HTML5 Canvas আর্কেড শুটার',
   },
   'hope-theory-labs-site': {
-    src: studioWorkspaceImg,
-    altEn: 'Hope Theory Labs engineering desk in Dhaka with dual displays and architectural notebooks',
-    altBn: 'ঢাকায় হোপ থিওরি ল্যাবস ইঞ্জিনিয়ারিং স্টুডিও ওয়ার্কস্পেস',
+    src: htlPlatformImg,
+    altEn: 'Hope Theory Labs website displaying the brass-gold orbital intelligence core on a matte black laptop and studio desk',
+    altBn: 'স্টুডিও ডেস্কে ম্যাট ব্ল্যাক ল্যাপটপে Hope Theory Labs ওয়েবসাইটের অরবিটাল ইন্টেলিজেন্স কোর ইন্টারফেস',
   },
 };
 

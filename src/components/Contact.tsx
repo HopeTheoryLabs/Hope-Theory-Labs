@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState, type FormEvent } from 'react';
-import studioDhakaWorkspaceImg from '../assets/images/studio_dhaka_workspace_1797711405083.jpg';
 import {
   composeContactNeedPrefill,
   inferContactWorkTypeIndex,
@@ -18,6 +17,8 @@ import { DriveBriefAttachments } from './DriveBriefAttachments';
 import { useContent, useLang } from './LanguageProvider';
 import { ProposalBriefModal } from './ProposalBriefModal';
 import { SectionMarker } from './SectionMarker';
+
+const FOUNDER_PORTRAIT_SRC = '/assets/aistudio/Smiling_portrait_with_soft_lighting_23cfe8ae.png';
 
 export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) {
   const content = useContent();
@@ -459,11 +460,11 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
           <figure className="contact-desk-figure">
             {!deskImgError ? (
               <img
-                src={studioDhakaWorkspaceImg}
+                src={FOUNDER_PORTRAIT_SRC}
                 alt={
                   isBn
-                    ? 'ঢাকায় Hope Theory Labs-এর ইঞ্জিনিয়ারিং ডেস্ক'
-                    : 'Hope Theory Labs engineering desk in Dhaka'
+                    ? 'ফাহাদ ইব্রাহিম — প্রতিষ্ঠাতা, Hope Theory Labs, ঢাকা'
+                    : 'Fahad Ibrahim — Founder, Hope Theory Labs in Dhaka'
                 }
                 className="contact-desk-img"
                 loading="lazy"

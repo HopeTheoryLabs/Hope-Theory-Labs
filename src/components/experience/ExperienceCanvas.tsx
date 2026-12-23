@@ -72,8 +72,7 @@ export default function ExperienceCanvas({
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
     renderer.domElement.dataset.testid = 'htl-webgl-canvas';
-    container.innerHTML = '';
-    container.appendChild(renderer.domElement);
+    container.replaceChildren(renderer.domElement);
 
     const scene = new Scene();
     const camera = new PerspectiveCamera(50, width / height, 0.1, 100);
@@ -295,7 +294,7 @@ export default function ExperienceCanvas({
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       rig.dispose();
       renderer.dispose();
-      container.innerHTML = '';
+      container.replaceChildren();
     };
   }, [initialTier, isSoftwareGl]);
 

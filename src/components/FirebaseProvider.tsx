@@ -60,13 +60,18 @@ class FirestoreErrorBoundary extends Component<
               Please reload the page to restore your session. If this happened during an admin
               action, verify your signed-in Google account has studio admin permission.
             </p>
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => window.location.reload()}
-            >
-              Reload page
-            </button>
+            <div className="error-boundary-actions">
+              <button
+                type="button"
+                className="primary-cta"
+                onClick={() => window.location.reload()}
+              >
+                Reload page
+              </button>
+              <a href="/" className="error-boundary-home-link">
+                Return home
+              </a>
+            </div>
           </div>
         </div>
       );

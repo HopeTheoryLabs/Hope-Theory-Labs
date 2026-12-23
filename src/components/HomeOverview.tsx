@@ -1,5 +1,4 @@
 import { useState, type MouseEvent } from 'react';
-import studioDhakaWorkspaceImg from '../assets/images/studio_dhaka_workspace_1797711405083.jpg';
 import {
   formatReadTimeLabel,
   getFeaturedOrLatestPosts,
@@ -12,6 +11,8 @@ import { CapabilityProofDrawer } from './CapabilityProofDrawer';
 import { useContent, useLang } from './LanguageProvider';
 import { SectionMarker } from './SectionMarker';
 import { WhatsAppCta } from './WhatsAppCta';
+
+const FOUNDER_PORTRAIT_SRC = '/assets/aistudio/Smiling_portrait_with_soft_lighting_23cfe8ae.png';
 
 interface HomeOverviewProps {
   onNavigate: (href: string) => void;
@@ -208,11 +209,11 @@ export function HomeOverview({ onNavigate, onPrefetch }: HomeOverviewProps) {
           <figure className="founder-proof-media">
             {!studioImgError ? (
               <img
-                src={studioDhakaWorkspaceImg}
+                src={FOUNDER_PORTRAIT_SRC}
                 alt={
                   isBn
-                    ? 'ঢাকায় Hope Theory Labs-এর ইঞ্জিনিয়ারিং ওয়ার্কস্পেস'
-                    : 'Hope Theory Labs engineering desk in Dhaka, Bangladesh'
+                    ? 'ফাহাদ ইব্রাহিম — প্রতিষ্ঠাতা, Hope Theory Labs, ঢাকা'
+                    : 'Fahad Ibrahim — Founder, Hope Theory Labs, Dhaka'
                 }
                 className="founder-proof-img"
                 loading="lazy"
@@ -227,7 +228,7 @@ export function HomeOverview({ onNavigate, onPrefetch }: HomeOverviewProps) {
               </div>
             )}
             <figcaption className="founder-proof-caption">
-              <span>{isBn ? 'ঢাকা ইঞ্জিনিয়ারিং ডেস্ক · GMT+6' : 'Dhaka Engineering Desk · GMT+6'}</span>
+              <span>{isBn ? 'ফাহাদ ইব্রাহিম · প্রতিষ্ঠাতা (GMT+6)' : 'Fahad Ibrahim · Founder (GMT+6)'}</span>
               <span>{dhakaStatus.statusLabel} · {dhakaStatus.dhakaTimeLabel}</span>
             </figcaption>
           </figure>

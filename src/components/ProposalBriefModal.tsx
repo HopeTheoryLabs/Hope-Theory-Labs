@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   buildProposalDossier,
@@ -50,6 +50,9 @@ export function ProposalBriefModal({
   const [copiedLink, setCopiedLink] = useState(false);
   const [savingToStudio, setSavingToStudio] = useState(false);
   const [studioSaveNote, setStudioSaveNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const summaryTimerRef = useRef<number | null>(null);
+  const linkTimerRef = useRef<number | null>(null);
 
   const preparedFor = preparedForOverride ?? briefInput.preparedFor ?? '';
   const setPreparedFor = (value: string) => setPreparedForOverride(value);
@@ -78,14 +81,30 @@ export function ProposalBriefModal({
   }, [open, effectiveInput]);
 
   useEffect(() => {
+    return () => {
+      if (summaryTimerRef.current !== null) window.clearTimeout(summaryTimerRef.current);
+      if (linkTimerRef.current !== null) window.clearTimeout(linkTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    const prevFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    document.body.style.overflow = 'hidden';
+    const focusTimer = window.setTimeout(() => closeBtnRef.current?.focus(), 0);
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         handleClose();
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+      prevFocused?.focus?.();
+    };
   }, [open, handleClose]);
 
   if (!open || typeof document === 'undefined') return null;
@@ -113,7 +132,8 @@ export function ProposalBriefModal({
     try {
       await navigator.clipboard.writeText(md);
       setCopiedSummary(true);
-      window.setTimeout(() => setCopiedSummary(false), 2200);
+      if (summaryTimerRef.current !== null) window.clearTimeout(summaryTimerRef.current);
+      summaryTimerRef.current = window.setTimeout(() => setCopiedSummary(false), 2200);
     } catch {
       /* fallback silently if clipboard API restricted */
     }
@@ -124,14 +144,16 @@ export function ProposalBriefModal({
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopiedLink(true);
-      window.setTimeout(() => setCopiedLink(false), 2600);
+      if (linkTimerRef.current !== null) window.clearTimeout(linkTimerRef.current);
+      linkTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2600);
     } catch {
       /* fallback: update URL bar so visitor can copy directly */
       try {
         const parsed = new URL(shareUrl);
         window.history.replaceState(null, '', `${parsed.pathname}${parsed.search}`);
         setCopiedLink(true);
-        window.setTimeout(() => setCopiedLink(false), 2600);
+        if (linkTimerRef.current !== null) window.clearTimeout(linkTimerRef.current);
+        linkTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2600);
       } catch {
         /* ignore */
       }
@@ -206,6 +228,7 @@ export function ProposalBriefModal({
             <span>{dossier.dateLabel}</span>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             className="proposal-close-btn"
             aria-label={isBn ? 'প্রস্তাবনা ব্রিফ বন্ধ করুন' : 'Close proposal brief'}

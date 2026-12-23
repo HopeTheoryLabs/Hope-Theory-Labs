@@ -423,74 +423,6 @@
   display: block;
 }
 
-.experience-intro {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  background: #07090c;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 12px;
-  font: 400 12px var(--font-jetbrains-mono), monospace;
-  letter-spacing: 6px;
-  text-transform: uppercase;
-  color: #a3acb8;
-  animation: experience-intro-out 0.9s ease 1.4s forwards;
-  pointer-events: none;
-}
-
-.experience-intro-cue {
-  margin: 0;
-  font-size: 9px;
-  letter-spacing: 3px;
-  color: #8b95a3;
-  text-transform: uppercase;
-}
-
-.experience-intro i {
-  display: block;
-  height: 1px;
-  width: 0;
-  background: var(--color-gold);
-  animation: experience-intro-line 1.2s cubic-bezier(0.7, 0, 0.2, 1) 0.1s forwards;
-}
-
-@keyframes experience-intro-out {
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-
-@keyframes experience-intro-line {
-  to {
-    width: 180px;
-  }
-}
-
-.experience-cursor {
-  position: fixed;
-  left: 0;
-  top: 0;
-  width: 36px;
-  height: 36px;
-  margin: -18px 0 0 -18px;
-  border: 1px solid rgb(238 240 242 / 45%);
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: 40;
-  opacity: 0;
-  transition: width 0.25s, height 0.25s, margin 0.25s, border-color 0.25s;
-}
-
-.experience-cursor.is-hot {
-  width: 64px;
-  height: 64px;
-  margin: -32px 0 0 -32px;
-  border-color: var(--color-gold);
-}
-
 .flow-label-layer {
   position: fixed;
   inset: 0;
@@ -741,12 +673,6 @@ html.nogl .hero-visual-static {
     opacity: 1;
     transform: none;
   }
-  .experience-intro {
-    display: none !important;
-  }
-  .experience-cursor {
-    display: none !important;
-  }
   body::after,
   .floating-whatsapp,
   .floating-whatsapp-status-dot.is-online {
@@ -772,12 +698,6 @@ html.nogl .hero-visual-static {
   .floating-whatsapp:hover,
   .asst-b:hover {
     transform: none !important;
-  }
-}
-
-@media (hover: none) {
-  .experience-cursor {
-    display: none;
   }
 }
 

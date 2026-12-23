@@ -831,8 +831,10 @@
 .about-studio-img {
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 4 / 5;
+  max-height: 520px;
   object-fit: cover;
+  object-position: 50% 18%;
 }
 
 .about-studio-caption {
@@ -1064,8 +1066,9 @@
 .founder-proof-img {
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 4 / 5;
   object-fit: cover;
+  object-position: 50% 18%;
 }
 
 .founder-proof-caption {
@@ -1803,8 +1806,9 @@
 .contact-desk-img {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 5 / 4;
   object-fit: cover;
+  object-position: 50% 18%;
 }
 
 .contact-desk-caption {
@@ -2800,6 +2804,40 @@
   background: rgba(239, 68, 68, 0.12);
 }
 
+.studio-btn-danger.is-confirm {
+  border-color: rgba(239, 68, 68, 0.85);
+  background: rgba(220, 38, 38, 0.24);
+  color: #fee2e2;
+  font-weight: 600;
+}
+
+.studio-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.studio-banner-dismiss {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.75;
+  transition: opacity 150ms ease;
+}
+
+.studio-banner-dismiss:hover,
+.studio-banner-dismiss:focus-visible {
+  opacity: 1;
+}
+
 /* Composer */
 .studio-composer {
   padding: clamp(20px, 3vw, 28px);
@@ -3382,8 +3420,11 @@
 [data-lang="bn"] .studio-dash-role,
 [data-lang="bn"] .studio-auth-specs dt,
 [data-lang="bn"] .studio-kpi-cell dt,
+[data-lang="bn"] .studio-tab-btn,
+[data-lang="bn"] .studio-seg-filter button,
 [data-lang="bn"] .studio-field span,
 [data-lang="bn"] .studio-status-tag,
+[data-lang="bn"] .proposal-shared-tag,
 [data-lang="bn"] .case-inspector-kicker,
 [data-lang="bn"] .case-inspector-tier-row > span,
 [data-lang="bn"] .case-inspector-metrics dt,

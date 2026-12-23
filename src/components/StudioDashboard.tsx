@@ -109,6 +109,10 @@ export function StudioDashboard({ onNavigate }: StudioDashboardProps) {
   >({});
   const [savingBrief, setSavingBrief] = useState(false);
   const [banner, setBanner] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    kind: 'lead' | 'brief';
+    id: string;
+  } | null>(null);
 
   const loadAdminWorkspace = useCallback(async () => {
     if (!isAdmin) return;
@@ -194,6 +198,7 @@ export function StudioDashboard({ onNavigate }: StudioDashboardProps) {
 
   const handleArchiveLead = async (leadId: string) => {
     if (!isAdmin) return;
+    setPendingConfirm(null);
     try {
       await deleteLeadFromFirestore(leadId);
       setLeads((prev) => prev.filter((l) => l.id !== leadId));
@@ -341,6 +346,7 @@ export function StudioDashboard({ onNavigate }: StudioDashboardProps) {
   };
 
   const handleDeleteBrief = async (briefId: string) => {
+    setPendingConfirm(null);
     try {
       await deleteProjectBriefFromFirestore(briefId);
       setMyBriefs((prev) => prev.filter((b) => b.id !== briefId));
@@ -564,9 +570,21 @@ export function StudioDashboard({ onNavigate }: StudioDashboardProps) {
             </dl>
 
             {banner && (
-              <p className={`studio-banner ${banner.tone === 'err' ? 'is-err' : 'is-ok'}`} role="status">
-                {banner.text}
-              </p>
+              <div
+                className={`studio-banner ${banner.tone === 'err' ? 'is-err' : 'is-ok'}`}
+                role="status"
+                aria-live="polite"
+              >
+                <span>{banner.text}</span>
+                <button
+                  type="button"
+                  className="studio-banner-dismiss"
+                  aria-label={isBn ? 'বার্তা বন্ধ করুন' : 'Dismiss notice'}
+                  onClick={() => setBanner(null)}
+                >
+                  ×
+                </button>
+              </div>
             )}
 
             {/* Workspace Toolbar */}
@@ -813,7 +831,11 @@ export function StudioDashboard({ onNavigate }: StudioDashboardProps) {
                     value={leadSearch}
                     onChange={(e) => setLeadSearch(e.target.value)}
                   />
-                  <div className="studio-seg-filter" role="group" aria-label="Language filter">
+                  <div
+                    className="studio-seg-filter"
+                    role="group"
+                    aria-label={isBn ? 'ভাষা ফিল্টার' : 'Language filter'}
+                  >
                     {(['all', 'en', 'bn'] as const).map((code) => (
                       <button
                         key={code}
@@ -822,7 +844,7 @@ export function StudioDashboard({ onNavigate }: StudioDashboardProps) {
                         className={leadLangFilter === code ? 'is-active' : undefined}
                         onClick={() => setLeadLangFilter(code)}
                       >
-                        {code.toUpperCase()}
+                        {code === 'all' ? (isBn ? 'সব' : 'ALL') : code.toUpperCase()}
                       </button>
                     ))}
                   </div>
@@ -832,22 +854,38 @@ export function StudioDashboard({ onNavigate }: StudioDashboardProps) {
                     disabled={leadsLoading}
                     onClick={() => void loadAdminWorkspace()}
                   >
-                    {leadsLoading ? 'Refreshing…' : 'Refresh'}
+                    {leadsLoading
+                      ? isBn
+                        ? 'রিফ্রেশ হচ্ছে…'
+                        : 'Refreshing…'
+                      : isBn
+                        ? 'রিফ্রেশ'
+                        : 'Refresh'}
                   </button>
                 </div>
 
                 {leadsLoading && leads.length === 0 ? (
-                  <p className="studio-empty">Loading client leads from Firestore…</p>
+                  <p className="studio-empty">
+                    {isBn
+                      ? 'Firestore থেকে ক্লায়েন্ট লিড লোড হচ্ছে…'
+                      : 'Loading client leads from Firestore…'}
+                  </p>
                 ) : visibleLeads.length === 0 ? (
                   <p className="studio-empty">
                     {leads.length === 0
-                      ? 'No inbound leads collected yet. Enquiries from /contact and the site assistant appear here.'
-                      : 'No leads match your current filter.'}
+                      ? isBn
+                        ? 'এখনো কোনো ক্লায়েন্ট লিড জমা পড়েনি। /contact ও অ্যাসিস্ট্যান্ট থেকে আসা এনকোয়ারি এখানে দেখা যাবে।'
+                        : 'No inbound leads collected yet. Enquiries from /contact and the site assistant appear here.'
+                      : isBn
+                        ? 'আপনার ফিল্টারের সাথে কোনো লিড মেলেনি।'
+                        : 'No leads match your current filter.'}
                   </p>
                 ) : (
                   <ul className="studio-record-list" role="list">
                     {visibleLeads.map((lead) => {
                       const reply = buildLeadReplyLink(lead.contact);
+                      const isConfirming =
+                        pendingConfirm?.kind === 'lead' && pendingConfirm.id === lead.id;
                       return (
                         <li key={lead.id} className="studio-record-row">
                           <div className="studio-record-main">
@@ -877,16 +915,39 @@ export function StudioDashboard({ onNavigate }: StudioDashboardProps) {
                                 target={reply.kind === 'email' ? undefined : '_blank'}
                                 rel={reply.kind === 'email' ? undefined : 'noopener noreferrer'}
                               >
-                                {reply.kind === 'email' ? 'Email ›' : 'WhatsApp ›'}
+                                {reply.kind === 'email'
+                                  ? isBn
+                                    ? 'ইমেইল ›'
+                                    : 'Email ›'
+                                  : 'WhatsApp ›'}
                               </a>
                             )}
-                            <button
-                              type="button"
-                              className="studio-btn-danger"
-                              onClick={() => void handleArchiveLead(lead.id)}
-                            >
-                              Archive
-                            </button>
+                            {isConfirming ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="studio-btn-danger is-confirm"
+                                  onClick={() => void handleArchiveLead(lead.id)}
+                                >
+                                  {isBn ? 'নিশ্চিত আর্কাইভ' : 'Confirm archive'}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="studio-btn-ghost"
+                                  onClick={() => setPendingConfirm(null)}
+                                >
+                                  {isBn ? 'বাতিল' : 'Cancel'}
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                className="studio-btn-danger"
+                                onClick={() => setPendingConfirm({ kind: 'lead', id: lead.id })}
+                              >
+                                {isBn ? 'আর্কাইভ' : 'Archive'}
+                              </button>
+                            )}
                           </div>
                         </li>
                       );
@@ -902,7 +963,13 @@ export function StudioDashboard({ onNavigate }: StudioDashboardProps) {
                       disabled={loadingMoreLeads}
                       onClick={() => void handleLoadMoreLeads()}
                     >
-                      {loadingMoreLeads ? 'Loading more leads…' : 'Load more leads'}
+                      {loadingMoreLeads
+                        ? isBn
+                          ? 'আরও লিড লোড হচ্ছে…'
+                          : 'Loading more leads…'
+                        : isBn
+                          ? 'আরও লিড দেখুন'
+                          : 'Load more leads'}
                     </button>
                   </div>
                 )}
@@ -916,11 +983,19 @@ export function StudioDashboard({ onNavigate }: StudioDashboardProps) {
                   <input
                     type="search"
                     className="studio-search"
-                    placeholder="Filter submitted briefs by company, category, or requirement…"
+                    placeholder={
+                      isBn
+                        ? 'প্রতিষ্ঠান, ক্যাটাগরি বা বিবরণ দিয়ে ব্রিফ খুঁজুন…'
+                        : 'Filter submitted briefs by company, category, or requirement…'
+                    }
                     value={briefSearch}
                     onChange={(e) => setBriefSearch(e.target.value)}
                   />
-                  <div className="studio-seg-filter" role="group" aria-label="Status filter">
+                  <div
+                    className="studio-seg-filter"
+                    role="group"
+                    aria-label={isBn ? 'স্ট্যাটাস ফিল্টার' : 'Status filter'}
+                  >
                     {(['all', ...ADMIN_REVIEW_STATUSES] as const).map((st) => (
                       <button
                         key={st}
@@ -929,18 +1004,25 @@ export function StudioDashboard({ onNavigate }: StudioDashboardProps) {
                         className={briefStatusFilter === st ? 'is-active' : undefined}
                         onClick={() => setBriefStatusFilter(st)}
                       >
-                        {st === 'all' ? 'All' : getBriefStatusMeta(st, lang).label}
+                        {st === 'all'
+                          ? isBn
+                            ? 'সব'
+                            : 'All'
+                          : getBriefStatusMeta(st, lang).label}
                       </button>
                     ))}
                   </div>
                 </div>
 
                 {adminBriefsLoading && adminBriefs.length === 0 ? (
-                  <p className="studio-empty">Loading submitted client briefs…</p>
+                  <p className="studio-empty">
+                    {isBn ? 'জমা দেওয়া ব্রিফ লোড হচ্ছে…' : 'Loading submitted client briefs…'}
+                  </p>
                 ) : visibleAdminBriefs.length === 0 ? (
                   <p className="studio-empty">
-                    No submitted briefs in the review queue yet. Client drafts remain private until
-                    submitted.
+                    {isBn
+                      ? 'রিভিউ কিউতে এখনো কোনো জমা দেওয়া ব্রিফ নেই। ক্লায়েন্ট খসড়া ব্রিফ জমা না দেওয়া পর্যন্ত ব্যক্তিগত থাকে।'
+                      : 'No submitted briefs in the review queue yet. Client drafts remain private until submitted.'}
                   </p>
                 ) : (
                   <ul className="studio-record-list" role="list">
@@ -970,13 +1052,16 @@ export function StudioDashboard({ onNavigate }: StudioDashboardProps) {
                               <span className="studio-mono">{brief.contactChannel}</span>
                               <span aria-hidden="true">·</span>
                               <time dateTime={brief.updatedAt}>
-                                Updated {brief.updatedAt.slice(0, 16).replace('T', ' ')} UTC
+                                {isBn ? 'আপডেট ' : 'Updated '}
+                                {brief.updatedAt.slice(0, 16).replace('T', ' ')} UTC
                               </time>
                             </div>
                           </div>
                           <div className="studio-record-actions">
                             <label className="studio-status-select-wrap">
-                              <span className="sr-only">Update brief status</span>
+                              <span className="sr-only">
+                                {isBn ? 'ব্রিফের স্ট্যাটাস পরিবর্তন করুন' : 'Update brief status'}
+                              </span>
                               <select
                                 value={brief.status}
                                 disabled={updatingStatusId === brief.id}
@@ -1001,7 +1086,11 @@ export function StudioDashboard({ onNavigate }: StudioDashboardProps) {
                                 target={reply.kind === 'email' ? undefined : '_blank'}
                                 rel={reply.kind === 'email' ? undefined : 'noopener noreferrer'}
                               >
-                                {reply.kind === 'email' ? 'Email ›' : 'WhatsApp ›'}
+                                {reply.kind === 'email'
+                                  ? isBn
+                                    ? 'ইমেইল ›'
+                                    : 'Email ›'
+                                  : 'WhatsApp ›'}
                               </a>
                             )}
                           </div>
@@ -1076,13 +1165,32 @@ export function StudioDashboard({ onNavigate }: StudioDashboardProps) {
                                 {isBn ? 'সম্পাদনা' : 'Edit'}
                               </button>
                             )}
-                            <button
-                              type="button"
-                              className="studio-btn-danger"
-                              onClick={() => void handleDeleteBrief(brief.id)}
-                            >
-                              {isBn ? 'মুছুন' : 'Delete'}
-                            </button>
+                            {pendingConfirm?.kind === 'brief' && pendingConfirm.id === brief.id ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="studio-btn-danger is-confirm"
+                                  onClick={() => void handleDeleteBrief(brief.id)}
+                                >
+                                  {isBn ? 'নিশ্চিত মুছুন' : 'Confirm delete'}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="studio-btn-ghost"
+                                  onClick={() => setPendingConfirm(null)}
+                                >
+                                  {isBn ? 'বাতিল' : 'Cancel'}
+                                </button>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                className="studio-btn-danger"
+                                onClick={() => setPendingConfirm({ kind: 'brief', id: brief.id })}
+                              >
+                                {isBn ? 'মুছুন' : 'Delete'}
+                              </button>
+                            )}
                           </div>
                         </li>
                       );

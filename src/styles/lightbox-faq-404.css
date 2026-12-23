@@ -670,33 +670,58 @@
   display: grid;
   place-items: center;
   padding: 32px 24px;
-  background: #07090c;
-  color: #eef0f2;
+  background: var(--htl-night, #0b0b0d);
+  color: var(--ink, #f2f0eb);
 }
 
 .error-boundary-card {
   width: 100%;
   max-width: 560px;
-  padding: 32px;
-  border: 1px solid #2a3a52;
-  border-radius: 14px;
-  background: #0f1b2d;
+  padding: clamp(26px, 4vw, 38px);
+  border: 1px solid var(--line, #272930);
+  border-radius: var(--radius-plate, 4px);
+  background: var(--surface-panel, #131418);
   display: grid;
-  gap: 14px;
+  gap: 16px;
 }
 
 .error-boundary-card h1 {
   margin: 0;
   font-family: var(--font-heading);
-  font-size: 30px;
-  font-weight: 400;
-  color: #fff;
+  font-size: clamp(26px, 3vw, 32px);
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--ink, #f2f0eb);
 }
 
 .error-boundary-card p {
   margin: 0;
-  color: #a3acb8;
+  color: var(--ink-muted, #9fa6b2);
   font-size: 15px;
   line-height: 1.6;
+}
+
+.error-boundary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 6px;
+}
+
+.error-boundary-home-link {
+  color: var(--htl-brass-bright, #d8ae56);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(216, 174, 86, 0.42);
+  padding-bottom: 2px;
+  transition: color 180ms ease, border-color 180ms ease;
+}
+
+.error-boundary-home-link:hover,
+.error-boundary-home-link:focus-visible {
+  color: var(--ink, #f2f0eb);
+  border-bottom-color: var(--htl-brass-glow, #e8c97b);
 }
 

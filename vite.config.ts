@@ -16,6 +16,7 @@ export default defineConfig(() => {
       include: ['react', 'react-dom', 'motion/react', 'lucide-react'],
     },
     build: {
+      chunkSizeWarningLimit: 600,
       rolldownOptions: {
         output: {
           codeSplitting: {
@@ -31,7 +32,12 @@ export default defineConfig(() => {
                 priority: 25,
               },
               {
-                name: 'vendor-firebase',
+                name: 'vendor-firebase-firestore',
+                test: /node_modules[\\/](@firebase[\\/]firestore|firebase[\\/]firestore)[\\/]/,
+                priority: 22,
+              },
+              {
+                name: 'vendor-firebase-auth',
                 test: /node_modules[\\/](firebase|@firebase)[\\/]/,
                 priority: 20,
               },

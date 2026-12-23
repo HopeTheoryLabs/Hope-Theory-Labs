@@ -261,6 +261,10 @@ test('serverHelpers SEO resolution, HTML injection, rate limiter, IP fingerprint
   assert.match(injected, /noindex, follow/);
   assert.match(injected, /application\/ld\+json/);
 
+  const studioSeo = resolveRouteSeo('/studio', 'https://hopetheorylabs.vercel.app');
+  assert.equal(studioSeo.status, 200);
+  assert.match(injectRouteSeo(sampleHtml, studioSeo), /noindex, follow/);
+
   const fp1 = fingerprintIp('203.0.113.10');
   const fp2 = fingerprintIp('203.0.113.10');
   const fp3 = fingerprintIp('203.0.113.11');
@@ -461,6 +465,7 @@ test('vercel.json security headers match production buildSecurityHeaders and rew
     if (route === '/') continue;
     assert.ok(rewriteSources.has(route), `vercel.json missing rewrite for ${route}`);
   }
+  assert.ok(rewriteSources.has('/studio'), 'vercel.json missing rewrite for /studio');
 });
 
 test('createRateLimiter enforces a strict maxEntries memory cap under distributed key floods', () => {

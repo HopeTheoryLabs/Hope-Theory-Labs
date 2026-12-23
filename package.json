@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "lint:rules": "eslint firestore.rules",
-    "test": "tsx --test src/utils/siteLogic.test.ts src/utils/roiCalculator.test.ts src/utils/roiMotion.test.ts src/utils/animatedNumber.test.ts src/utils/tabMotion.test.ts src/utils/workflowSandbox.test.ts src/utils/commandPalette.test.ts src/utils/shonchoyDemo.test.ts src/utils/uiAudio.test.ts src/utils/currency.test.ts src/utils/scopeBuilder.test.ts src/utils/briefContext.test.ts src/utils/driveAttachments.test.ts src/utils/firestorePagination.test.ts src/utils/whatsappLauncher.test.ts src/utils/editorialShowcase.test.ts src/utils/magneticCursor.test.ts src/utils/proposalBrief.test.ts",
+    "test": "tsx --test src/utils/siteLogic.test.ts src/utils/roiCalculator.test.ts src/utils/roiMotion.test.ts src/utils/animatedNumber.test.ts src/utils/tabMotion.test.ts src/utils/workflowSandbox.test.ts src/utils/commandPalette.test.ts src/utils/shonchoyDemo.test.ts src/utils/uiAudio.test.ts src/utils/currency.test.ts src/utils/scopeBuilder.test.ts src/utils/briefContext.test.ts src/utils/driveAttachments.test.ts src/utils/firestorePagination.test.ts src/utils/whatsappLauncher.test.ts src/utils/editorialShowcase.test.ts src/utils/magneticCursor.test.ts src/utils/proposalBrief.test.ts src/utils/studioDashboard.test.ts",
     "test:invariants": "node scripts/check-assistant-kb.mjs && node scripts/check-whatsapp.mjs && node scripts/check-design-tokens.mjs && tsx scripts/check-seo-routes.ts",
     "test:rules": "firebase emulators:exec --only firestore \"npm run test:rules:raw\"",
     "test:rules:raw": "tsx --test tests/firestore.rules.test.ts",

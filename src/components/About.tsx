@@ -1,7 +1,8 @@
 import { useState, type MouseEvent } from 'react';
-import studioWorkspaceImg from '../assets/images/studio_dhaka_workspace_1797711405083.jpg';
 import { useContent, useLang } from './LanguageProvider';
 import { SectionMarker } from './SectionMarker';
+
+const FOUNDER_PORTRAIT_SRC = '/assets/aistudio/Smiling_portrait_with_soft_lighting_23cfe8ae.png';
 
 interface AboutProps {
   isPageHeading?: boolean;
@@ -39,11 +40,11 @@ export function About({ isPageHeading = false, onNavigate }: AboutProps) {
           <figure className="about-studio-figure">
             {!imgBroken ? (
               <img
-                src={studioWorkspaceImg}
+                src={FOUNDER_PORTRAIT_SRC}
                 alt={
                   isBn
-                    ? 'ঢাকায় হোপ থিওরি ল্যাবস ইঞ্জিনিয়ারিং স্টুডিওর ওয়ার্কস্পেস'
-                    : 'Hope Theory Labs engineering desk in Dhaka with displays and architectural notebooks'
+                    ? 'ফাহাদ ইব্রাহিম — প্রতিষ্ঠাতা, হোপ থিওরি ল্যাবস, ঢাকা'
+                    : 'Fahad Ibrahim — Founder, Hope Theory Labs in Dhaka'
                 }
                 className="about-studio-img"
                 loading="lazy"
@@ -52,13 +53,13 @@ export function About({ isPageHeading = false, onNavigate }: AboutProps) {
                 onError={() => setImgBroken(true)}
               />
             ) : (
-              <div className="artifact-slide-fallback" style={{ aspectRatio: '4 / 3' }}>
+              <div className="artifact-slide-fallback" style={{ aspectRatio: '4 / 5' }}>
                 <span>HTL · DHAKA</span>
                 <strong>Hope Theory Labs</strong>
               </div>
             )}
             <figcaption className="about-studio-caption">
-              <span>{isBn ? 'ঢাকা স্টুডিও, বাংলাদেশ' : 'Dhaka Studio, Bangladesh'}</span>
+              <span>{isBn ? 'ফাহাদ ইব্রাহিম · ঢাকা স্টুডিও' : 'Fahad Ibrahim · Dhaka Studio'}</span>
               <span>23.8103° N · 90.4125° E</span>
             </figcaption>
           </figure>

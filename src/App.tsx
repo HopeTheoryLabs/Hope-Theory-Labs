@@ -518,7 +518,12 @@ function Shell() {
       </main>
 
       <Footer onNavigate={navigate} onPrefetch={prefetchRoute} onOpenPalette={openPalette} />
-      <StickyWhatsApp href={content.hero.whatsappLink} label={content.hero.primaryCta} lang={lang} />
+      <StickyWhatsApp
+        href={content.hero.whatsappLink}
+        label={content.hero.primaryCta}
+        lang={lang}
+        currentRoute={route}
+      />
       <AssistantLauncher
         copy={content.assistant}
         whatsapp={whatsappLink}

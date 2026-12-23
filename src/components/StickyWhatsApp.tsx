@@ -13,12 +13,18 @@ export function StickyWhatsApp({
   href,
   label,
   lang = 'en',
+  currentRoute = '/',
 }: {
   href: string;
   label: string;
   lang?: Lang;
+  currentRoute?: string;
 }) {
-  const [contactVisible, setContactVisible] = useState(false);
+  const isContactRoute = currentRoute === '/contact';
+  const [observedContact, setObservedContact] = useState<{
+    route: string;
+    visible: boolean;
+  }>({ route: currentRoute, visible: false });
   const [hoverOpen, setHoverOpen] = useState(false);
   const [pinnedOpen, setPinnedOpen] = useState(false);
   const [now, setNow] = useState(() => new Date());
@@ -26,6 +32,9 @@ export function StickyWhatsApp({
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const closeTimerRef = useRef<number | null>(null);
 
+  const contactVisible =
+    isContactRoute ||
+    (observedContact.route === currentRoute && observedContact.visible);
   const isOpen = !contactVisible && (hoverOpen || pinnedOpen);
   const dhakaStatus = getDhakaTeamStatus(now, lang);
 
@@ -39,22 +48,24 @@ export function StickyWhatsApp({
   }, []);
 
   useEffect(() => {
+    if (isContactRoute) return;
     const contact = document.getElementById('contact');
     if (!contact || typeof IntersectionObserver === 'undefined') return;
+
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = Boolean(entries[0]?.isIntersecting);
-        setContactVisible(visible);
+        setObservedContact({ route: currentRoute, visible });
         if (visible) {
           setHoverOpen(false);
           setPinnedOpen(false);
         }
       },
-      { threshold: 0.35 },
+      { threshold: 0.25 },
     );
     observer.observe(contact);
     return () => observer.disconnect();
-  }, []);
+  }, [currentRoute, isContactRoute]);
 
   useEffect(() => {
     if (!isOpen) return;

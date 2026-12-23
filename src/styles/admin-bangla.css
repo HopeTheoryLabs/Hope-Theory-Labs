@@ -116,7 +116,6 @@ html[lang="bn"] .blog-pill,
 html[lang="bn"] .blog-read-time,
 html[lang="bn"] .blog-admin-signin,
 html[lang="bn"] .blog-admin-signout,
-html[lang="bn"] .experience-intro-cue,
 [data-lang="bn"] h1,
 [data-lang="bn"] h2,
 [data-lang="bn"] h3,
@@ -147,8 +146,7 @@ html[lang="bn"] .experience-intro-cue,
 [data-lang="bn"] .blog-pill,
 [data-lang="bn"] .blog-read-time,
 [data-lang="bn"] .blog-admin-signin,
-[data-lang="bn"] .blog-admin-signout,
-[data-lang="bn"] .experience-intro-cue {
+[data-lang="bn"] .blog-admin-signout {
   letter-spacing: 0;
   text-transform: none;
 }
