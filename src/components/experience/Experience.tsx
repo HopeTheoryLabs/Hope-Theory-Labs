@@ -7,8 +7,8 @@ import { useNarrativeTracking } from './useNarrativeTracking';
 
 const ExperienceCanvas = lazy(() => import('./ExperienceCanvas'));
 
-export function Experience() {
-  useNarrativeTracking();
+export function Experience({ ambient = false }: { ambient?: boolean }) {
+  useNarrativeTracking(ambient);
   const mode = useExperienceMode();
   const reduced = useReducedMotion();
   const [plan, setPlan] = useState<{ tier: QualityTier; isSoftwareGl: boolean; introStart: number } | null>(() => {
@@ -78,7 +78,9 @@ export function Experience() {
   return (
     <>
       {plan && mode !== 'fallback' && (
-        <div className={`experience-layer${live ? ' is-live' : ''}`}>
+        <div
+          className={`experience-layer${live ? ' is-live' : ''}${ambient ? ' is-ambient' : ''}`}
+        >
           {activated && (
             <div aria-hidden="true">
               <ExperienceBoundary onError={handleFailure}>
@@ -95,7 +97,7 @@ export function Experience() {
               </ExperienceBoundary>
             </div>
           )}
-          {live && <NodeLabels />}
+          {live && !ambient && <NodeLabels />}
         </div>
       )}
     </>

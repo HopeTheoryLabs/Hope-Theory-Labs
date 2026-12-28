@@ -108,7 +108,8 @@ function Shell() {
   const [experienceCapable] = useState<boolean>(() => canRunWebGLExperience());
 
   const { route, workSlug } = location;
-  const showExperience = experienceCapable && (route === '/' || route === '/approach');
+  const isAmbientExperience = route !== '/' && route !== '/approach';
+  const showExperience = experienceCapable && route !== '/studio';
 
   useEffect(() => {
     document.title = getPageTitle(route, workSlug);
@@ -221,13 +222,13 @@ function Shell() {
         onNavigate={navigate}
         onPrefetch={prefetchRoute}
       />
-      <StudioAtmosphere />
+      <StudioAtmosphere showAmbientStars={route !== '/studio'} />
       {(route === '/' || route === '/approach') && (
         <NarrativeRail mode={route === '/' ? 'home' : 'approach'} />
       )}
       {showExperience && (
         <Suspense fallback={null}>
-          <Experience />
+          <Experience ambient={isAmbientExperience} />
         </Suspense>
       )}
 

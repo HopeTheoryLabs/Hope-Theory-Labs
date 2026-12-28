@@ -14,6 +14,10 @@ const FORBIDDEN_PATTERNS = [
   { label: '১৫,০০০', regex: /১৫[,\s]?০০০/ },
   { label: 'founding', regex: /\bfounding\b/i },
   { label: 'ফাউন্ডিং', regex: /ফাউন্ডিং/ },
+  { label: '/studio', regex: /\/studio\b/i },
+  { label: 'Studio Desk', regex: /Studio\s+Desk/i },
+  { label: 'Studio Dashboard', regex: /Studio\s+Dashboard/i },
+  { label: 'স্টুডিও ড্যাশবোর্ড', regex: /স্টুডিও\s+ড্যাশবোর্ড/ },
 ];
 let failures = 0;
 

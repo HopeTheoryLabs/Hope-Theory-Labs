@@ -17,14 +17,18 @@ export function FaqSection({ onNavigate, markerIndex = '007' }: FaqSectionProps)
   const isBn = lang === 'bn';
   const [activeFilter, setActiveFilter] = useState<FaqFilter>('all');
   const [openId, setOpenId] = useState<string | null>(faq.items[0]?.id ?? null);
+  const [showAllMobile, setShowAllMobile] = useState(false);
 
   const visibleItems = useMemo(
     () => filterFaqItems(faq.items, activeFilter),
     [faq.items, activeFilter],
   );
 
+  const hasMobileHidden = activeFilter === 'all' && !showAllMobile && visibleItems.length > 4;
+
   const handleFilterChange = (next: FaqFilter) => {
     setActiveFilter(next);
+    setShowAllMobile(false);
     const nextVisible = filterFaqItems(faq.items, next);
     if (!nextVisible.some((item) => item.id === openId)) {
       setOpenId(nextVisible[0]?.id ?? null);
@@ -79,11 +83,15 @@ export function FaqSection({ onNavigate, markerIndex = '007' }: FaqSectionProps)
         <ul className="faq-list" role="list">
           {visibleItems.map((item, idx) => {
             const isOpen = openId === item.id;
+            const isMobileExtra = hasMobileHidden && idx >= 4;
             const panelId = `faq-panel-${item.id}`;
             const triggerId = `faq-trigger-${item.id}`;
 
             return (
-              <li key={item.id} className={`faq-item${isOpen ? ' is-open' : ''}`}>
+              <li
+                key={item.id}
+                className={`faq-item${isOpen ? ' is-open' : ''}${isMobileExtra ? ' is-mobile-extra' : ''}`}
+              >
                 <h3 className="faq-question-heading">
                   <button
                     id={triggerId}
@@ -120,6 +128,20 @@ export function FaqSection({ onNavigate, markerIndex = '007' }: FaqSectionProps)
             );
           })}
         </ul>
+
+        {hasMobileHidden && (
+          <div className="faq-mobile-more-wrap">
+            <button
+              type="button"
+              className="faq-mobile-more-btn"
+              onClick={() => setShowAllMobile(true)}
+            >
+              {isBn
+                ? `সব ${visibleItems.length}টি প্রশ্ন দেখুন`
+                : `Show all ${visibleItems.length} questions`}
+            </button>
+          </div>
+        )}
 
         <div className="faq-footer">
           <p className="faq-footnote">{faq.footnote}</p>

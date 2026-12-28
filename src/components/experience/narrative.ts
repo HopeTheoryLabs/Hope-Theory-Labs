@@ -38,6 +38,17 @@ export function sceneDim(pp: number, intro: number) {
   return (1 - 0.55 * uF) * (1 - 0.86 * smoothstep(pp, 0.76, 0.90)) * smoothstep(intro, 0, 0.6);
 }
 
+export function ambientScrollProgress(
+  scrollY: number,
+  scrollHeight: number,
+  viewportHeight: number,
+): number {
+  const maxScroll = Math.max(0, scrollHeight - viewportHeight);
+  if (maxScroll <= 0 || !Number.isFinite(scrollY)) return 0.16;
+  const ratio = Math.min(1, Math.max(0, scrollY / maxScroll));
+  return 0.16 + ratio * 0.2;
+}
+
 export function hudIndex(up: number) {
   if (up < 0.5) return 0;
   if (up < 1.5) return 1;

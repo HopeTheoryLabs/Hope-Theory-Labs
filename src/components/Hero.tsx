@@ -1,12 +1,9 @@
-import { lazy, Suspense } from 'react';
 import { useExperienceMode } from './experience/mode';
 import { IntelligenceCore } from './IntelligenceCore';
 import { useContent, useLang } from './LanguageProvider';
 import { WhatsAppCta } from './WhatsAppCta';
 import { splitRevealWords } from '../utils/wordReveal';
 import { WordReveal } from './WordReveal';
-
-const LabsBackground = lazy(() => import('./LabsBackground'));
 
 export function Hero({ onNavigate }: { onNavigate: (href: string) => void }) {
   const content = useContent();
@@ -21,11 +18,6 @@ export function Hero({ onNavigate }: { onNavigate: (href: string) => void }) {
   return (
     <section id="top" className="hero-section" aria-labelledby="hero-heading">
       <div aria-hidden="true" className="hero-fallback" />
-      {mode === 'fallback' && (
-        <Suspense fallback={null}>
-          <LabsBackground />
-        </Suspense>
-      )}
       <div className="hero-grid hero-grid-html">
         <div key={lang} className="hero-copy scene-copy">
           <p className="eyebrow hero-fade-in">
@@ -73,8 +65,8 @@ export function Hero({ onNavigate }: { onNavigate: (href: string) => void }) {
         )}
       </div>
       <div className="hero-index" aria-hidden="true">
-        <span>HTL / 001</span>
-        <span>Dhaka · Bangladesh</span>
+        <span>{lang === 'bn' ? '০১ · ইঞ্জিনিয়ারিং স্টুডিও' : '01 · Engineering Studio'}</span>
+        <span>{lang === 'bn' ? 'ঢাকা · বাংলাদেশ · GMT+6' : 'Dhaka · Bangladesh · GMT+6'}</span>
       </div>
     </section>
   );

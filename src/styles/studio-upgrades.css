@@ -302,20 +302,19 @@
 .sandbox-approve-btn {
   min-height: 40px;
   padding: 8px 18px;
-  border: 0;
+  border: 1px solid var(--htl-brass-bright);
   border-radius: var(--radius-arch);
-  clip-path: var(--chamfer-xs);
-  background: linear-gradient(135deg, #e5c372 0%, #d8ae56 58%, #c7983b 100%);
-  color: #07090c;
+  background: var(--htl-brass-bright);
+  color: #090a0d;
   font: 600 13px/1.2 var(--font-sans);
   cursor: pointer;
-  transition: transform 200ms var(--ease-signature), filter 200ms var(--ease-signature);
+  transition: background-color 160ms var(--ease-signature), border-color 160ms var(--ease-signature);
 }
 
 .sandbox-approve-btn:hover,
 .sandbox-approve-btn:focus-visible {
-  transform: translateY(-1px);
-  filter: brightness(1.06);
+  background: #f2f0eb;
+  border-color: #f2f0eb;
 }
 
 .sandbox-flag-btn {
@@ -942,18 +941,19 @@
   flex: 1;
   min-height: 40px;
   padding: 8px 14px;
-  border: 0;
-  clip-path: var(--chamfer-xs);
-  background: linear-gradient(135deg, #e5c372 0%, #d8ae56 58%, #c7983b 100%);
-  color: #07090c;
+  border: 1px solid var(--htl-brass-bright);
+  border-radius: var(--radius-arch);
+  background: var(--htl-brass-bright);
+  color: #090a0d;
   font: 600 12.5px/1.2 var(--font-sans);
   cursor: pointer;
-  transition: filter 180ms ease;
+  transition: background-color 160ms var(--ease-signature), border-color 160ms var(--ease-signature);
 }
 
 .shonchoy-record-btn:hover:not(:disabled),
 .shonchoy-record-btn:focus-visible:not(:disabled) {
-  filter: brightness(1.06);
+  background: #f2f0eb;
+  border-color: #f2f0eb;
 }
 
 .shonchoy-record-btn:disabled {

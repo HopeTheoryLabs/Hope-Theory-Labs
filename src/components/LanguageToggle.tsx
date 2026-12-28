@@ -18,9 +18,11 @@ export function LanguageToggle() {
         onClick={() => setLang('en')}
         className={`lang-switch-btn${lang === 'en' ? ' is-active' : ''}`}
       >
-        {lang === 'en' && <span className="geo-tab-frame" aria-hidden="true" />}
-        <span className="geo-tab-label">EN</span>
+        EN
       </button>
+      <span className="lang-switch-sep" aria-hidden="true">
+        /
+      </span>
       <button
         type="button"
         aria-pressed={lang === 'bn'}
@@ -28,8 +30,7 @@ export function LanguageToggle() {
         onClick={() => setLang('bn')}
         className={`lang-switch-btn lang-switch-btn-bn${lang === 'bn' ? ' is-active' : ''}`}
       >
-        {lang === 'bn' && <span className="geo-tab-frame" aria-hidden="true" />}
-        <span className="geo-tab-label">বাংলা</span>
+        বাংলা
       </button>
     </span>
   );

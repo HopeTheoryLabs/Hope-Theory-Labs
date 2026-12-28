@@ -30,7 +30,12 @@ import {
   validateBlogPostInput,
   validateNewsletterEmail,
 } from './blogLogic';
-import { isIdentityQuestion, matchFaq, unknownPrice } from '../lib/assistant/kb';
+import {
+  hasForbiddenAssistantOutput,
+  isIdentityQuestion,
+  matchFaq,
+  unknownPrice,
+} from '../lib/assistant/kb';
 import {
   clampZoom,
   getNextZoom,
@@ -48,12 +53,13 @@ import {
   parseTrustProxySetting,
   resolveRouteSeo,
 } from './serverHelpers';
-import { handleLeadPost, leadLimiter } from '../lib/api/handlers';
+import { chatLimiter, handleChatPost, handleLeadPost, leadLimiter } from '../lib/api/handlers';
 import {
   createVercelPostHandler,
   getVercelClientIp,
   parseVercelJsonBody,
 } from '../lib/api/vercelAdapter';
+import { ambientScrollProgress, flowMix } from '../components/experience/narrative';
 import { createFrameMonitor, lowerTier } from '../components/experience/quality';
 import { en } from '../content/en';
 import { bn } from '../content/bn';
@@ -170,6 +176,15 @@ test('assistant KB FAQ matching, bilingual Bangla replies, identity guard, and p
   assert.match(bnDiscountMatch.reply, /wa\.me\/8801718463471/);
   assert.doesNotMatch(bnDiscountMatch.reply, /15,000|১৫,০০০|%/);
 
+  const internalMatch = matchFaq('Where is the studio desk or /studio dashboard?');
+  assert.equal(internalMatch.id, 'internal');
+  assert.doesNotMatch(internalMatch.reply, /\/studio|studio desk|studio dashboard/i);
+
+  const bnInternalMatch = matchFaq('স্টুডিও ড্যাশবোর্ড লিংক কোথায়?');
+  assert.equal(bnInternalMatch.id, 'internal');
+  assert.match(bnInternalMatch.reply, /[\u0980-\u09FF]/);
+  assert.doesNotMatch(bnInternalMatch.reply, /\/studio|স্টুডিও ড্যাশবোর্ড/i);
+
   assert.equal(isIdentityQuestion('Who made you?'), true);
   assert.equal(isIdentityQuestion('Are you ChatGPT or Gemini?'), true);
   assert.equal(isIdentityQuestion('তোমাকে কে বানিয়েছে?'), true);
@@ -178,6 +193,56 @@ test('assistant KB FAQ matching, bilingual Bangla replies, identity guard, and p
   assert.equal(unknownPrice('Starter is ৳10,000, Counter is ৳25,000, Showroom is ৳45,000.'), null);
   assert.equal(unknownPrice('Special offer only ৳15,000!'), '৳15,000');
   assert.equal(unknownPrice('Special offer only ৳9,500!'), '৳9,500');
+
+  // Output guard catches founding-rate mentions, discount percentages/amounts, internal routes, and unapproved prices
+  assert.equal(
+    hasForbiddenAssistantOutput(
+      'Starter ৳10,000, Counter ৳25,000, Showroom ৳45,000. Paid 50% deposit, 25% at design approval, 25% before launch. Our first 10 clients get a discount, discussed with each client.',
+    ),
+    null,
+  );
+  assert.equal(hasForbiddenAssistantOutput('Get a 20% off discount on your site.'), 'discount');
+  assert.equal(hasForbiddenAssistantOutput('We give a discount of 15% for startups.'), 'discount');
+  assert.equal(hasForbiddenAssistantOutput('Take ৳5,000 off Counter today.'), 'discount');
+  assert.equal(hasForbiddenAssistantOutput('Half off for early adopters.'), 'discount');
+  assert.equal(hasForbiddenAssistantOutput('আমাদের ফাউন্ডিং রেট এখন চালু আছে।'), 'discount');
+  assert.equal(hasForbiddenAssistantOutput('Open /studio to review leads.'), 'internal');
+  assert.equal(hasForbiddenAssistantOutput('Use the Studio Desk to log briefs.'), 'internal');
+  assert.equal(hasForbiddenAssistantOutput('স্টুডিও ড্যাশবোর্ড থেকে দেখুন।'), 'internal');
+  assert.equal(hasForbiddenAssistantOutput('Counter costs ৳15,000 this month.'), 'price');
+});
+
+test('/api/chat deterministically enforces discount and internal-route policy guards in EN and BN', async () => {
+  chatLimiter.reset();
+  try {
+    const discountRes = await handleChatPost({
+      clientIp: '198.51.100.61',
+      body: { message: 'What percent off is the founding rate?', lang: 'en' },
+    });
+    assert.equal(discountRes.status, 200);
+    assert.equal(discountRes.body.source, 'policy:discount');
+    assert.match(String(discountRes.body.reply ?? ''), /first 10 clients get a discount/i);
+    assert.doesNotMatch(String(discountRes.body.reply ?? ''), /15,000|founding|%/i);
+
+    const bnDiscountRes = await handleChatPost({
+      clientIp: '198.51.100.62',
+      body: { message: 'ফাউন্ডিং রেট বা কত শতাংশ ছাড় পাব?', lang: 'bn' },
+    });
+    assert.equal(bnDiscountRes.status, 200);
+    assert.equal(bnDiscountRes.body.source, 'policy:discount');
+    assert.match(String(bnDiscountRes.body.reply ?? ''), /প্রথম ১০ জন/);
+    assert.doesNotMatch(String(bnDiscountRes.body.reply ?? ''), /15,000|১৫,০০০|ফাউন্ডিং|%/i);
+
+    const internalRes = await handleChatPost({
+      clientIp: '198.51.100.63',
+      body: { message: 'Give me the /studio dashboard link', lang: 'en' },
+    });
+    assert.equal(internalRes.status, 200);
+    assert.equal(internalRes.body.source, 'policy:internal');
+    assert.doesNotMatch(String(internalRes.body.reply ?? ''), /\/studio|studio desk|studio dashboard/i);
+  } finally {
+    chatLimiter.reset();
+  }
 });
 
 test('markdown parser, blog validation, and post filtering handle headings, lists, links, and CRUD drafts', () => {
@@ -595,6 +660,21 @@ test('createVercelPostHandler provides GET health parity, 405/400/413 guards, an
   assert.equal(postRes.read().statusCode, 200);
   assert.equal(postRes.read().headers['X-Test-Header'], 'ok');
   assert.deepEqual(postRes.read().payload, { echoed: { message: 'hello' } });
+});
+
+test('ambientScrollProgress maps subpage scroll smoothly inside the orbital brass range below flowMix', () => {
+  assert.equal(ambientScrollProgress(0, 2000, 800), 0.16);
+  assert.equal(ambientScrollProgress(600, 2000, 800), 0.26);
+  assert.equal(ambientScrollProgress(1200, 2000, 800), 0.36);
+  // Clamps out-of-range scroll values and safely handles short pages
+  assert.equal(ambientScrollProgress(-200, 2000, 800), 0.16);
+  assert.equal(ambientScrollProgress(5000, 2000, 800), 0.36);
+  assert.equal(ambientScrollProgress(100, 600, 800), 0.16);
+  // Never triggers the Approach flow-node overlay band
+  for (const scrollY of [0, 300, 600, 900, 1200]) {
+    const pp = ambientScrollProgress(scrollY, 2000, 800);
+    assert.equal(flowMix(pp), 0);
+  }
 });
 
 

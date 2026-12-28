@@ -80,6 +80,40 @@ export function unknownPrice(text: string): string | null {
   return null;
 }
 
+const FORBIDDEN_DISCOUNT_OUTPUT_PATTERNS: readonly RegExp[] = [
+  /\bf[o]unding\b/i,
+  /ফ[া]উন্ডিং/,
+  /\b\d{1,3}\s*%\s*(?:off|discount|reduction|less|cheaper|ছাড়|ছাড়|ডিসকাউন্ট)/i,
+  /(?:discount|rebate|save|off|ছাড়|ছাড়|ডিসকাউন্ট)\s*(?:of\s*)?(?:\d{1,3}\s*%|৳\s*\d|\d[\d,]*\s*(?:taka|tk|bdt|টাকা))/i,
+  /(?:৳|\btaka\b|\bbdt\b)\s*\d[\d,]+\s*off/i,
+  /\b(?:half[- ]?price|half\s+off)\b/i,
+];
+
+const FORBIDDEN_INTERNAL_OUTPUT_PATTERNS: readonly RegExp[] = [
+  /\/stud[i]o\b/i,
+  /\bstud[i]o\s+(?:desk|dashboard)\b/i,
+  /স্টু[ড]িও\s+ড্যাশবোর্ড/,
+];
+
+export type ForbiddenOutputReason = 'price' | 'discount' | 'internal';
+
+/**
+ * Runtime guard applied to every assistant reply (LLM or fallback) before returning to visitors.
+ * Blocks unapproved prices, legacy rate mentions, discount math/percentages, and internal tool links.
+ */
+export function hasForbiddenAssistantOutput(text: string): ForbiddenOutputReason | null {
+  if (FORBIDDEN_INTERNAL_OUTPUT_PATTERNS.some((pattern) => pattern.test(text))) {
+    return 'internal';
+  }
+  if (FORBIDDEN_DISCOUNT_OUTPUT_PATTERNS.some((pattern) => pattern.test(text))) {
+    return 'discount';
+  }
+  if (unknownPrice(text)) {
+    return 'price';
+  }
+  return null;
+}
+
 export function hasBangla(text: string): boolean {
   return /[\u0980-\u09FF]/.test(text);
 }
@@ -103,6 +137,12 @@ export const IDENTITY_REPLY =
 export const IDENTITY_REPLY_BN =
   'আমি Hope Theory Labs-এর ওয়েবসাইট অ্যাসিস্ট্যান্ট। আমাদের ইঞ্জিনিয়ারিং সার্ভিস, AI অডিট ও ওয়েবসাইট প্যাকেজ সম্পর্কে আপনার প্রশ্নের উত্তর দিতে পারি। সরাসরি কথা বলতে আমাদের হোয়াটসঅ্যাপে মেসেজ করুন।';
 
+export const DISCOUNT_REPLY = `${en.pricing.earlyClientOffer} Message us on WhatsApp to discuss your project: ${WHATSAPP}`;
+export const DISCOUNT_REPLY_BN = `আমাদের প্রথম ১০ জন ক্লায়েন্ট ডিসকাউন্ট পাবেন। ডিসকাউন্টের পরিমাণ প্রতিটি ক্লায়েন্টের সাথে আলাদাভাবে আলোচনা করা হয়। আপনার প্রজেক্ট নিয়ে কথা বলতে হোয়াটসঅ্যাপে মেসেজ করুন: ${WHATSAPP}`;
+
+export const INTERNAL_TOOL_REPLY = `We don't share internal studio tools publicly. You can message us directly on WhatsApp to discuss your project: ${WHATSAPP}`;
+export const INTERNAL_TOOL_REPLY_BN = `অভ্যন্তরীণ স্টুডিও টুলগুলো পাবলিকভাবে শেয়ার করা হয় না। আপনার প্রজেক্ট নিয়ে সরাসরি কথা বলতে আমাদের হোয়াটসঅ্যাপে মেসেজ করুন: ${WHATSAPP}`;
+
 export const HANDOFF_REPLY = `${en.assistant.handoff} ${WHATSAPP}`;
 export const HANDOFF_REPLY_BN = `এই তথ্যটি আমার কাছে নেই। সরাসরি আমাদের হোয়াটসঅ্যাপে মেসেজ করুন: ${WHATSAPP}`;
 
@@ -110,10 +150,16 @@ type Rule = { id: string; test: RegExp; reply: string; replyBn: string };
 
 const RULES: Rule[] = [
   {
+    id: 'internal',
+    test: /\/stud[i]o\b|stud[i]o\s+(?:desk|dashboard)|admin\s+(?:panel|login|dashboard)|স্টু[ড]িও\s+ড্যাশবোর্ড/i,
+    reply: INTERNAL_TOOL_REPLY,
+    replyBn: INTERNAL_TOOL_REPLY_BN,
+  },
+  {
     id: 'discount',
-    test: /discount|offer|deal|promo|coupon|first\s*10|early[- ]?client|f[o]unding|ডিসকাউন্ট|ছাড়|ছাড়|অফার|ফ[া]উন্ডিং/i,
-    reply: `${en.pricing.earlyClientOffer} Message us on WhatsApp to discuss your project: ${WHATSAPP}`,
-    replyBn: `আমাদের প্রথম ১০ জন ক্লায়েন্ট ডিসকাউন্ট পাবেন। ডিসকাউন্টের পরিমাণ প্রতিটি ক্লায়েন্টের সাথে আলাদাভাবে আলোচনা করা হয়। আপনার প্রজেক্ট নিয়ে কথা বলতে হোয়াটসঅ্যাপে মেসেজ করুন: ${WHATSAPP}`,
+    test: /discount|offer|deal|promo|coupon|rebate|percent\s*off|%\s*off|special\s*rate|reduced\s*rate|early[- ]?(?:client|bird)|first\s*10|f[o]unding|ডিসকাউন্ট|ছাড়|ছাড়|অফার|ফ[া]উন্ডিং|কম\s*দাম/i,
+    reply: DISCOUNT_REPLY,
+    replyBn: DISCOUNT_REPLY_BN,
   },
   {
     id: 'contact',
@@ -188,6 +234,7 @@ export function buildSystemPrompt(): string {
     '- At most 90 words, plain sentences, no markdown, no bullet characters, no emoji.',
     '- Never invent prices, packages, discounts, timelines, clients, reviews, statistics or credentials.',
     '- If asked about discounts or offers, say only that our first 10 clients get a discount and the amount is discussed with each client, and invite them to message on WhatsApp. Never state, hint at or calculate a discount amount or percentage.',
+    '- Never mention or link to internal admin tools, private workspaces, or non-public routes.',
     '- Never say a call, meeting or booking is confirmed or created. Enquiries and bookings continue on WhatsApp.',
     '- Do not name anyone except the team members in the facts.',
     `- WhatsApp: ${WHATSAPP}. Email: ${EMAIL}.`,

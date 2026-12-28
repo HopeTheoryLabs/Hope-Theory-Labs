@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import type { Lang } from './LanguageProvider';
 import {
   WHATSAPP_QUICK_MESSAGES,
@@ -6,7 +6,7 @@ import {
   getDhakaTeamStatus,
 } from '../utils/whatsappLauncher';
 
-const HOVER_CLOSE_DELAY_MS = 200;
+const HOVER_CLOSE_DELAY_MS = 220;
 
 export function StickyWhatsApp({
   href,
@@ -29,6 +29,7 @@ export function StickyWhatsApp({
   const [now, setNow] = useState(() => new Date());
 
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
   const closeTimerRef = useRef<number | null>(null);
 
   const contactVisible =
@@ -36,6 +37,7 @@ export function StickyWhatsApp({
     (observedContact.route === currentRoute && observedContact.visible);
   const isOpen = !contactVisible && (hoverOpen || pinnedOpen);
   const dhakaStatus = getDhakaTeamStatus(now, lang);
+  const isBn = lang === 'bn';
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -119,6 +121,15 @@ export function StickyWhatsApp({
     }, HOVER_CLOSE_DELAY_MS);
   };
 
+  const handleMenuPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch' || !menuRef.current) return;
+    const rect = menuRef.current.getBoundingClientRect();
+    const x = Math.round(e.clientX - rect.left);
+    const y = Math.round(e.clientY - rect.top);
+    menuRef.current.style.setProperty('--wa-pointer-x', `${x}px`);
+    menuRef.current.style.setProperty('--wa-pointer-y', `${y}px`);
+  };
+
   const handleTriggerClick = () => {
     if (contactVisible) return;
     clearCloseTimer();
@@ -142,8 +153,17 @@ export function StickyWhatsApp({
     setPinnedOpen(false);
   };
 
-  const tooltipCopy =
-    lang === 'bn' ? 'আমাদের ঢাকা টিমের সাথে কথা বলুন' : 'Chat with our Dhaka team';
+  const tooltipCopy = isBn ? 'ঢাকা স্টুডিওর সাথে সরাসরি কথা বলুন' : 'Direct line to Dhaka';
+  const kickerCopy = isBn ? 'সরাসরি হোয়াটসঅ্যাপ' : 'Direct dispatch';
+  const headingCopy = isBn ? 'সরাসরি ইঞ্জিনিয়ারদের সাথে।' : 'Direct to the studio.';
+  const availabilityCopy = dhakaStatus.isOnline
+    ? dhakaStatus.responseEstimate
+      ? `${dhakaStatus.statusLabel} · ${dhakaStatus.responseEstimate}`
+      : dhakaStatus.statusLabel
+    : isBn
+      ? 'এখন অফলাইন · পরবর্তী কর্মদিবসে উত্তর পাবেন'
+      : 'Offline now · Replies next Dhaka morning';
+  const directNumberLabel = '01718463471';
 
   return (
     <div
@@ -155,48 +175,66 @@ export function StickyWhatsApp({
       onPointerLeave={handleWrapPointerLeave}
     >
       <div
+        ref={menuRef}
         id="floating-whatsapp-menu"
         role="dialog"
         aria-label={
-          lang === 'bn'
-            ? 'WhatsApp কুইক মেসেজ অপশন'
-            : 'WhatsApp quick message options'
+          isBn ? 'WhatsApp কুইক মেসেজ অপশন' : 'WhatsApp quick message options'
         }
         aria-hidden={!isOpen}
         className={`floating-whatsapp-menu ${isOpen ? 'is-visible' : ''}`}
+        style={
+          {
+            '--wa-pointer-x': '82%',
+            '--wa-pointer-y': '12%',
+          } as CSSProperties
+        }
+        onPointerMove={handleMenuPointerMove}
       >
         <div className="floating-whatsapp-menu-head">
-          <div className="floating-whatsapp-menu-status">
-            <span
-              className={`floating-whatsapp-status-dot ${
+          <div className="floating-whatsapp-menu-intro">
+            <div className="floating-whatsapp-menu-kicker">
+              <span>{kickerCopy}</span>
+              <span aria-hidden="true">·</span>
+              <span className="floating-whatsapp-menu-clock">
+                {dhakaStatus.dhakaTimeLabel}
+              </span>
+            </div>
+            <p className="floating-whatsapp-menu-title">{headingCopy}</p>
+            <p
+              className={`floating-whatsapp-menu-sub ${
                 dhakaStatus.isOnline ? 'is-online' : 'is-offline'
               }`}
-              aria-hidden="true"
-            />
-            <div>
-              <p className="floating-whatsapp-menu-title">
-                {lang === 'bn' ? 'কুইক মেসেজ বেছে নিন' : 'Choose a quick message'}
-              </p>
-              <p className="floating-whatsapp-menu-sub">{dhakaStatus.detailLabel}</p>
-            </div>
+            >
+              {availabilityCopy}
+            </p>
           </div>
           <button
             type="button"
             className="floating-whatsapp-menu-close"
             data-sound="off"
-            aria-label={
-              lang === 'bn' ? 'কুইক মেসেজ বন্ধ করুন' : 'Close quick messages'
-            }
+            aria-label={isBn ? 'কুইক মেসেজ বন্ধ করুন' : 'Close quick messages'}
             tabIndex={isOpen ? 0 : -1}
             onClick={handleCloseClick}
           >
-            ×
+            <svg
+              aria-hidden="true"
+              width="12"
+              height="12"
+              viewBox="0 0 12 12"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.35"
+              strokeLinecap="square"
+            >
+              <path d="M2 2l8 8M10 2L2 10" />
+            </svg>
           </button>
         </div>
 
         <ul className="floating-whatsapp-menu-list">
-          {WHATSAPP_QUICK_MESSAGES.map((item) => (
-            <li key={item.id}>
+          {WHATSAPP_QUICK_MESSAGES.map((item, idx) => (
+            <li key={item.id} className="floating-whatsapp-menu-item">
               <a
                 href={buildWhatsAppQuickMessageUrl(item.message, href)}
                 target="_blank"
@@ -206,19 +244,20 @@ export function StickyWhatsApp({
                 tabIndex={isOpen ? 0 : -1}
                 onClick={handleQuickMessageClick}
               >
-                <span className="floating-whatsapp-option-top">
-                  <span className="floating-whatsapp-option-tag">
-                    {item.tag[lang]}
+                <span className="floating-whatsapp-option-num" aria-hidden="true">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
+                <span className="floating-whatsapp-option-body">
+                  <span className="floating-whatsapp-option-tag">{item.tag[lang]}</span>
+                  <span className="floating-whatsapp-option-title">
+                    {item.title[lang]}
                   </span>
-                  <span className="floating-whatsapp-option-arrow" aria-hidden="true">
-                    ›
+                  <span className="floating-whatsapp-option-sub">
+                    {item.subtitle[lang]}
                   </span>
                 </span>
-                <span className="floating-whatsapp-option-title">
-                  {item.title[lang]}
-                </span>
-                <span className="floating-whatsapp-option-sub">
-                  {item.subtitle[lang]}
+                <span className="floating-whatsapp-option-arrow" aria-hidden="true">
+                  ↗
                 </span>
               </a>
             </li>
@@ -234,12 +273,13 @@ export function StickyWhatsApp({
           tabIndex={isOpen ? 0 : -1}
           onClick={handleQuickMessageClick}
         >
-          <span>
-            {lang === 'bn'
-              ? 'অথবা সরাসরি WhatsApp-এ লিখুন'
-              : 'Or open a blank WhatsApp chat'}
+          <span className="floating-whatsapp-direct-copy">
+            <span>{isBn ? 'সরাসরি চ্যাট খুলুন' : 'Open blank chat'}</span>
+            <span className="floating-whatsapp-direct-num">{directNumberLabel}</span>
           </span>
-          <span aria-hidden="true">→</span>
+          <span className="floating-whatsapp-direct-arrow" aria-hidden="true">
+            →
+          </span>
         </a>
       </div>
 
@@ -248,12 +288,6 @@ export function StickyWhatsApp({
         role="tooltip"
         className="floating-whatsapp-tooltip"
       >
-        <span
-          className={`floating-whatsapp-status-dot ${
-            dhakaStatus.isOnline ? 'is-online' : 'is-offline'
-          }`}
-          aria-hidden="true"
-        />
         <span className="floating-whatsapp-tooltip-text">{tooltipCopy}</span>
         <span
           className={`floating-whatsapp-tooltip-status ${
@@ -278,16 +312,21 @@ export function StickyWhatsApp({
         className={`floating-whatsapp ${isOpen ? 'is-open' : ''}`}
         onClick={handleTriggerClick}
       >
+        <span className="floating-whatsapp-rim" aria-hidden="true" />
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2"
+          strokeWidth="1.65"
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          <path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.7-5.2A8.5 8.5 0 1 1 21 12z" />
+          {isOpen ? (
+            <path d="M7 7l10 10M17 7L7 17" />
+          ) : (
+            <path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.7-5.2A8.5 8.5 0 1 1 21 12z" />
+          )}
         </svg>
       </button>
     </div>

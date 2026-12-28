@@ -1,13 +1,23 @@
 import { useEffect } from 'react';
-import { PROGRESS_ANCHORS, stageProgress } from './narrative';
+import { ambientScrollProgress, PROGRESS_ANCHORS, stageProgress } from './narrative';
 import { experienceActions, frameState, invalidateFrame } from './store';
 
 const REDUCED_QUERY = '(prefers-reduced-motion: reduce)';
 
 let cachedTops: number[] = [];
+let ambientMode = false;
 
 function computeScrollProgress(scrollY: number) {
   frameState.scrollY = scrollY;
+  if (ambientMode) {
+    const docHeight =
+      typeof document !== 'undefined' ? document.documentElement.scrollHeight : 0;
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 0;
+    frameState.ppTarget = ambientScrollProgress(scrollY, docHeight, vh);
+    frameState.t = 0;
+    return;
+  }
+
   frameState.ppTarget = stageProgress(scrollY, cachedTops);
 
   const sections = frameState.sections;
@@ -28,6 +38,13 @@ export function measureSections() {
   const scrollY = window.scrollY;
   frameState.vh = window.innerHeight;
   frameState.vw = window.innerWidth;
+
+  if (ambientMode) {
+    frameState.sections = [];
+    cachedTops = [];
+    computeScrollProgress(scrollY);
+    return;
+  }
 
   const sections = [];
   const tops: number[] = [];
@@ -50,7 +67,13 @@ export function measureSections() {
   computeScrollProgress(scrollY);
 }
 
-export function useNarrativeTracking() {
+export function useNarrativeTracking(ambient = false) {
+  useEffect(() => {
+    ambientMode = ambient;
+    measureSections();
+    invalidateFrame();
+  }, [ambient]);
+
   useEffect(() => {
     const reduced = window.matchMedia(REDUCED_QUERY);
     experienceActions.setReducedMotion(reduced.matches);
@@ -68,7 +91,7 @@ export function useNarrativeTracking() {
     };
 
     const onScroll = () => {
-      if (cachedTops.length === 0) {
+      if (!ambientMode && cachedTops.length === 0) {
         measureSections();
       } else {
         computeScrollProgress(window.scrollY);
@@ -91,7 +114,7 @@ export function useNarrativeTracking() {
     };
 
     const onPointerDown = (e: PointerEvent) => {
-      if (blockTarget(e.target)) return;
+      if (ambientMode || blockTarget(e.target)) return;
       pd = true;
       px = e.clientX;
       mv = 0;
@@ -101,7 +124,7 @@ export function useNarrativeTracking() {
       frameState.pointer.x = e.clientX / window.innerWidth - 0.5;
       frameState.pointer.y = e.clientY / window.innerHeight - 0.5;
       frameState.pointer.active = e.pointerType !== 'touch';
-      if (pd && e.pointerType === 'mouse') {
+      if (!ambientMode && pd && e.pointerType === 'mouse') {
         const dx = e.clientX - px;
         px = e.clientX;
         mv += Math.abs(dx);
@@ -111,7 +134,7 @@ export function useNarrativeTracking() {
     };
 
     const onPointerUp = (e: PointerEvent) => {
-      if (pd && mv < 6 && !blockTarget(e.target) && !reduced.matches) {
+      if (!ambientMode && pd && mv < 6 && !blockTarget(e.target) && !reduced.matches) {
         frameState.burstScreen = { x: e.clientX, y: e.clientY };
         invalidateFrame();
       }

@@ -197,8 +197,8 @@
 
 .home-packages-bar:hover,
 .home-packages-bar:focus-within {
-  border-color: rgba(216, 174, 86, 0.52);
-  box-shadow: 0 16px 36px -20px rgba(0, 0, 0, 0.75), 0 0 22px -10px rgba(184, 137, 47, 0.28);
+  border-color: var(--card-glow-border);
+  background: var(--card-surface-hover);
 }
 
 .home-packages-text {
@@ -526,27 +526,6 @@
   gap: 18px 28px;
 }
 
-@media (max-width: 980px) {
-  .home-pillars-grid,
-  .about-principles,
-  .work-more-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .home-overview-split,
-  .services-detail-top {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 640px) {
-  .home-pillars-grid,
-  .home-work-grid,
-  .about-principles,
-  .work-more-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* Case study & service blueprint preview triggers */
 .services-detail-top {
   display: grid;
@@ -564,6 +543,31 @@
   width: 100%;
   max-width: 460px;
   justify-self: end;
+}
+
+@media (max-width: 980px) {
+  .home-pillars-grid,
+  .about-principles,
+  .work-more-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-overview-split,
+  .services-detail-top {
+    grid-template-columns: 1fr;
+  }
+  .service-diagram-card {
+    max-width: 100%;
+    justify-self: stretch;
+  }
+}
+
+@media (max-width: 640px) {
+  .home-pillars-grid,
+  .home-work-grid,
+  .about-principles,
+  .work-more-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .diagram-preview-trigger,
@@ -594,8 +598,6 @@
 .game-preview-trigger:hover .game-preview-bezel,
 .game-preview-trigger:focus-visible .game-preview-bezel {
   border-color: var(--card-glow-border);
-  box-shadow: var(--card-glow-shadow);
-  transform: translateY(-3px);
 }
 
 .diagram-preview-svg {
@@ -609,27 +611,26 @@
   position: absolute;
   right: 12px;
   bottom: 12px;
-  padding: 6px 11px;
-  border: 1px solid rgba(216, 174, 86, 0.6);
+  padding: 5px 10px;
+  border: 1px solid rgba(212, 168, 79, 0.52);
   border-radius: var(--radius-arch);
-  clip-path: var(--chamfer-xs);
-  background: rgba(7, 9, 12, 0.92);
-  color: #eef0f2;
-  font: 500 11px var(--font-jetbrains-mono), monospace;
-  letter-spacing: 0.08em;
+  background: rgba(9, 10, 13, 0.94);
+  color: #f2f0eb;
+  font: 500 10.5px var(--font-jetbrains-mono), monospace;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   pointer-events: none;
   transition:
-    background-color 200ms var(--ease-signature),
-    color 200ms var(--ease-signature),
-    border-color 200ms var(--ease-signature);
+    background-color 180ms var(--ease-signature),
+    color 180ms var(--ease-signature),
+    border-color 180ms var(--ease-signature);
 }
 
 .diagram-preview-trigger:hover .preview-expand-chip,
 .game-preview-trigger:hover .preview-expand-chip {
   background: var(--htl-brass-bright);
-  border-color: var(--htl-brass-glow);
-  color: #07090c;
+  border-color: var(--htl-brass-bright);
+  color: #090a0d;
 }
 
 .diagram-preview-foot {
@@ -657,22 +658,11 @@
   border: 0;
   background: transparent;
   color: var(--htl-brass-bright);
-  font: 500 12.5px var(--font-jetbrains-mono), monospace;
-  letter-spacing: 0.05em;
+  font: 500 12px var(--font-jetbrains-mono), monospace;
+  letter-spacing: 0.06em;
   cursor: pointer;
   white-space: nowrap;
-  transition: color 200ms var(--ease-signature);
-}
-
-.diagram-inline-btn::before {
-  content: '';
-  width: 5px;
-  height: 5px;
-  flex: none;
-  border: 1px solid var(--htl-brass-bright);
-  background: transparent;
-  transform: rotate(45deg);
-  transition: transform 200ms var(--ease-signature), background-color 180ms var(--ease-signature), border-color 180ms var(--ease-signature);
+  transition: color 180ms var(--ease-signature);
 }
 
 .diagram-inline-btn::after {
@@ -682,23 +672,16 @@
   right: 0;
   bottom: 4px;
   height: 1px;
-  background: var(--htl-brass-glow);
+  background: var(--htl-brass-bright);
   transform-origin: left center;
   transform: scaleX(0.32);
   opacity: 0.65;
-  transition: transform 220ms var(--ease-signature), opacity 200ms var(--ease-signature);
+  transition: transform 200ms var(--ease-signature), opacity 180ms var(--ease-signature);
 }
 
 .diagram-inline-btn:hover,
 .diagram-inline-btn:focus-visible {
-  color: #fff6df;
-}
-
-.diagram-inline-btn:hover::before,
-.diagram-inline-btn:focus-visible::before {
-  background: var(--htl-brass-glow);
-  border-color: var(--htl-brass-glow);
-  transform: rotate(135deg);
+  color: #f2f0eb;
 }
 
 .diagram-inline-btn:hover::after,

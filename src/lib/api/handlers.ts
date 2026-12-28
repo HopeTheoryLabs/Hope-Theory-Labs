@@ -2,14 +2,18 @@ import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { en } from '../../content/en';
 import {
   buildSystemPrompt,
+  DISCOUNT_REPLY,
+  DISCOUNT_REPLY_BN,
   HANDOFF_REPLY,
   HANDOFF_REPLY_BN,
   hasBangla,
+  hasForbiddenAssistantOutput,
   IDENTITY_REPLY,
   IDENTITY_REPLY_BN,
+  INTERNAL_TOOL_REPLY,
+  INTERNAL_TOOL_REPLY_BN,
   isIdentityQuestion,
   matchFaq,
-  unknownPrice,
   WHATSAPP,
 } from '../assistant/kb';
 import { createRateLimiter, fingerprintIp } from '../../utils/serverHelpers';
@@ -291,13 +295,13 @@ export async function handleChatPost(params: {
     }
 
     const policyMatch = matchFaq(last.content);
-    if (policyMatch.id === 'discount') {
-      logEvent('chat.discount_guard', { lang });
+    if (policyMatch.id === 'discount' || policyMatch.id === 'internal') {
+      logEvent(`chat.${policyMatch.id}_guard`, { lang });
       return {
         status: 200,
         body: {
           reply: policyMatch.reply,
-          source: 'policy:discount',
+          source: `policy:${policyMatch.id}`,
           lang,
         },
       };
@@ -318,10 +322,17 @@ export async function handleChatPost(params: {
       source = `faq:${faq.id}`;
     }
 
-    if (unknownPrice(reply)) {
-      logEvent('chat.price_guard', { source });
-      reply = lang === 'bn' ? HANDOFF_REPLY_BN : HANDOFF_REPLY;
-      source = 'guard';
+    const blockedReason = hasForbiddenAssistantOutput(reply);
+    if (blockedReason) {
+      logEvent('chat.output_guard', { source, reason: blockedReason });
+      if (blockedReason === 'discount') {
+        reply = lang === 'bn' ? DISCOUNT_REPLY_BN : DISCOUNT_REPLY;
+      } else if (blockedReason === 'internal') {
+        reply = lang === 'bn' ? INTERNAL_TOOL_REPLY_BN : INTERNAL_TOOL_REPLY;
+      } else {
+        reply = lang === 'bn' ? HANDOFF_REPLY_BN : HANDOFF_REPLY;
+      }
+      source = `guard:${blockedReason}`;
     }
 
     const clean = sanitizeReply(reply) || (lang === 'bn' ? HANDOFF_REPLY_BN : HANDOFF_REPLY);
