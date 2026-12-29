@@ -1,19 +1,16 @@
-import { useState, type MouseEvent } from 'react';
+import { type MouseEvent } from 'react';
 import {
   formatReadTimeLabel,
   getFeaturedOrLatestPosts,
   getPostCategory,
   INITIAL_BLOG_POSTS,
 } from '../utils/blogLogic';
-import { getDhakaTeamStatus } from '../utils/whatsappLauncher';
 import { ArtifactDeck } from './ArtifactDeck';
 import { CapabilityProofDrawer } from './CapabilityProofDrawer';
 import { useContent, useLang } from './LanguageProvider';
 import { SectionMarker } from './SectionMarker';
 import { WhatsAppCta } from './WhatsAppCta';
 
-const FOUNDER_PORTRAIT_WEBP = '/assets/aistudio/Smiling_portrait_with_soft_lighting_23cfe8ae.webp';
-const FOUNDER_PORTRAIT_SRC = '/assets/aistudio/Smiling_portrait_with_soft_lighting_23cfe8ae.png';
 
 interface HomeOverviewProps {
   onNavigate: (href: string) => void;
@@ -26,58 +23,20 @@ export function HomeOverview({ onNavigate, onPrefetch }: HomeOverviewProps) {
   const isBn = lang === 'bn';
   const { services, work, about } = content;
   const latestNotes = getFeaturedOrLatestPosts(INITIAL_BLOG_POSTS, 3);
-  const [studioImgError, setStudioImgError] = useState(false);
-  const dhakaStatus = getDhakaTeamStatus(new Date(), lang);
-
-  const proofMetrics = isBn
-    ? [
-        { value: '৬টি', label: 'মূল ইঞ্জিনিয়ারিং সেবা' },
-        { value: '৫০ / ২৫ / ২৫', label: 'স্বচ্ছ মাইলস্টোন পেমেন্ট' },
-        { value: '১০০%', label: 'ক্লায়েন্ট কোড ও ডোমেইন মালিকানা' },
-        { value: 'ঢাকা · সরাসরি', label: 'নির্মাতাদের সাথে কাজ, কোনো অ্যাকাউন্ট লেয়ার নয়' },
-      ]
-    : [
-        { value: '06', label: 'Core engineering capabilities' },
-        { value: '50 / 25 / 25', label: 'Transparent milestone billing' },
-        { value: '100%', label: 'Client code & domain ownership' },
-        { value: 'Dhaka · Direct', label: 'Builders in the room, zero account layers' },
-      ];
-
-  const studioStandards = isBn
-    ? [
-        {
-          kicker: '০১ · সরাসরি নেতৃত্ব',
-          title: 'প্রতিষ্ঠাতা ও সিনিয়র ইঞ্জিনিয়ার সরাসরি ডেলিভারিতে',
-          detail: 'যিনি ডিসকভারি ও আর্কিটেকচার ডিজাইন করেন, তিনিই প্রোডাকশন কোড ও হ্যান্ডওভার পরিচালনা করেন।',
-        },
-        {
-          kicker: '০২ · নিরাপদ AI আর্কিটেকচার',
-          title: 'প্রোডাকশন গার্ডরেইল ও মানুষের অনুমোদন',
-          detail: 'বাস্তব ERP, Workspace ও ডেটাবেসে অটোমেশন যুক্ত হয় স্পষ্ট অডিট লগ এবং হিউম্যান-ইন-দ্য-লুপ নিয়ন্ত্রণসহ।',
-        },
-        {
-          kicker: '০৩ · পূর্ণ মালিকানা ও সময়সীমা',
-          title: 'প্রথম দিন থেকেই GitHub, ক্লাউড ও API কী আপনার',
-          detail: 'কোনো ভেন্ডর লক-ইন নেই—প্রতিটি প্রজেক্ট স্থির মাইলস্টোন ও BST + গ্লোবাল ওভারল্যাপ সাপোর্টে সম্পন্ন হয়।',
-        },
-      ]
-    : [
-        {
-          kicker: '01 · Direct technical leadership',
-          title: 'Founder-led discovery through production deployment',
-          detail: 'The engineers mapping your operational bottlenecks are the same engineers writing, testing, and shipping the code.',
-        },
-        {
-          kicker: '02 · Production AI discipline',
-          title: 'Human approval gates on live operational tools',
-          detail: 'Automation integrates cleanly with your existing ERP, Google Workspace, and databases—with explicit audit trails.',
-        },
-        {
-          kicker: '03 · Zero lock-in ownership',
-          title: '100% client GitHub repos, cloud accounts, and keys',
-          detail: 'Fixed milestone scopes (50/25/25) with Dhaka BST responsiveness and clean afternoon overlap for EU and UK teams.',
-        },
-      ];
+  const proofMetrics = [
+    { value: services.pillars.length, label: isBn ? 'সেবা' : 'Service areas' },
+    { value: work.cases.length, label: isBn ? 'উদাহরণ' : 'Examples' },
+    { value: isBn ? '১৫ মিনিট' : '15 min', label: isBn ? 'পরিচিতি' : 'Introduction' },
+    { value: 'UTC+6', label: isBn ? 'ঢাকা' : 'Dhaka' },
+  ];
+  const studioStandards = [
+    { kicker: '01', title: isBn ? 'কাজ' : 'Scope',
+      detail: isBn ? 'প্রথমে একটি কাজ বাছুন।' : 'Choose one workflow to review.' },
+    { kicker: '02', title: isBn ? 'যাচাই' : 'Review',
+      detail: isBn ? 'মানুষ কোন সিদ্ধান্ত নেবে তা ঠিক করুন।' : 'Identify the decisions a person must approve.' },
+    { kicker: '03', title: isBn ? 'হস্তান্তর' : 'Handover',
+      detail: isBn ? 'অ্যাক্সেস ও সহায়তার শর্ত লিখে নিন।' : 'Agree on account access and support in writing.' },
+  ];
 
   const handleNav = (e: MouseEvent<HTMLAnchorElement>, href: string) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -125,7 +84,7 @@ export function HomeOverview({ onNavigate, onPrefetch }: HomeOverviewProps) {
             </div>
           </div>
 
-          <dl className="studio-proof-strip" aria-label={isBn ? 'স্টুডিওর মূল নিশ্চয়তা' : 'Studio guarantees'}>
+          <dl className="studio-proof-strip" aria-label={isBn ? 'স্টুডিও পরিচিতি' : 'Studio overview'}>
             {proofMetrics.map((metric) => (
               <div key={metric.label} className="studio-proof-item">
                 <dt>{metric.label}</dt>
@@ -177,7 +136,7 @@ export function HomeOverview({ onNavigate, onPrefetch }: HomeOverviewProps) {
             >
               {isBn
                 ? `সব ${work.cases.length}টি কেস স্টাডি দেখুন`
-                : `Explore all ${work.cases.length} case studies`}{' '}
+                : `Explore all ${work.cases.length} examples`}{' '}
               <span aria-hidden="true">›</span>
             </a>
           </div>
@@ -197,42 +156,17 @@ export function HomeOverview({ onNavigate, onPrefetch }: HomeOverviewProps) {
         </div>
       </div>
 
-      {/* 3. Dedicated Founder Credibility & Dhaka Studio Proof Block */}
+      {/* 3. Studio approach */}
       <div id="dhaka-studio-proof" className="home-overview-inner home-overview-after-paper scene-copy">
         <div className="founder-proof-block">
           <figure className="founder-proof-media">
-            {!studioImgError ? (
-              <picture>
-                <source srcSet={FOUNDER_PORTRAIT_WEBP} type="image/webp" />
-                <img
-                  src={FOUNDER_PORTRAIT_SRC}
-                  alt={
-                    isBn
-                      ? 'ফাহাদ ইব্রাহিম — প্রতিষ্ঠাতা, Hope Theory Labs, ঢাকা'
-                      : 'Fahad Ibrahim — Founder, Hope Theory Labs, Dhaka'
-                  }
-                  className="founder-proof-img"
-                  loading="lazy"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                  onError={() => setStudioImgError(true)}
-                />
-              </picture>
-            ) : (
-              <div className="artifact-slide-fallback">
-                <span>Dhaka · Engineering Studio</span>
-                <strong>Hope Theory Labs</strong>
-              </div>
-            )}
-            <figcaption className="founder-proof-caption">
-              <span>{isBn ? 'ফাহাদ ইব্রাহিম · প্রতিষ্ঠাতা (GMT+6)' : 'Fahad Ibrahim · Founder (GMT+6)'}</span>
-              <span>{dhakaStatus.statusLabel} · {dhakaStatus.dhakaTimeLabel}</span>
-            </figcaption>
+            <img src="/icon.svg" alt="" width="180" height="180" loading="lazy" />
+            <figcaption>Hope Theory Labs · {isBn ? 'ঢাকা' : 'Dhaka'}</figcaption>
           </figure>
 
           <div className="founder-proof-copy">
             <p className="eyebrow">
-              {isBn ? 'প্রতিষ্ঠাতা ও ঢাকা স্টুডিও প্রমাণ' : 'Founder Credibility · Dhaka Engineering Studio'}
+              {isBn ? 'আমাদের স্টুডিও · ঢাকা' : 'Our studio · Dhaka'}
             </p>
             <h3>{about.heading}</h3>
             <p className="founder-proof-lead">{about.text}</p>
@@ -291,7 +225,7 @@ export function HomeOverview({ onNavigate, onPrefetch }: HomeOverviewProps) {
             <div>
               <p className="eyebrow">{isBn ? 'স্টুডিও জার্নাল · ইঞ্জিনিয়ারিং নোটস' : 'Studio Journal · Engineering Notes'}</p>
               <h3 className="home-journal-heading">
-                {isBn ? 'বাস্তব প্রোডাকশন অভিজ্ঞতা থেকে লেখা নোট।' : 'Field notes from building production software in Dhaka.'}
+                {isBn ? 'বাস্তব প্রোডাকশন অভিজ্ঞতা থেকে লেখা নোট।' : 'Field notes on software design in Dhaka.'}
               </h3>
             </div>
             <a

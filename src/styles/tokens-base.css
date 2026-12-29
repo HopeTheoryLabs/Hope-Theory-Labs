@@ -5,11 +5,11 @@
 }
 
 :root {
-  --htl-night: #090a0d;
-  --htl-deep-ink: #111318;
+  --htl-night: #07090c;
+  --htl-deep-ink: #0f1b2d;
   --htl-brass: #b8892f;
   --htl-brass-deep: #8a6420;
-  --htl-paper: #f6f3ec;
+  --htl-paper: #f8f6f1;
   --surface-page: var(--htl-night);
   --surface-panel: var(--htl-deep-ink);
   --surface-raised: #171a21;
@@ -17,10 +17,10 @@
   --ink-muted: #9aa2b0;
   --line: #23262f;
   --hairline: rgba(242, 240, 235, 0.11);
-  --font-instrument-sans: "Plus Jakarta Sans";
-  --font-newsreader: "Fraunces";
+  --font-instrument-sans: "Instrument Sans Variable";
+  --font-newsreader: "Newsreader Variable";
   --font-hind-siliguri: "Hind Siliguri";
-  --font-jetbrains-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --font-jetbrains-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --ease-signature: cubic-bezier(0.16, 1, 0.3, 1);
   --motion-ms: 520ms;
   --color-ink: var(--htl-night);
@@ -284,7 +284,7 @@ summary {
 }
 
 html.nogl body {
-  background: radial-gradient(ellipse at 70% 40%, #15171e 0, #0b0b0d 62%);
+  background: radial-gradient(ellipse at 70% 40%, #15171e 0, #07090c 62%);
 }
 
 html.nogl .flow-label-layer,

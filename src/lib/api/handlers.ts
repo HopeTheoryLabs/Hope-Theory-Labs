@@ -59,7 +59,7 @@ async function askGroq(
   turns: Array<{ role: 'user' | 'assistant'; content: string }>,
   system: string,
 ): Promise<string | null> {
-  const key = process.env.GROQ_API_KEY?.trim();
+  const key = process.env.ENABLE_REMOTE_AI === 'true' && process.env.GROQ_API_KEY?.trim();
   if (!key) return null;
   try {
     const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -125,7 +125,7 @@ async function askGemini(
   turns: Array<{ role: 'user' | 'assistant'; content: string }>,
   system: string,
 ): Promise<string | null> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const apiKey = process.env.ENABLE_REMOTE_AI === 'true' && process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) return null;
   try {
     const ai = getGeminiClient(apiKey);

@@ -165,14 +165,14 @@ test('assistant KB FAQ matching, bilingual Bangla replies, identity guard, and p
 
   const discountMatch = matchFaq('Do you have a discount or early offer?');
   assert.equal(discountMatch.id, 'discount');
-  assert.match(discountMatch.reply, /first 10 clients get a discount/i);
-  assert.match(discountMatch.reply, /discussed with each client/i);
+  assert.doesNotMatch(discountMatch.reply, /discount|first 10/i);
+  assert.match(discountMatch.reply, /scope/i);
   assert.match(discountMatch.reply, /WhatsApp/i);
   assert.doesNotMatch(discountMatch.reply, /15,000|%/);
 
   const bnDiscountMatch = matchFaq('কোনো ডিসকাউন্ট বা অফার আছে?');
   assert.equal(bnDiscountMatch.id, 'discount');
-  assert.match(bnDiscountMatch.reply, /প্রথম ১০ জন/);
+  assert.doesNotMatch(bnDiscountMatch.reply, /প্রথম ১০ জন|ডিসকাউন্ট/);
   assert.match(bnDiscountMatch.reply, /wa\.me\/8801718463471/);
   assert.doesNotMatch(bnDiscountMatch.reply, /15,000|১৫,০০০|%/);
 
@@ -197,7 +197,7 @@ test('assistant KB FAQ matching, bilingual Bangla replies, identity guard, and p
   // Output guard catches founding-rate mentions, discount percentages/amounts, internal routes, and unapproved prices
   assert.equal(
     hasForbiddenAssistantOutput(
-      'Starter ৳10,000, Counter ৳25,000, Showroom ৳45,000. Paid 50% deposit, 25% at design approval, 25% before launch. Our first 10 clients get a discount, discussed with each client.',
+      'Starter ৳10,000, Counter ৳25,000, Showroom ৳45,000. Paid 50% deposit, 25% at design approval, 25% before launch.',
     ),
     null,
   );
@@ -221,7 +221,7 @@ test('/api/chat deterministically enforces discount and internal-route policy gu
     });
     assert.equal(discountRes.status, 200);
     assert.equal(discountRes.body.source, 'policy:discount');
-    assert.match(String(discountRes.body.reply ?? ''), /first 10 clients get a discount/i);
+    assert.doesNotMatch(String(discountRes.body.reply), /first 10|discount/i);
     assert.doesNotMatch(String(discountRes.body.reply ?? ''), /15,000|founding|%/i);
 
     const bnDiscountRes = await handleChatPost({
@@ -230,7 +230,7 @@ test('/api/chat deterministically enforces discount and internal-route policy gu
     });
     assert.equal(bnDiscountRes.status, 200);
     assert.equal(bnDiscountRes.body.source, 'policy:discount');
-    assert.match(String(bnDiscountRes.body.reply ?? ''), /প্রথম ১০ জন/);
+    assert.doesNotMatch(String(bnDiscountRes.body.reply), /প্রথম ১০ জন|ডিসকাউন্ট/);
     assert.doesNotMatch(String(bnDiscountRes.body.reply ?? ''), /15,000|১৫,০০০|ফাউন্ডিং|%/i);
 
     const internalRes = await handleChatPost({

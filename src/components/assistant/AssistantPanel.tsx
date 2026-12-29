@@ -1,3 +1,4 @@
+import { deliverLead } from '../../utils/deliverLead';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AssistantCopy } from '../../content/types';
 import { matchFaq } from '../../lib/assistant/kb';
@@ -205,47 +206,11 @@ export default function AssistantPanel({ copy, whatsapp, email, calcomUrl, onClo
     setSaving(true);
     setNote(null);
     const lang = hasBangla(`${form.name} ${form.contact} ${form.need}`) ? 'bn' : 'en';
-    let firestoreSaved = false;
-    try {
-      if (!honeypot.trim()) {
-        const { submitLeadToFirestore } = await import('../../lib/firestoreStore');
-        firestoreSaved = await submitLeadToFirestore({
-          name: form.name,
-          contact: form.contact,
-          need: form.need,
-          lang,
-        });
-      }
-
-      const response = await fetch('/api/lead', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          name: form.name,
-          contact: form.contact,
-          need: form.need,
-          lang,
-          website: honeypot,
-        }),
-      });
-      const data = (await response.json().catch(() => null)) as {
-        ok?: boolean;
-        notified?: boolean;
-      } | null;
-      if (firestoreSaved || (response.ok && data?.notified)) {
-        setNote({ kind: 'saved', text: copy.enquiry.saved });
-      } else {
-        setNote({ kind: 'failed', text: copy.enquiry.saveFailed });
-      }
-    } catch {
-      if (firestoreSaved) {
-        setNote({ kind: 'saved', text: copy.enquiry.saved });
-      } else {
-        setNote({ kind: 'failed', text: copy.enquiry.saveFailed });
-      }
-    } finally {
-      setSaving(false);
-    }
+    const { saved, notified } = await deliverLead({ ...form, lang, website: honeypot });
+    setNote(saved || notified
+      ? { kind: 'saved', text: copy.enquiry.saved }
+      : { kind: 'failed', text: copy.enquiry.saveFailed });
+    setSaving(false);
   };
 
   const stepQuestion =

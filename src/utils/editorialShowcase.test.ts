@@ -39,7 +39,7 @@ test('getWorkLensTabs returns 3 distinct perspectives in English and Bangla', ()
     bnTabs.map((t) => t.id),
     ['client', 'architecture', 'impact'],
   );
-  assert.equal(enTabs[0].label, 'Client View');
+  assert.equal(enTabs[0].label, 'Use case');
   assert.notEqual(bnTabs[0].label, enTabs[0].label);
 });
 

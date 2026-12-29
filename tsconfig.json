@@ -23,6 +23,7 @@
     },
     "allowImportingTsExtensions": true,
     "noFallthroughCasesInSwitch": true,
+    "strict": true,
     "noImplicitReturns": true,
     "noEmit": true
   },

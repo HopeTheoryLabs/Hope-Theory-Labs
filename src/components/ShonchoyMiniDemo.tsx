@@ -59,7 +59,7 @@ export function ShonchoyMiniDemo({ isBn, onInspectDiagram }: ShonchoyMiniDemoPro
           <span className="shonchoy-brand">সঞ্চয় · SHONCHOY</span>
           <div className="shonchoy-top-right">
             <span className="shonchoy-sample-note">
-              {isBn ? 'অফলাইন-প্রথম পিওএস' : 'Offline-first POS'}
+              {isBn ? 'নমুনা তথ্য' : 'Sample data only'}
             </span>
             <button
               type="button"

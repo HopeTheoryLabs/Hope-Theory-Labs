@@ -827,7 +827,7 @@
   padding: 10px 14px;
   border-radius: var(--radius-arch);
   border: 1px solid rgba(242, 240, 235, 0.18);
-  background: #090a0d;
+  background: #07090c;
   color: var(--ink);
   font: 400 14.5px var(--font-instrument-sans), sans-serif;
   transition: border-color 150ms var(--ease-signature);
@@ -894,7 +894,7 @@
   z-index: 2;
   padding: 44px clamp(24px, 6vw, 96px) calc(env(safe-area-inset-bottom, 0px) + 40px);
   border-top: 1px solid var(--site-line);
-  background: #090a0d;
+  background: #07090c;
   color: var(--ink-muted);
   font-size: 13.5px;
 }

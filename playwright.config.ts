@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import fs from 'node:fs';
 
-const headlessShell = '/ms-playwright/chrome-headless-shell-linux64/chrome-headless-shell';
+const headlessShell = process.env.CHROMIUM_PATH || '/ms-playwright/chrome-headless-shell-linux64/chrome-headless-shell';
 const launchOptions = fs.existsSync(headlessShell) ? { executablePath: headlessShell } : undefined;
 
 export default defineConfig({

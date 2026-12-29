@@ -407,7 +407,7 @@ html.footer-in-view .narrative-rail {
 .hero-fallback {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 76% 42%, #141720 0, #090a0d 60%);
+  background: radial-gradient(ellipse at 76% 42%, #141720 0, #07090c 60%);
   pointer-events: none;
   transition: opacity 1.4s ease;
 }

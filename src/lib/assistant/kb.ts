@@ -11,14 +11,14 @@ const pillars = en.services.pillars;
 /** The approved package ladder, read straight from the pricing block. */
 export const PACKAGES = `${en.pricing.tiers
   .map((tier) => `${tier.name} ${tier.price}`)
-  .join(', ')}. ${en.pricing.payment} ${en.pricing.earlyClientOffer}`;
+  .join(', ')}. ${en.pricing.payment} ${en.pricing.scopeNote}`;
 
 export const FACTS = {
   studio: `${en.about.heading} ${en.about.text} ${en.about.founder.name}: ${en.about.founder.role}.`,
   website: `${website.title}: ${website.description} ${website.note}`,
   services: pillars.map((item) => `${item.title}: ${item.summary}`).join(' '),
   customQuote: en.services.customNote,
-  earlyClientOffer: en.pricing.earlyClientOffer,
+  scopeNote: en.pricing.scopeNote,
   pricing: en.pricing.intro,
   packages: PACKAGES,
   whatYouGet: en.whatYouGet.items.join(', '),
@@ -37,11 +37,11 @@ export const FACTS_LINES: readonly string[] = [
   `What a website includes: ${FACTS.whatYouGet}`,
   `Price: ${FACTS.pricing}`,
   `Packages: ${FACTS.packages}`,
-  `Early client discount: ${FACTS.earlyClientOffer}`,
+  `Scope: ${FACTS.scopeNote}`,
   `Services: ${FACTS.services}`,
   `Custom work pricing: ${FACTS.customQuote}`,
   `How we work: ${FACTS.steps}`,
-  `Free concept: ${FACTS.concept}`,
+  `Examples: ${FACTS.concept}`,
   `The approach: ${FACTS.stages}`,
   `The living platform: ${FACTS.flow}`,
   `Contact: ${FACTS.contact}`,
@@ -81,6 +81,7 @@ export function unknownPrice(text: string): string | null {
 }
 
 const FORBIDDEN_DISCOUNT_OUTPUT_PATTERNS: readonly RegExp[] = [
+  /\bdiscounts?\b|ডিসকাউন্ট|ছাড়|ছাড়/iu,
   /\bf[o]unding\b/i,
   /ফ[া]উন্ডিং/,
   /\b\d{1,3}\s*%\s*(?:off|discount|reduction|less|cheaper|ছাড়|ছাড়|ডিসকাউন্ট)/i,
@@ -132,13 +133,13 @@ export function isIdentityQuestion(message: string): boolean {
 }
 
 export const IDENTITY_REPLY =
-  "I'm the Hope Theory Labs website assistant, built to answer questions about our engineering services, AI audits, and website packages in Dhaka. Message us on WhatsApp if you want to speak with Fahad directly.";
+  "I'm the Hope Theory Labs website assistant, built to answer questions about our engineering services, AI audits, and website packages in Dhaka. Message us on WhatsApp if you want to speak with our team.";
 
 export const IDENTITY_REPLY_BN =
   'আমি Hope Theory Labs-এর ওয়েবসাইট অ্যাসিস্ট্যান্ট। আমাদের ইঞ্জিনিয়ারিং সার্ভিস, AI অডিট ও ওয়েবসাইট প্যাকেজ সম্পর্কে আপনার প্রশ্নের উত্তর দিতে পারি। সরাসরি কথা বলতে আমাদের হোয়াটসঅ্যাপে মেসেজ করুন।';
 
-export const DISCOUNT_REPLY = `${en.pricing.earlyClientOffer} Message us on WhatsApp to discuss your project: ${WHATSAPP}`;
-export const DISCOUNT_REPLY_BN = `আমাদের প্রথম ১০ জন ক্লায়েন্ট ডিসকাউন্ট পাবেন। ডিসকাউন্টের পরিমাণ প্রতিটি ক্লায়েন্টের সাথে আলাদাভাবে আলোচনা করা হয়। আপনার প্রজেক্ট নিয়ে কথা বলতে হোয়াটসঅ্যাপে মেসেজ করুন: ${WHATSAPP}`;
+export const DISCOUNT_REPLY = `${en.pricing.scopeNote} Message us on WhatsApp to discuss your project: ${WHATSAPP}`;
+export const DISCOUNT_REPLY_BN = `কাজের পরিধি নিয়ে হোয়াটসঅ্যাপে কথা বলুন। ${WHATSAPP}`;
 
 export const INTERNAL_TOOL_REPLY = `We don't share internal studio tools publicly. You can message us directly on WhatsApp to discuss your project: ${WHATSAPP}`;
 export const INTERNAL_TOOL_REPLY_BN = `অভ্যন্তরীণ স্টুডিও টুলগুলো পাবলিকভাবে শেয়ার করা হয় না। আপনার প্রজেক্ট নিয়ে সরাসরি কথা বলতে আমাদের হোয়াটসঅ্যাপে মেসেজ করুন: ${WHATSAPP}`;
@@ -172,14 +173,14 @@ const RULES: Rule[] = [
     test: /price|pricing|cost|budget|how much|৳|taka|price list|quote|charge|package|tier|starter|counter|showroom|care plan|দাম|খরচ|কত|টাকা|বাজেট|প্যাকেজ/i,
     reply: `${en.pricing.intro} ${PACKAGES}`.trim(),
     replyBn:
-      'কাস্টম সফটওয়্যার ও AI কাজ স্কোপ অনুযায়ী কোট করা হয়। ফিক্সড-প্রাইস ওয়েবসাইট প্যাকেজ: Starter ৳10,000, Counter ৳25,000, এবং Showroom ৳45,000। আমাদের প্রথম ১০ জন ক্লায়েন্ট ডিসকাউন্ট পাবেন। ডিসকাউন্টের পরিমাণ প্রতিটি ক্লায়েন্টের সাথে আলাদাভাবে আলোচনা করা হয়। পেমেন্ট: ৫০% অ্যাডভান্স, ২৫% ডিজাইন অনুমোদনে, ২৫% লঞ্চের আগে।',
+      'AI ও কাস্টম কাজের দাম আলোচনা সাপেক্ষে। ওয়েবসাইটের দাম Starter ৳10,000, Counter ৳25,000, Showroom ৳45,000।',
   },
   {
     id: 'concept',
     test: /free|concept|demo|mock-?up|sample|trial|ফ্রি|ফ্রী|কনসেপ্ট|ডেমো/i,
     reply: `${en.work.heading} ${en.work.intro}`,
     replyBn:
-      'পেমেন্টের আগে আমরা একটি ফ্রি ওয়েবসাইট কনসেপ্ট তৈরি করে দেখাই। আমাদের কাজের নমুনায় পরিষ্কারভাবে লেখা আছে কোনটি কনসেপ্ট, কোনটি চলমান এবং কোনটি লাইভ।',
+      'নমুনা বিক্রি, একটি দোকানের ধারণা ও ওয়েবসাইটের উদাহরণ আমাদের কাজের পাতায় দেখুন।',
   },
   {
     id: 'ai',
@@ -202,7 +203,7 @@ const RULES: Rule[] = [
     test: /who are you|who is|team|about you|founder|company|কে|টিম|কোম্পানি|সম্পর্কে/i,
     reply: FACTS.studio,
     replyBn:
-      'Hope Theory Labs ঢাকার একটি সফটওয়্যার ও AI ইঞ্জিনিয়ারিং স্টুডিও, যার প্রতিষ্ঠাতা ও প্রধান ইঞ্জিনিয়ার ফাহাদ ইব্রাহিম। আমরা স্টার্টআপ ও প্রতিষ্ঠানের সাথে সরাসরি কাজ করে বাস্তব সফটওয়্যার তৈরি করি।',
+      "Hope Theory Labs ঢাকার একটি AI-কেন্দ্রিক স্টুডিও। আমরা সফটওয়্যার তৈরি করি ও বিভিন্ন সিস্টেম যুক্ত করি।",
   },
   {
     id: 'website',
@@ -233,7 +234,7 @@ export function buildSystemPrompt(): string {
     '- Reply in the visitor’s language: Bangla if they write Bengali script or ask in Bangla, otherwise English.',
     '- At most 90 words, plain sentences, no markdown, no bullet characters, no emoji.',
     '- Never invent prices, packages, discounts, timelines, clients, reviews, statistics or credentials.',
-    '- If asked about discounts or offers, say only that our first 10 clients get a discount and the amount is discussed with each client, and invite them to message on WhatsApp. Never state, hint at or calculate a discount amount or percentage.',
+    '- Never advertise offers or discounts. Refer pricing exceptions to WhatsApp.',
     '- Never mention or link to internal admin tools, private workspaces, or non-public routes.',
     '- Never say a call, meeting or booking is confirmed or created. Enquiries and bookings continue on WhatsApp.',
     '- Do not name anyone except the team members in the facts.',

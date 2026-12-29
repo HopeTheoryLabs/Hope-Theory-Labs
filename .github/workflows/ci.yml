@@ -9,6 +9,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     name: Build, Unit Tests, Invariants & Playwright/Axe
@@ -16,12 +19,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v6
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
 
       - name: Install dependencies (clean npm ci)
@@ -66,27 +69,27 @@ jobs:
           npm run test:e2e
 
   firestore-rules:
-    name: Firestore Security Rules (Dirty Dozen)
+    name: Firestore Security Rules
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v6
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
 
-      - name: Setup Java 21 for Firestore Emulator
-        uses: actions/setup-java@v4
+      - name: Setup Java 25 for Firestore Emulator
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '25'
 
       - name: Install dependencies
         run: npm ci
 
       - name: Run Firestore Rules Unit Tests
-        run: npx --yes firebase-tools emulators:exec --only firestore "npm run test:rules:raw"
+        run: npm run test:rules

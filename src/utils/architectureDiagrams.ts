@@ -83,8 +83,8 @@ export const WORK_DIAGRAMS: Record<string, DiagramMeta> = {
     label: 'System blueprint',
     title: 'Shonchoy (সঞ্চয়) — Bangla retail ledger & day-end flow',
     caption:
-      'One walk-in cash sale issues a receipt, decrements inventory atomically, records partial customer dues, and reconciles into a Bangladesh-time day-end close.',
-    specs: ['Atomic stock deduction', 'Walk-in & dues ledger', 'Asia/Dhaka day-end close'],
+      'One walk-in cash sale issues a receipt, updates sample inventory, records partial customer dues, and reconciles into a Bangladesh-time day-end close.',
+    specs: ['Sample stock deduction', 'Walk-in & dues ledger', 'Asia/Dhaka day-end close'],
   },
   'rollers-republic': {
     id: 'work-rollers-republic',
@@ -92,8 +92,8 @@ export const WORK_DIAGRAMS: Record<string, DiagramMeta> = {
     label: 'System blueprint',
     title: 'Rollers Republic — Mobile catalog to WhatsApp COD flow',
     caption:
-      'Lightweight mobile storefront compiles selected catalog items into a structured WhatsApp order payload for cash-on-delivery confirmation without payment friction.',
-    specs: ['Zero-account mobile cart', 'Structured WhatsApp payload', 'Cash on delivery ready'],
+      'Lightweight mobile storefront compiles selected catalog items into a structured WhatsApp order payload for review without sending an order.',
+    specs: ['Zero-account mobile cart', 'Structured WhatsApp payload', 'Sample totals only'],
   },
   emberfall: {
     id: 'work-emberfall',
@@ -101,7 +101,7 @@ export const WORK_DIAGRAMS: Record<string, DiagramMeta> = {
     label: 'Engine blueprint',
     title: 'EMBERFALL — HTML5 Canvas & offline PWA architecture',
     caption:
-      'Fixed-timestep 60fps Canvas loop paired with procedural Web Audio synthesis and a Service Worker cache for instant offline replay after the first load.',
+      'This example shows how a browser game can combine canvas rendering, procedural audio and local caching.',
     specs: ['Fixed-step canvas loop', 'Procedural Web Audio', 'Installable offline PWA'],
   },
   'hope-theory-labs-site': {

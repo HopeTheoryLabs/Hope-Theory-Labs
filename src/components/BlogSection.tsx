@@ -1,12 +1,6 @@
+import { firebaseEnabled } from '../lib/cloudSettings';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
-  deleteBlogPostFromFirestore,
-  deleteLeadFromFirestore,
-  fetchAdminCounts,
-  fetchBlogPostsFromFirestore,
-  fetchLeadsFromFirestore,
-  saveBlogPostToFirestore,
-  seedInitialBlogPostsToFirestore,
   type FirestorePageCursor,
   type StoredBlogPost,
   type StoredLead,
@@ -140,7 +134,7 @@ interface AdminPostDraft extends BlogPostDraft {
 
 const EMPTY_DRAFT = (): AdminPostDraft => ({
   title: '',
-  author: 'Fahad Ibrahim',
+  author: 'Hope Theory Labs',
   date: new Date().toISOString().slice(0, 10),
   category: 'Engineering',
   content: '',
@@ -164,14 +158,14 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
   } = useFirebaseAuth();
 
   useEffect(() => {
-    activateFirebaseAuth();
+    if (firebaseEnabled) activateFirebaseAuth();
   }, [activateFirebaseAuth]);
 
   const [posts, setPosts] = useState<StoredBlogPost[]>(() =>
     sortBlogPostsDesc(INITIAL_BLOG_POSTS.map((p) => ({ ...p, status: 'published' as const }))),
   );
   const [firestoreHasPosts, setFirestoreHasPosts] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(firebaseEnabled);
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string>(INITIAL_BLOG_POSTS[0]?.id ?? '');
@@ -202,7 +196,7 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
     if (!isAdmin) return;
     setLeadsLoading(true);
     try {
-      const page = await fetchLeadsFromFirestore();
+      const page = await (await import('../lib/firestoreStore')).fetchLeadsFromFirestore();
       setLeads(page.leads);
       setLeadsCursor(page.nextCursor);
       setHasMoreLeads(page.hasMore);
@@ -217,7 +211,7 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
     if (!isAdmin || !leadsCursor || loadingMoreLeads) return;
     setLoadingMoreLeads(true);
     try {
-      const page = await fetchLeadsFromFirestore({ cursor: leadsCursor });
+      const page = await (await import('../lib/firestoreStore')).fetchLeadsFromFirestore({ cursor: leadsCursor });
       setLeads((prev) => {
         const seen = new Set(prev.map((item) => item.id));
         const uniqueNext = page.leads.filter((item) => !seen.has(item.id));
@@ -235,7 +229,7 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
   const handleDeleteLead = async (leadId: string) => {
     if (!isAdmin) return;
     try {
-      await deleteLeadFromFirestore(leadId);
+      await (await import('../lib/firestoreStore')).deleteLeadFromFirestore(leadId);
       setLeads((prev) => prev.filter((l) => l.id !== leadId));
       setAdminCounts((prev) => (prev ? { ...prev, leads: Math.max(0, prev.leads - 1) } : prev));
     } catch {
@@ -244,9 +238,9 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
   };
 
   useEffect(() => {
-    if (!authReady) return;
+    if (!firebaseEnabled || !authReady) return;
     let active = true;
-    void fetchBlogPostsFromFirestore(isAdmin).then((result) => {
+    void import('../lib/firestoreStore').then(store => store.fetchBlogPostsFromFirestore(isAdmin)).then((result) => {
       if (!active) return;
       if (result.fromFirestore && result.posts.length > 0) {
         setPosts(result.posts);
@@ -277,7 +271,7 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
     if (!postsCursor || loadingMorePosts) return;
     setLoadingMorePosts(true);
     try {
-      const result = await fetchBlogPostsFromFirestore(isAdmin, { cursor: postsCursor });
+      const result = await (await import('../lib/firestoreStore')).fetchBlogPostsFromFirestore(isAdmin, { cursor: postsCursor });
       if (result.fromFirestore && result.posts.length > 0) {
         setPosts((prev) => {
           const seen = new Set(prev.map((item) => item.id));
@@ -295,7 +289,7 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
   useEffect(() => {
     if (!isAdmin) return;
     let active = true;
-    void fetchAdminCounts().then((counts) => {
+    void import('../lib/firestoreStore').then(store => store.fetchAdminCounts()).then((counts) => {
       if (active && counts) setAdminCounts(counts);
     });
     return () => {
@@ -382,7 +376,7 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
     setSeeding(true);
     setStatusMessage(null);
     try {
-      const seeded = await seedInitialBlogPostsToFirestore(user.uid);
+      const seeded = await (await import('../lib/firestoreStore')).seedInitialBlogPostsToFirestore(user.uid);
       setPosts(seeded);
       setFirestoreHasPosts(true);
       setSelectedId(seeded[0]?.id ?? '');
@@ -429,7 +423,7 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
     setStatusMessage(null);
 
     try {
-      const saved = await saveBlogPostToFirestore({
+      const saved = await (await import('../lib/firestoreStore')).saveBlogPostToFirestore({
         uid: user.uid,
         draft,
         editingId: firestoreHasPosts ? editingId : null,
@@ -464,7 +458,7 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
     setStatusMessage(null);
     try {
       if (firestoreHasPosts) {
-        await deleteBlogPostFromFirestore(post.id);
+        await (await import('../lib/firestoreStore')).deleteBlogPostFromFirestore(post.id);
       }
       setPosts((prev) => {
         const remaining = prev.filter((p) => p.id !== post.id);
@@ -552,6 +546,7 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
             ) : (
               <button
                 type="button"
+                hidden={!firebaseEnabled}
                 className="blog-admin-signin"
                 onClick={() => {
                   clearAuthError();
@@ -1118,7 +1113,7 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
           </article>
         </div>
 
-        <NewsletterSignup />
+        {firebaseEnabled && <NewsletterSignup />}
       </div>
     </section>
   );

@@ -13,7 +13,7 @@ export interface RouteSeoMetadata {
 }
 
 const ROUTE_DESCRIPTIONS: Record<AppRoute, string> = {
-  '/': 'AI and software engineering studio in Dhaka. Forward-deployed engineering, custom web and mobile software, AI integration, and connected enterprise systems.',
+  '/': 'Hope Theory Labs is an AI-first studio in Dhaka. Explore a retail order example or request a 15-minute conversation.',
   '/approach':
     'How Hope Theory Labs works — from digital foundation to connected intelligence and our five-step forward-deployed engineering workflow.',
   '/services':
@@ -25,7 +25,7 @@ const ROUTE_DESCRIPTIONS: Record<AppRoute, string> = {
   '/blog':
     'Practical studio journal and engineering notes from Hope Theory Labs on AI workflows, legacy systems integration, transparent pricing, and mobile commerce in Dhaka.',
   '/about':
-    'Meet Hope Theory Labs — a Dhaka software and AI engineering studio led by Fahad Ibrahim with builders directly in the room and full client ownership from day one.',
+    'Meet Hope Theory Labs, an AI-first studio in Dhaka offering software engineering and integrations.',
   '/contact':
     'Start a conversation with Hope Theory Labs on WhatsApp, email, or a scoped brief. Direct access to engineers in Dhaka, Bangladesh.',
   '/studio':
@@ -35,7 +35,7 @@ const ROUTE_DESCRIPTIONS: Record<AppRoute, string> = {
 };
 
 const ROUTE_TITLES: Record<AppRoute, string> = {
-  '/': 'Hope Theory Labs — Forward-deployed AI & software engineering | Dhaka',
+  '/': 'Hope Theory Labs — AI-first studio & software engineering | Dhaka',
   '/approach': 'Approach & Living Platform — Hope Theory Labs',
   '/services': 'Services — Hope Theory Labs',
   '/work': 'Selected Work — Hope Theory Labs',
@@ -163,7 +163,16 @@ export function injectRouteSeo(html: string, seo: RouteSeoMetadata): string {
   const safeImage = escapeHtmlAttr(seo.ogImage);
   const safeJsonLd = JSON.stringify(seo.jsonLd).replace(/</g, '\\u003c');
 
-  let out = html;
+  const fallback = `<noscript id="static-summary"><main>
+    <h1>${safeTitle}</h1><p>${safeDesc}</p>
+    <nav><a href="/">Home</a> · <a href="/services">Services</a> ·
+      <a href="/work">Work</a> · <a href="/pricing">Pricing</a> · <a href="/contact">Contact</a></nav>
+    <p><a href="${escapeHtmlAttr(en.hero.whatsappLink)}">Request a 15-minute conversation on WhatsApp</a>
+    · <a href="mailto:${escapeHtmlAttr(en.contact.email)}">${escapeHtmlAttr(en.contact.email)}</a></p>
+    <p lang="bn">১৫ মিনিট কথা বলতে WhatsApp বা ইমেইলে যোগাযোগ করুন।</p>
+  </main></noscript>`;
+  let out = html.replace(/<noscript id="static-summary">[\s\S]*?<\/noscript>/i, '')
+    .replace(/<body>/i, () => '<body>' + fallback);
   out = out.replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`);
   out = out.replace(
     /<meta\s+name="description"[\s\S]*?\/>/i,

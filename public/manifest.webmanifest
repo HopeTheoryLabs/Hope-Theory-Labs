@@ -1,7 +1,7 @@
 {
   "name": "Hope Theory Labs",
   "short_name": "Hope Theory",
-  "description": "Forward-deployed AI and software engineering studio in Dhaka, Bangladesh.",
+  "description": "AI-first studio offering software engineering in Dhaka, Bangladesh.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#07090c",

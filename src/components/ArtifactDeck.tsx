@@ -21,8 +21,8 @@ const PROJECT_VISUALS: Record<string, { src: string; altEn: string; altBn: strin
   },
   emberfall: {
     src: emberfallArcadeImg,
-    altEn: 'EMBERFALL 60fps HTML5 Canvas retro arcade shooter displayed on a studio monitor',
-    altBn: 'স্টুডিও মনিটরে EMBERFALL ৬০fps HTML5 Canvas আর্কেড শুটার',
+    altEn: 'EMBERFALL HTML5 Canvas retro arcade shooter displayed on a studio monitor',
+    altBn: 'স্টুডিও মনিটরে EMBERFALL HTML5 Canvas আর্কেড শুটার',
   },
   'hope-theory-labs-site': {
     src: htlPlatformImg,
@@ -102,7 +102,7 @@ export function ArtifactDeck({ item, lang, onNavigate, onPrefetch }: ArtifactDec
           {slideIndex === 2 && (
             <div key="slide-specs" className="artifact-slide artifact-slide-specs route-panel">
               <p className="artifact-spec-eyebrow">
-                {isBn ? 'কী ডেলিভার করা হয়েছে' : 'Verified build scope'}
+                {isBn ? 'কী ডেলিভার করা হয়েছে' : 'Example features'}
               </p>
               <p className="artifact-spec-problem">{item.problem}</p>
               <ul className="artifact-spec-list">

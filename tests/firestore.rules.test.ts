@@ -21,7 +21,7 @@ import {
   where,
 } from 'firebase/firestore';
 
-const PROJECT_ID = 'hopetheorylabs-rules-test';
+const PROJECT_ID = 'demo-htl';
 const ADMIN_UID = 'admin-fahad';
 const ADMIN_EMAIL = 'hopetheorylabs@gmail.com';
 const USER_UID = 'regular-visitor-1';
