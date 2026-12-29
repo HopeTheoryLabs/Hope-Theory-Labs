@@ -1,7 +1,6 @@
 import { useMemo, useState, type MouseEvent } from 'react';
 import type { WorkCaseStudy } from '../content/types';
 import {
-  buildPhoneWhatsAppHref,
   buildPhoneWhatsAppMessage,
   countPhoneItems,
   incrementPhoneItem,
@@ -31,7 +30,7 @@ function buildWorkGalleryItems(cases: WorkCaseStudy[]): {
         kind: 'image',
         code: `${item.tag.toUpperCase()} · SCREENSHOT`,
         badge: item.discipline,
-        title: `${item.title} — Live gameplay preview`,
+        title: `${item.title} — Gameplay preview`,
         caption: item.summary,
         specs: item.deliverables.slice(0, 3),
         src: item.gamePreview.imageSrc,
@@ -81,10 +80,10 @@ function DiagramPreviewCard({
   const isStudioSite = slug === 'hope-theory-labs-site';
   const tierSpec =
     glTier === 'high'
-      ? { particles: '18,000 pts', budget: '3.8 ms / frame', dpr: '2.0× DPR' }
+      ? { particles: 'Dense', budget: 'Detail' }
       : glTier === 'mid'
-        ? { particles: '9,500 pts', budget: '2.4 ms / frame', dpr: '1.5× DPR' }
-        : { particles: '4,200 pts', budget: '1.3 ms / frame', dpr: '1.0× DPR' };
+        ? { particles: 'Medium', budget: 'Balance' }
+        : { particles: 'Sparse', budget: 'Simplicity' };
 
   return (
     <div className="diagram-preview-card">
@@ -120,14 +119,14 @@ function DiagramPreviewCard({
                 className={surfaceMode === 'obsidian' ? 'is-active' : undefined}
                 onClick={() => setSurfaceMode('obsidian')}
               >
-                #0B0B0D
+                #07090C
               </button>
               <button
                 type="button"
                 className={surfaceMode === 'paper' ? 'is-active' : undefined}
                 onClick={() => setSurfaceMode('paper')}
               >
-                #F6F3EC
+                #F8F6F1
               </button>
               <button
                 type="button"
@@ -149,11 +148,11 @@ function DiagramPreviewCard({
           <p className="case-inspector-specimen">
             {scriptMode === 'bn'
               ? 'যুক্তাক্ষর-সুরক্ষিত বাংলা টাইপোগ্রাফি (Hind Siliguri · 0em tracking)'
-              : 'Editorial contrast specimen — Cormorant Garamond & Plus Jakarta Sans'}
+              : 'Editorial contrast specimen — Newsreader & Instrument Sans'}
           </p>
 
           <div className="case-inspector-tier-row">
-            <span>{isBn ? 'WebGL টিয়ার:' : 'WebGL tier:'}</span>
+            <span>{isBn ? 'নমুনা প্রিসেট' : 'Illustrative preset'}</span>
             <div className="case-inspector-controls">
               {(['high', 'mid', 'low'] as const).map((tier) => (
                 <button
@@ -170,15 +169,15 @@ function DiagramPreviewCard({
 
           <dl className="case-inspector-metrics">
             <div>
-              <dt>{isBn ? 'কনট্রাস্ট' : 'Contrast'}</dt>
-              <dd>{surfaceMode === 'paper' ? '16.2:1 AAA' : '15.4:1 AAA'}</dd>
+              <dt>{isBn ? 'থিম' : 'Theme'}</dt>
+              <dd>{surfaceMode}</dd>
             </div>
             <div>
               <dt>{isBn ? 'পার্টিকেল' : 'Particles'}</dt>
               <dd>{tierSpec.particles}</dd>
             </div>
             <div>
-              <dt>{isBn ? 'ফ্রেম বাজেট' : 'Frame budget'}</dt>
+              <dt>{isBn ? 'অগ্রাধিকার' : 'Priority'}</dt>
               <dd>{tierSpec.budget}</dd>
             </div>
           </dl>
@@ -199,26 +198,26 @@ const EMBERFALL_WAVES = {
   scout: {
     labelEn: 'Wave 01 · Scout',
     labelBn: 'ওয়েভ ০১ · স্কাউট',
-    enemies: '14 active entities',
-    frameMs: '2.1 ms / 16.6 ms',
-    audio: '4 Web Audio voices',
-    footprint: '0 KB external audio',
+    enemies: 'Scouts',
+    pace: 'Steady',
+    audio: 'Light',
+    footprint: 'Scout simulation',
   },
   dreadnought: {
     labelEn: 'Wave 05 · Dreadnought',
     labelBn: 'ওয়েভ ০৫ · ড্রেডনট',
-    enemies: '48 entities + 96 projectiles',
-    frameMs: '3.6 ms / 16.6 ms',
-    audio: '8 synth channels',
-    footprint: 'Zero GC alloc pool',
+    enemies: 'Fleet',
+    pace: 'Rising',
+    audio: 'Layered',
+    footprint: 'Fleet simulation',
   },
   boss: {
     labelEn: 'Boss Swarm',
     labelBn: 'বস সোয়ার্ম',
-    enemies: '82 entities + particle burst',
-    frameMs: '4.4 ms / 16.6 ms',
-    audio: '12 procedural layers',
-    footprint: '60 FPS locked offline',
+    enemies: 'Swarm',
+    pace: 'Fast',
+    audio: 'Dense',
+    footprint: 'Boss simulation',
   },
 } as const;
 
@@ -289,10 +288,10 @@ function GamePreview({
         </div>
       </button>
 
-      <div className="case-inspector-bench" aria-label="EMBERFALL engine benchmark simulator">
+      <div className="case-inspector-bench" aria-label="EMBERFALL illustrative game scenarios">
         <div className="case-inspector-head">
           <span className="case-inspector-kicker">
-            {isBn ? 'ক্যানভাস ও ওয়েব অডিও সিমুলেটর' : 'Canvas & Web Audio load simulator'}
+            {isBn ? 'নমুনা পরিস্থিতি' : 'Sample scenarios · illustrative only'}
           </span>
           <div className="case-inspector-controls">
             {(Object.keys(EMBERFALL_WAVES) as Array<keyof typeof EMBERFALL_WAVES>).map((key) => (
@@ -313,8 +312,8 @@ function GamePreview({
             <dd>{activeWave.enemies}</dd>
           </div>
           <div>
-            <dt>{isBn ? 'ফ্রেম সময়' : 'Frame time'}</dt>
-            <dd>{activeWave.frameMs}</dd>
+            <dt>{isBn ? 'গতি' : 'Pace'}</dt>
+            <dd>{activeWave.pace}</dd>
           </div>
           <div>
             <dt>{isBn ? 'সিন্থ অডিও' : 'Synth audio'}</dt>
@@ -348,7 +347,6 @@ const PHONE_ITEM_PRICES: readonly number[] = [180, 120, 450, 290, 350];
 function PhoneDemo({
   storeName,
   items,
-  cta,
   message,
   onInspectDiagram,
   isBn,
@@ -374,10 +372,7 @@ function PhoneDemo({
     totalCount > 0
       ? `${baseMessage} Delivery: ${zoneLabel}. COD Total: ৳${grandTotalBdt.toLocaleString('en-US')}.`
       : baseMessage;
-  const liveHref =
-    totalCount > 0
-      ? `https://wa.me/8801718463471?text=${encodeURIComponent(liveMessage)}`
-      : buildPhoneWhatsAppHref(cart, message);
+
 
   return (
     <div className="phone-demo-stack">
@@ -461,9 +456,9 @@ function PhoneDemo({
             </button>
           )}
         </div>
-        <a className="phone-order-link" href={liveHref} target="_blank" rel="noopener noreferrer">
-          {cta}
-        </a>
+        <p className="phone-order-link">
+          {isBn ? 'নমুনা দাম ও ডেলিভারি খরচ। অর্ডার পাঠানো হবে না।' : 'Sample prices and fees. No order is sent.'}
+        </p>
         <div className="phone-home" aria-hidden="true" />
       </div>
       {onInspectDiagram && (
@@ -633,12 +628,12 @@ export function WorkSection({ isPageHeading = false, onNavigate }: WorkSectionPr
           <div className="subpage-paper-head">
             <div>
               <p className="eyebrow">
-                {isBn ? 'যাচাইকৃত স্টুডিও প্রমাণ' : 'Verified Studio Proof Ledger'}
+                {isBn ? 'উদাহরণ' : 'Project examples'}
               </p>
               <h2>
                 {isBn
-                  ? 'প্রতিটি প্রজেক্ট বাস্তব কোড, স্বচ্ছ অবস্থা ও স্পষ্ট মালিকানায় লেবেল করা।'
-                  : 'Every build is labeled honestly — shipped, in progress, or concept.'}
+                  ? 'প্রতিটি উদাহরণের উদ্দেশ্য দেখুন।'
+                  : 'What each example shows.'}
               </h2>
             </div>
             <div className="subpage-paper-actions">
@@ -657,32 +652,7 @@ export function WorkSection({ isPageHeading = false, onNavigate }: WorkSectionPr
               )}
             </div>
           </div>
-          <dl className="subpage-paper-ledger">
-            <div>
-              <dt>{isBn ? '০১ · অফলাইন ও বাংলা-প্রথম' : '01 · Offline & Bangla-First'}</dt>
-              <dd>
-                {isBn
-                  ? 'সঞ্চয় ও EMBERFALL প্রমাণ করে আমাদের সফটওয়্যার দুর্বল নেটওয়ার্কেও দ্রুত কাজ করে এবং প্রাকৃতিক বাংলায় চলে।'
-                  : 'Shonchoy and EMBERFALL prove our architectures hold up on Dhaka mobile networks with crisp Bangla-first UX.'}
-              </dd>
-            </div>
-            <div>
-              <dt>{isBn ? '০২ · জিরো-অ্যাপ কমার্স' : '02 · Zero-App Commerce'}</dt>
-              <dd>
-                {isBn
-                  ? 'রোলার্স রিপাবলিক দেখায় কীভাবে ক্রেতারা কোনো অ্যাপ ছাড়াই ব্রাউজার থেকে সরাসরি WhatsApp COD অর্ডার দিতে পারে।'
-                  : 'Rollers Republic demonstrates mobile-first checkout that converts directly into structured WhatsApp COD orders.'}
-              </dd>
-            </div>
-            <div>
-              <dt>{isBn ? '০৩ · পূর্ণ কোড মালিকানা' : '03 · 100% Code Ownership'}</dt>
-              <dd>
-                {isBn
-                  ? 'প্রতিটি প্রজেক্টে ক্লায়েন্ট প্রথম দিন থেকেই GitHub রিপোজিটরি, ক্লাউড অ্যাকাউন্ট ও ডকুমেন্টেশনের মালিক থাকেন।'
-                  : 'Every client engagement ships directly into your GitHub organization, cloud accounts, and written architecture docs.'}
-              </dd>
-            </div>
-          </dl>
+          <p>{work.honestyNote}</p>
         </div>
       </div>
 
@@ -833,7 +803,7 @@ export function WorkCaseDetail({
           <div className="work-paper-deliverables">
             <div>
               <p className="eyebrow">
-                {isBn ? 'যাচাইকৃত ডেলিভারেবল' : 'Verified Deliverables'}
+                {isBn ? 'ফিচার' : 'Features'}
               </p>
               <h2>{item.title}</h2>
             </div>

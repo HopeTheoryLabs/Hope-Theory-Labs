@@ -205,7 +205,7 @@
 .game-preview-cta:focus-visible {
   background: var(--htl-brass-bright);
   border-color: var(--htl-brass-bright);
-  color: #090a0d;
+  color: #07090c;
 }
 
 /* Interactive Rollers Republic Phone Mockup */
@@ -311,7 +311,7 @@
   padding: 13px 12px;
   border-radius: var(--radius-arch);
   background: var(--htl-brass-bright);
-  color: #090a0d;
+  color: #07090c;
   text-align: center;
   font-size: 13px;
   font-weight: 600;
@@ -322,7 +322,7 @@
 .phone-order-link:hover,
 .phone-order-link:focus-visible {
   background: #f2f0eb;
-  color: #090a0d;
+  color: #07090c;
 }
 
 .phone-home {

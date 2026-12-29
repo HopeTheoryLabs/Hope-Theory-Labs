@@ -1,3 +1,4 @@
+import { firebaseEnabled } from './lib/cloudSettings';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { AssistantLauncher } from './components/assistant/AssistantLauncher';
 import { CurrencyProvider } from './components/CurrencyProvider';
@@ -7,6 +8,7 @@ import { FaqSection } from './components/FaqSection';
 import { FirebaseProvider } from './components/FirebaseProvider';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
+import { RetailOrder } from './components/RetailOrder';
 import { Hero } from './components/Hero';
 import { HomeOverview } from './components/HomeOverview';
 import { HowItWorksTimeline } from './components/HowItWorksTimeline';
@@ -236,6 +238,7 @@ function Shell() {
         {route === '/' && (
           <div key="home" className="home-narrative route-panel">
             <Hero onNavigate={navigate} />
+            <RetailOrder />
             <Reveal>
               <MethodSection />
             </Reveal>
@@ -321,32 +324,32 @@ function Shell() {
                       </dt>
                       <dd>
                         {lang === 'bn'
-                          ? 'আর্থিক, ERP বা কাস্টমার-ফেসিং যেকোনো AI অ্যাকশনের আগে স্পষ্ট কনফিডেন্স থ্রেশহোল্ড ও অনুমোদন লগ যুক্ত থাকে।'
-                          : 'Every financial, ERP, or customer-facing automation ships with confidence thresholds, approval gates, and inspectable logs.'}
+                          ? 'অর্থ ও গ্রাহকের বিষয়ে কে অনুমোদন দেবেন তা ঠিক করুন।'
+                          : 'Choose who approves actions involving payments or customer messages.'}
                       </dd>
                     </div>
                     <div>
                       <dt>
                         {lang === 'bn'
                           ? '০২ · আপনার নিজস্ব রিপো ও ক্লাউড'
-                          : '02 · Your Repos & Cloud From Day One'}
+                          : '02 · Account access'}
                       </dt>
                       <dd>
                         {lang === 'bn'
-                          ? 'কোনো লক-ইন বা প্রোপ্রাইটারি র‍্যাপার নয় — প্রথম কমিট থেকেই সব কোড আপনার GitHub ও ক্লাউড অ্যাকাউন্টে থাকে।'
-                          : 'Zero vendor lock-in or opaque wrappers. Every commit lands directly inside your GitHub organization and cloud project.'}
+                          ? 'চুক্তিতে কোড ও ক্লাউডের অ্যাক্সেস নির্দিষ্ট করুন।'
+                          : 'Specify who controls the source code and cloud accounts in writing.'}
                       </dd>
                     </div>
                     <div>
                       <dt>
                         {lang === 'bn'
-                          ? '০৩ · সাপ্তাহিক লাইভ ডেমো'
-                          : '03 · Weekly Production Demos'}
+                          ? '০৩ · কাজ যাচাই'
+                          : '03 · Review sessions'}
                       </dt>
                       <dd>
                         {lang === 'bn'
-                          ? 'স্লাইড ডেক নয় — প্রতি সপ্তাহে সরাসরি আপনার অপারেটরদের সাথে কাজ করা বাস্তব কোড রিভিউ ও টেস্ট করা হয়।'
-                          : 'No slide decks. Every sprint concludes with working software tested alongside the operators who will actually use it.'}
+                          ? 'ব্যবহারকারীর সঙ্গে নমুনা রেকর্ড দিয়ে কাজ যাচাই করুন।'
+                          : 'Try a representative task with the people who will use the software.'}
                       </dd>
                     </div>
                   </dl>
@@ -412,7 +415,8 @@ function Shell() {
         {route === '/studio' && (
           <div key="studio" className="route-panel">
             <Suspense fallback={<RouteFallback />}>
-              <StudioDashboard onNavigate={navigate} />
+               {firebaseEnabled ? <StudioDashboard onNavigate={navigate} /> :
+                <div className="section-shell"><h1>Studio access is disabled for this build.</h1><a href="/">Home</a></div>}
             </Suspense>
           </div>
         )}

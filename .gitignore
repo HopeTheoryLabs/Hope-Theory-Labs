@@ -11,3 +11,6 @@ playwright-report/
 *.log
 .env*
 !.env.example
+
+# Retired generated client configuration
+firebase-applet-config.json

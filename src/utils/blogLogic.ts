@@ -43,173 +43,116 @@ export const INITIAL_BLOG_POSTS: BlogPost[] = [
   {
     id: 'post-human-in-the-loop-ai',
     slug: 'human-in-the-loop-ai-why-agents-draft-decisions-not-auto-send',
-    title: 'Human-in-the-loop AI: why agents should draft decisions, not auto-send them',
-    author: 'Fahad Ibrahim',
+    title: "Why a draft order needs a person",
+    author: 'Hope Theory Labs',
     date: '2026-11-15',
+    updatedAt: '2026-12-29',
     category: 'AI',
     tag: 'AI',
     featured: true,
-    excerpt:
-      'In production workflows, unchecked AI autonomy breaks financial controls and customer trust. Gate every irreversible action behind structured human approval.',
-    content: `## Where production AI actually breaks
+    excerpt: "A customer wants two blue T-shirts. The missing size matters more than a confident reply.",
+    content: `## Start with the exact request
 
-Most teams ask for an autonomous agent on week one—an assistant that reads emails, updates ERP inventory, quotes custom orders, and replies to buyers automatically. Then reality hits: one misunderstood price exception or hallucinated policy term reaches a paying customer before anyone notices.
+Keep the original message alongside any extracted fields. Record two shirts, blue, size unknown. Ask for the size before checking available stock. A draft must never invent a choice for the buyer.
 
-Generic chatbots also fail because they treat retrieved text like truth without tracking permissions or confidence. When customer records, spreadsheets, and invoices disagree, guessing fast creates expensive cleanup work.
+## Test the awkward case
 
-### Checkpointed execution instead of blind autonomy
+Suppose the customer asks for large and there is only one left. Hold both items. A staff member can offer a different size or a later delivery. Ask for agreement before changing the order.
 
-When we integrate LLMs inside operational workflows, **Human-in-the-Loop (HITL)** works as a runtime control plane rather than an afterthought:
+## Decide what to measure
 
-1. **Ground every claim in verified records**: retrieve strictly from indexed catalogs, contracts, or stock endpoints you control—with citations attached.
-2. **Pause before side effects**: let the model prepare a draft purchase order, refund summary, or WhatsApp reply, then checkpoint state before execution.
-3. **Compress context for 15-second review**: show the human reviewer only the diff, source lines, and confidence flags needed to approve or edit in one tap.
-
-\`\`\`txt
-Incoming Request -> Grounded Retrieval -> Draft Action -> [Human Sign-Off] -> Commit to ERP / CRM
-\`\`\`
-
-### Evaluators that catch drift before customers do
-
-Production assistants require two separate checks:
-
-- **Retrieval accuracy**: did the pipeline pull the latest pricing table or policy revision in top results?
-- **Faithfulness & policy rules**: did the output obey forbidden-discount rules, margin floors, and segregation of duties?
-
-When AI drafts fast and your team approves what matters, automation speeds up operations without gambling with client trust. To scope a grounded workflow inside your stack, [explore how we build AI systems](/services).`,
-    updatedAt: '2026-11-15T10:30:00.000Z',
+Count incomplete drafts that reached packing, record the reason and compare against the previous process. Use sample orders first. Remove personal details before sharing examples.`,
   },
   {
     id: 'post-wrapping-legacy-erps',
     slug: 'wrapping-legacy-erps-and-spreadsheets-one-workflow-at-a-time',
-    title: 'Wrapping legacy ERPs and spreadsheets—one workflow at a time',
-    author: 'Fahad Ibrahim',
+    title: "Connect a spreadsheet to an ERP one step at a time",
+    author: 'Hope Theory Labs',
     date: '2026-11-12',
+    updatedAt: '2026-12-29',
     category: 'Engineering',
     tag: 'Engineering',
     featured: true,
-    excerpt:
-      'Full system rewrites stall for years and overrun budgets. Adding a clean API facade over your existing billing and inventory tools unlocks automation in weeks.',
-    content: `## Why "rip and replace" stalls mid-flight
+    excerpt: "Choose a read-only lookup before letting another system change stock.",
+    content: `## Find the source of truth
 
-Established companies rarely run on a single modern database. Critical truth usually sits across an aging accounting server, vendor Excel sheets, WhatsApp dispatch groups, and local POS terminals that were never built with clean REST APIs.
+If the sheet and the stock ledger disagree, decide which one wins. Give each product a stable identifier and include the time of the last update in the result.
 
-Replacing all of that in one multi-year rewrite looks tidy on slides—until everyday operations refuse to pause while software is rebuilt. Staff stay on spreadsheets because daily invoicing cannot stop.
+## Test a read before a write
 
-### The API facade pattern in production
+Use a sample product that appears twice. Check whether the lookup returns both records or silently picks the first. Route ambiguous matches to a reviewer.
 
-Instead of tearing out working billing cores, forward-deployed teams modernize **one operational bottleneck at a time**:
+## Plan for interruptions
 
-- Map the exact workflow end to end with the people who reconcile numbers daily
-- Wrap fragile exports, SQL tables, or webhook gaps behind a typed \`integration service\` with audit logs
-- Sync a single reliable source of truth between inventory, CRM follow-ups, and customer portals
-- Measure cycle time saved on that one loop before touching the next department
-
-> You do not need to rebuild your entire back office to connect your data. You need clean seams between the tools your team already relies on.
-
-### Built inside your workflow, not from a distance
-
-Traditional briefs sent to outside agencies miss the unwritten workarounds teams use every afternoon. Working side by side inside the real workflow surfaces edge cases early—whether that means Dhaka courier manifest syncing or global B2B order approvals—and keeps delivery tightly scoped.`,
-    updatedAt: '2026-11-12T14:15:00.000Z',
+If a lookup fails, label stock unknown. Keep a record of the failed request so staff can retry it later without creating a duplicate order.`,
   },
   {
     id: 'post-fixed-scope-own-your-keys',
     slug: 'fixed-scope-milestones-and-owning-your-keys-from-day-one',
-    title: 'Fixed-scope milestones and owning your keys from day one',
-    author: 'Fahad Ibrahim',
+    title: "What to agree before starting a website project",
+    author: 'Hope Theory Labs',
     date: '2026-11-08',
+    updatedAt: '2026-12-29',
     category: 'Company',
     tag: 'Company',
     featured: true,
-    excerpt:
-      'No hidden monthly platform tax and no hostage domains. How Hope Theory Labs structures fixed taka packages, custom discovery, and founder-led delivery.',
-    content: `## The hidden cost of agency lock-in
+    excerpt: "Put the scope, payment stages and account access in writing.",
+    content: `## Write down what counts as finished
 
-Too many businesses discover after launch that they do not control their own domain registrar, cloud hosting billing, or source repository. When simple text updates require waiting a week or paying an unexplained monthly fee, software becomes a liability instead of an asset.
+List the pages, who supplies the copy and which phone and browser combinations matter. Agree how a customer will contact you if a form fails.
 
-### Our operating rules at Hope Theory Labs
+## Review the payment stages
 
-We run a studio where incentives stay simple and transparent for both small shops in Dhaka and software teams abroad:
+For our website packages, the stages are 50% at kickoff, 25% at design approval and 25% before launch. Discuss custom software separately.
 
-- **Domain and hosting stay at cost in your name**: every credential, repository, and server account belongs to you from day one.
-- **No made-up price ranges for custom work**: forward-deployed engineering, AI automation, and enterprise integrations are quoted only after workflow discovery—never guessed to win a call.
-- **Founder-led execution**: the person scoping your problem in discovery is the engineer shipping code to production. Outside specialists join only when a build genuinely calls for them.
+## Check the handover
 
-### Clear 50 / 25 / 25 milestones for website builds
-
-Our standard website packages follow a fixed three-part payment structure with zero recurring studio fees:
-
-1. **50% Deposit** once you test our free concept pitch on your own phone and decide to proceed.
-2. **25% Approval** when the staging build matches your catalog and workflow review.
-3. **25% Launch** right before connecting your live domain and handing over control.
-
-If you want ongoing monitoring, updates, and iterative improvements afterward, we put a written **Managed Engineering** scope in place—only when you actually want it.`,
-    updatedAt: '2026-11-08T12:00:00.000Z',
+Identify who controls the domain, code and hosting. Record renewal costs, support dates and how changes are approved. Keep credentials in a secure account.`,
   },
   {
     id: 'post-rollers-republic-concept-study',
     slug: 'concept-first-engineering-rollers-republic-mobile-checkout-study',
-    title: 'Concept-first engineering: inside the Rollers Republic mobile checkout test',
-    author: 'Fahad Ibrahim',
+    title: "A mobile checkout concept for WhatsApp",
+    author: 'Hope Theory Labs',
     date: '2026-10-29',
+    updatedAt: '2026-12-29',
     category: 'Case Studies',
     tag: 'Case Studies',
     featured: true,
-    excerpt:
-      'Instead of pitching wireframes, we built an interactive phone catalog from a real Dhaka inventory to test one-tap WhatsApp ordering before any contract.',
-    content: `## Proving usability before asking for a taka
+    excerpt: "A design exercise in keeping an order editable before the buyer sends it.",
+    content: `## Make the handoff visible
 
-Before a business spends money on a new storefront, two things matter more than mockups: how fast products load on mobile data, and how few taps it takes a buyer to send a complete order.
+Show the item, quantity and subtotal together. If delivery is extra, label that before the shopper leaves the page.
 
-For **Rollers Republic**—explicitly labelled as a *Concept pitch* built from their public product catalog—we skipped static slides and built a live mobile storefront prototype you can tap through directly on our [Work showcase](/#work).
+## Walk through a correction
 
-### Designing around how Dhaka buyers actually order
+Add two items. Remove one and check that both the subtotal and draft message change. Return to the basket without sending. The shopper should still be able to correct it.
 
-Social commerce customers arriving from Instagram or Facebook expect immediate answers without creating yet another password:
+## Separate intent from confirmation
 
-- **Zero-login basket state**: shoppers tap \`+ ADD\` beside papers or filter tips and increment quantities directly inline
-- **Deterministic WhatsApp payload**: tapping *Order on WhatsApp* opens a prefilled message listing exact items, counts, and Cash on Delivery intent
-- **Zero wasted screen chrome**: built to feel instant inside in-app browsers where connection speeds dip
-
-\`\`\`text
-Customer Taps "+ ADD" (2 items)
-  -> Cart State Updates Locally
-  -> Opens wa.me Intent: "Hi! I'd like to order: 1 × RAW Classic papers, 1 × Rizla filter tips. Cash on delivery."
-\`\`\`
-
-### What changes between concept and production
-
-A concept proves speed and buyer flow. Moving to production deploys on the merchant's own domain with complete SKU management, optional bKash/Nagad verification, and courier tracking—with clean handover and full merchant ownership.`,
-    updatedAt: '2026-10-29T16:40:00.000Z',
+An opened chat does not prove a sale. A staff member still needs to check stock and the delivery address. This is a concept exercise with sample data.`,
   },
   {
     id: 'post-whatsapp-catalog-vs-heavy-ecommerce',
     slug: 'when-a-25k-whatsapp-catalog-beats-heavy-ecommerce-builders',
-    title: 'Speed on mobile data: when a ৳25k WhatsApp catalog beats heavy store builders',
-    author: 'Fahad Ibrahim',
+    title: "When a catalogue is enough",
+    author: 'Hope Theory Labs',
     date: '2026-10-18',
+    updatedAt: '2026-12-29',
     category: 'Websites',
     tag: 'Websites',
-    excerpt:
-      'Heavy multi-step checkouts add unnecessary friction for mobile social commerce shoppers. Know when to ship a fast Counter catalog and when to upgrade to Showroom.',
-    content: `## Fast mobile ordering without unnecessary steps
+    excerpt: "Choose a website by following what happens after an enquiry.",
+    content: `## Follow one order
 
-In Dhaka, most retail discovery starts inside Facebook or Instagram feeds on a phone screen over variable mobile data. When clicking *Shop Now* opens a heavy page builder, popup banners, and a long multi-screen signup wall, interested buyers often give up and go back to messaging in DMs.
+If a staff member confirms every order, the website can focus on clear item details, visible pricing and a message the customer can review. A catalogue does not need to pretend it reserves stock.
 
-A fast website does not need to imitate an enterprise marketplace to lift sales—it needs to eliminate friction between product discovery and order confirmation.
+## Look for repeated manual steps
 
-### Choosing the right tier for your daily order volume
+Ask the person who packs the order where they retype product codes and delivery details. Try a structured draft before adding another system.
 
-We separated our standard website packages from custom AI work so small businesses never overbuy heavy infrastructure too early:
+## Decide when to connect inventory
 
-- **Starter (৳10,000)**: One clean mobile-first page—your offer, photos, map location, call and WhatsApp buttons, ready in ~5 days. Ideal for clinics, cafés, and local services.
-- **Counter (৳25,000)**: A full mobile catalog where buyers tap items and send structured Cash on Delivery orders straight to your WhatsApp. Fast to load and easy to update yourself.
-- **Showroom (৳45,000)**: Full WooCommerce store admin for stock levels and coupons, **bKash/Nagad** gateways, **Pathao/Steadfast/RedX** courier integration, Search Console SEO, and a grounded AI assistant for product Q&A.
-
-> Stay light while closing under 20–30 daily orders over WhatsApp; graduate to Showroom when inventory tracking and courier manifests become your daily bottleneck.
-
-Ready to compare exact 50 / 25 / 25 milestone breakdowns? Try our interactive estimator on the [website packages page](/pricing).`,
-    updatedAt: '2026-10-18T09:00:00.000Z',
+If two channels sell the last unit at the same time, discuss reservations, cancellation and stock reconciliation. A larger storefront alone will not solve that problem.`,
   },
 ];
 

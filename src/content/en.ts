@@ -21,13 +21,13 @@ export const en: SiteContent = {
     banglaEnabled: true,
   },
   hero: {
-    eyebrow: 'Forward-deployed engineering (FDE) · Dhaka, Bangladesh',
+    eyebrow: "AI-first studio · Dhaka, Bangladesh",
     heading: 'Find where AI pays off. / Then we build it with you.',
-    tagline: 'Your data. Connected. Your business. Smarter.',
+    tagline: "AI and software engineering for everyday operations",
     subheading:
-      'We design, build and integrate AI and software for startups, growing businesses and larger organisations. Our forward-deployed engineers work alongside your team on real workflows, from custom web and mobile products to AI integrations and connected systems. Not sure where to begin? An optional AI Audit ranks the opportunities worth pursuing.',
-    primaryCta: 'Discuss a project',
-    whatsappLink: whatsappProjectLink,
+      "We build software that connects the tools your team uses. Start with one task, like turning a customer message into an order your staff can check before packing.",
+    primaryCta: "Ask for a 15-minute conversation",
+    whatsappLink: whatsappFor('a 15-minute introductory conversation'),
     secondaryCta: 'Explore our work',
     secondaryHref: '/work',
     coreDescription:
@@ -216,7 +216,7 @@ export const en: SiteContent = {
       label: 'Separate offer · Available now',
       title: 'Standard website packages',
       description:
-        'Fast, mobile-first sites with WhatsApp ordering and cash on delivery. Fixed-price packages: Starter ৳10,000, Counter ৳25,000, and Showroom ৳45,000. Our first 10 clients get a discount. The amount is discussed with each client.',
+        "Mobile websites with WhatsApp ordering. Starter ৳10,000, Counter ৳25,000 and Showroom ৳45,000.",
       note: 'A website is not required before any other work. It is a separate offer for businesses that need one.',
       cta: { label: 'See website packages', href: '/pricing' },
     },
@@ -248,7 +248,7 @@ export const en: SiteContent = {
           'One mobile-first page: your offer, photos, location, call and WhatsApp buttons',
           'Simple build, set up on your domain',
         ],
-        delivery: 'About 5 days · 1 revision round · 15 days support',
+        delivery: "About 5 days · 15 days support",
         forWho: 'For a shop, clinic, or service business that just needs to be found online.',
         cta: 'Ask about Starter',
         whatsappLink: whatsappFor('the Starter website (৳10,000)'),
@@ -264,7 +264,7 @@ export const en: SiteContent = {
           'Cash on delivery',
           'Easy to update yourself',
         ],
-        delivery: 'About 2 weeks · 2 revision rounds · 30 days of fixes free',
+        delivery: "About 2 weeks · 30 days support",
         forWho: 'For Facebook and Instagram sellers ready for a real storefront.',
         cta: 'Ask about Counter',
         whatsappLink: whatsappFor('the Counter mobile shop (৳25,000)'),
@@ -280,14 +280,14 @@ export const en: SiteContent = {
           'SEO setup (titles, sitemap, Search Console)',
           'AI chat assistant that answers product questions',
         ],
-        delivery: 'About 3–4 weeks · 3 revision rounds · 60 days support',
+        delivery: "About 3–4 weeks · 60 days support",
         forWho: 'For growing shops with a large catalog and steady orders.',
         cta: 'Ask about Showroom',
         whatsappLink: whatsappFor('the Showroom store (৳45,000)'),
       },
     ],
-    earlyClientOffer:
-      'Our first 10 clients get a discount. The amount is discussed with each client.',
+    scopeNote:
+      "These prices cover website packages only. We quote AI and custom software after discussing the scope.",
     payment: 'Payment: 50% deposit, 25% at design approval, 25% before launch.',
     addOnsHeading: 'Add-ons',
     addOns: [
@@ -345,22 +345,22 @@ export const en: SiteContent = {
   },
   work: {
     eyebrow: 'Work',
-    heading: 'Proof, labelled honestly.',
+    heading: 'Explore our work.',
     intro:
-      'We build a free website concept before you pay. Case studies below say whether work is a concept pitch, in progress, or shipped — including studio games and products we build ourselves. No client logos, reviews, or made-up numbers.',
-    honestyNote: 'Ask us on WhatsApp if you want permission details for a concept built from a real catalog.',
+      "Explore a sample retail workflow, a storefront concept, a browser game and this website.",
+    honestyNote: "Examples illustrate design decisions. They do not represent customer results or endorsements.",
     cases: [
       {
         slug: 'shonchoy',
         title: 'Shonchoy (সঞ্চয়)',
-        tag: 'In progress',
+        tag: "Sample demo only",
         discipline: 'Retail operations',
         summary:
           'Bangla-first billing, stock and customer dues for small shops. A Hope Theory Labs product tested with sample data. Not live for shops yet.',
         problem:
           'When a shop tracks sales, stock and dues in separate notebooks, closing the day means checking several records by hand.',
         demonstrates:
-          'In a mobile browser test with sample records, one cash sale produced a receipt, reduced stock once and matched the day-end report. Hosted sign-in and backup recovery are still to be verified.',
+          "Try a sale with sample records and compare the cash received with the outstanding balance. Do not enter real shop data.",
         deliverables: [
           'Cash checkout and receipts without collecting customer details for a walk-in sale',
           'Stock counts, customer dues and a record of partial payments',
@@ -373,11 +373,11 @@ export const en: SiteContent = {
         tag: 'Concept',
         discipline: 'Website',
         summary:
-          'Concept storefront for a Dhaka headshop, built from their catalog. Try ordering on your phone; if it fits, we deploy on your domain with WhatsApp and cash on delivery.',
+          "A mobile storefront concept for browsing items and preparing an order in WhatsApp.",
         problem:
           'The catalogue lives in social posts and DMs, so ordering depends on someone answering the phone.',
         demonstrates:
-          "A concept pitched on the shop's public catalogue, with WhatsApp ordering and cash on delivery. No client relationship is implied.",
+          "A design exercise using sample orders. No client relationship is implied.",
         deliverables: [
           'Mobile catalog and add-to-cart flow',
           'Prefilled WhatsApp order message',
@@ -394,7 +394,7 @@ export const en: SiteContent = {
       {
         slug: 'emberfall',
         title: 'EMBERFALL',
-        tag: 'Shipped',
+        tag: "Studio game",
         discipline: 'Browser game',
         summary:
           'Free arcade space shooter in the browser — canvas, procedural art and audio, installable PWA with offline play after the first visit.',
@@ -419,7 +419,7 @@ export const en: SiteContent = {
       {
         slug: 'hope-theory-labs-site',
         title: 'Hope Theory Labs',
-        tag: 'Shipped',
+        tag: "Remake in review",
         discipline: 'Website',
         summary:
           'This studio website — multi-page navigation, WebGL intelligence core with accessible fallbacks, markdown journal, and server-side handlers for chat and enquiries.',
@@ -438,27 +438,27 @@ export const en: SiteContent = {
   about: {
     eyebrow: 'About',
     heading: 'Engineering close to the work.',
-    text: 'Hope Theory Labs is a software engineering studio in Dhaka, Bangladesh, founded and led by Fahad Ibrahim. We design, build and integrate software for startups, growing businesses and larger organisations — from forward-deployed engineering on the floor to custom products, AI integrations and connected systems. An AI Audit is available when the right starting point is unclear.',
+    text: "Hope Theory Labs is an AI-first studio in Dhaka. We design software, build integrations and help teams decide where human review matters.",
     principles: [
       {
         title: 'Builders in the room',
         detail: 'You talk directly to the engineers who map your workflow, write the code, and deploy it into production.',
       },
       {
-        title: 'Own your keys from day one',
-        detail: 'Domains, cloud hosting, repositories, and API credentials stay in your accounts under your name.',
+        title: "Agree on access",
+        detail: "Define who controls the domain, repository and hosting in the project agreement.",
       },
       {
         title: 'Human approval in AI workflows',
         detail: 'Automations draft, extract, and route work—while your team keeps final approval over money and customers.',
       },
     ],
-    founder: { name: 'Fahad Ibrahim', role: 'Founder · Engineering and technical delivery' },
+    founder: { name: 'Hope Theory Labs', role: 'AI and software engineering' },
   },
   contact: {
     eyebrow: 'Contact',
     heading: 'Begin the conversation.',
-    note: "Tell us what you're working on and we'll reply on WhatsApp whenever suits you.",
+    note: "Request a 15-minute conversation. Describe one task. Leave out customer names, prices, passwords and private records.",
     nameLabel: 'Your name',
     typeLabel: 'What kind of work?',
     typeOptions: [
@@ -512,7 +512,7 @@ export const en: SiteContent = {
       email: 'Email',
       save: 'Save my enquiry',
       saving: 'Saving…',
-      saved: "Enquiry saved. Please also use WhatsApp if you need a quicker reply.",
+      saved: "Enquiry accepted. You can also follow up on WhatsApp.",
       saveFailed: "Couldn't confirm delivery just now. Send it on WhatsApp instead.",
       required: 'Please fill this in.',
       emailSubject: 'Website enquiry — Hope Theory Labs',
@@ -525,7 +525,7 @@ export const en: SiteContent = {
       href: 'https://x.com/HopeTheoryLabs',
       aria: 'Hope Theory Labs on X (opens in a new tab)',
     },
-    text: '© 2026 Hope Theory Labs · Dhaka, Bangladesh · from the Hope Theory family. No cookies, no analytics.',
+    text: "© Hope Theory Labs · Dhaka, Bangladesh",
     ticker: ['Email', 'CRM', 'Billing', 'Docs', 'Chat', 'Storefront', 'Support'],
     navLabel: 'Site',
     nav: [
@@ -567,7 +567,7 @@ export const en: SiteContent = {
         category: 'pricing',
         question: 'What do fixed-price website packages cost and how are payments split?',
         answer:
-          'Published website packages are Starter (৳10,000), Counter (৳25,000), and Showroom (৳45,000). Our first 10 clients get a discount. The amount is discussed with each client. Standard milestone billing is 50% deposit to begin, 25% on staging approval, and 25% at launch.',
+          "Website packages cost ৳10,000, ৳25,000 or ৳45,000. Website payments are 50% to start, 25% on design approval and 25% before launch.",
       },
       {
         id: 'audit-or-site-required',
@@ -581,14 +581,14 @@ export const en: SiteContent = {
         category: 'timelines',
         question: 'How quickly can you ship a website or first working prototype?',
         answer:
-          'Standard website packages typically launch in 1 to 3 weeks once your catalogue and copy are ready — and we build a free concept before you pay. For bespoke engineering or FDE work, we aim to put a working proof of value in front of your team within the first 2 weeks.',
+          "The website package estimates assume your content is ready. For custom work we agree a timeline after reviewing your requirements.",
       },
       {
         id: 'audit-timeline',
         category: 'timelines',
         question: 'How long does an optional AI Audit take?',
         answer:
-          'Usually 1 to 2 weeks from initial team interviews to a written, ranked roadmap covering workflow bottlenecks, data readiness, rough effort, and practical payoff.',
+          "Timing depends on the workflows, information available and people involved. We agree a schedule before starting.",
       },
       {
         id: 'communication-cadence',
@@ -602,7 +602,7 @@ export const en: SiteContent = {
         category: 'deliverables',
         question: 'Who owns the source code, domain, cloud accounts, and API keys?',
         answer:
-          'You do, from day one. We configure source repositories, hosting, domains, and AI or cloud API keys directly under your organisation’s accounts so your team is never locked into us.',
+          "Record ownership, licences and account access in the signed scope. Keep credentials in your own secure accounts.",
       },
       {
         id: 'ai-human-approval',

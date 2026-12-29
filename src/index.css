@@ -25,3 +25,31 @@
 @import "./styles/admin-bangla.css";
 @import "./styles/studio-upgrades.css";
 @import "./styles/editorial-craft.css";
+
+/* Keep both conversation controls out of the reading area on phones. */
+@media (max-width: 640px) {
+  body .asst-b, body .floating-whatsapp-wrap {
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+  }
+  body .asst-b { right: 120px; }
+  body .floating-whatsapp-wrap { right: 70px; }
+  body .floating-whatsapp-menu {
+    top: 54px;
+    bottom: auto;
+    right: -58px;
+    max-height: calc(100dvh - 84px - env(safe-area-inset-top, 0px));
+    overflow-y: auto;
+    transform-origin: top right;
+  }
+  body .floating-whatsapp-tooltip { display: none; }
+  body .site-wordmark { font-size: 11px; letter-spacing: .08em; }
+  body:has(.mobile-menu[open]) :is(.floating-whatsapp-wrap, .asst-b) { visibility: hidden; }
+}
+@media (max-width: 360px) {
+  body .site-wordmark span { max-width: 84px; line-height: 1.3; white-space: normal; }
+}
+#static-summary main { margin: 12vh auto; max-width: 42rem; padding: 1rem; line-height: 1.6; }
+#static-summary h1 { font: 500 2rem var(--font-heading); }
+#static-summary p, #static-summary nav { margin-top: 1rem; }
+#static-summary a { text-decoration: underline; }

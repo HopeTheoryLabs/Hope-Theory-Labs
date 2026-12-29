@@ -1,18 +1,16 @@
+import { deliverLead } from '../utils/deliverLead';
 import { useState, type FormEvent } from 'react';
 import { buildContactWhatsAppHref, validateContactBrief } from '../utils/siteLogic';
 import { getDhakaTeamStatus } from '../utils/whatsappLauncher';
 import { useContent, useLang } from './LanguageProvider';
 import { SectionMarker } from './SectionMarker';
 
-const FOUNDER_PORTRAIT_WEBP = '/assets/aistudio/Smiling_portrait_with_soft_lighting_23cfe8ae.webp';
-const FOUNDER_PORTRAIT_SRC = '/assets/aistudio/Smiling_portrait_with_soft_lighting_23cfe8ae.png';
 
 export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) {
   const content = useContent();
   const { lang } = useLang();
   const isBn = lang === 'bn';
   const dhakaStatus = getDhakaTeamStatus(new Date(), lang);
-  const [deskImgError, setDeskImgError] = useState(false);
 
   const [name, setName] = useState('');
   const [contactInfo, setContactInfo] = useState('');
@@ -47,6 +45,7 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
       return;
     }
 
+    if (submitting || honeypot.trim()) return;
     setSubmitting(true);
     setDeliveryStatus(null);
     const trimmedName = name.trim();
@@ -60,74 +59,43 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
     });
     setReadyHref(href);
 
-    let firestoreSaved = false;
-    let notified = false;
-
-    try {
-      if (!honeypot.trim()) {
-        const { submitLeadToFirestore } = await import('../lib/firestoreStore');
-        firestoreSaved = await submitLeadToFirestore({
-          name: trimmedName,
-          contact: trimmedContact,
-          need: fullNeed,
-          packageName: workType.slice(0, 60),
-          lang,
-        });
-      }
-
-      const response = await fetch('/api/lead', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          name: trimmedName,
-          contact: trimmedContact,
-          need: fullNeed,
-          package: workType.slice(0, 60),
-          lang,
-          website: honeypot,
-        }),
-      });
-      const data = (await response.json().catch(() => null)) as {
-        notified?: boolean;
-      } | null;
-      notified = Boolean(data?.notified);
-    } catch {
-      /* Firestore status + WhatsApp fallback remain available */
-    } finally {
-      setSubmitting(false);
-    }
+    const { saved: firestoreSaved, notified } = await deliverLead({
+      name: trimmedName, contact: trimmedContact, need: fullNeed,
+      packageName: workType.slice(0, 60), lang, website: honeypot,
+    });
+    setSubmitting(false);
 
     if (firestoreSaved && notified) {
       setDeliveryStatus({
         saved: true,
         notified: true,
         message: isBn
-          ? `${trimmedName}, আপনার প্রজেক্ট ব্রিফ সংরক্ষিত হয়েছে এবং আমাদের টিমে ইমেইল অ্যালার্ট পাঠানো হয়েছে। দ্রুত আলোচনার জন্য WhatsApp-এও পাঠাতে পারেন।`
-          : `Saved for ${trimmedName} and emailed to the studio team. You can also continue directly on WhatsApp below.`,
+          ? `${trimmedName}, আপনার প্রজেক্ট ব্রিফ সংরক্ষিত হয়েছে এবং আমাদের টিমে ইমেইল সেবা অনুরোধটি গ্রহণ করেছে। দ্রুত আলোচনার জন্য WhatsApp-এও পাঠাতে পারেন।`
+          : `Saved for ${trimmedName} and accepted by the email service. You can also continue directly on WhatsApp below.`,
       });
     } else if (firestoreSaved) {
       setDeliveryStatus({
         saved: true,
         notified: false,
         message: isBn
-          ? `${trimmedName}, আপনার প্রজেক্ট ব্রিফ স্টুডিও ইনবক্সে সংরক্ষিত হয়েছে। তাৎক্ষণিক উত্তরের জন্য WhatsApp-এ পাঠান।`
-          : `Saved to the studio inbox for ${trimmedName}. Open WhatsApp below if you want an immediate reply.`,
+          ? `${trimmedName}, আপনার প্রজেক্ট ব্রিফ স্টুডিও ইনবক্সে সংরক্ষিত হয়েছে। সরাসরি যোগাযোগের জন্য WhatsApp-এ পাঠান।`
+          : `Saved to the studio inbox for ${trimmedName}. Open WhatsApp below to contact us directly.`,
       });
     } else if (notified) {
       setDeliveryStatus({
         saved: false,
         notified: true,
         message: isBn
-          ? `${trimmedName}, আপনার ব্রিফ ইমেইলে পাঠানো হয়েছে। চাইলে WhatsApp-এও শুরু করতে পারেন।`
-          : `Email alert sent for ${trimmedName}. You can also open WhatsApp below.`,
+          ? `${trimmedName}, ইমেইল সেবা আপনার অনুরোধ গ্রহণ করেছে। চাইলে WhatsApp-এও শুরু করতে পারেন।`
+          : `Email request accepted for ${trimmedName}. You can also open WhatsApp below.`,
       });
     } else {
       setDeliveryStatus({
         saved: false,
         notified: false,
         message: isBn
-          ? `${trimmedName}, আপনার WhatsApp ব্রিফ প্রস্তুত আছে—নিচের বাটনে ক্লিক করে পাঠান।`
-          : `WhatsApp brief prepared for ${trimmedName}. Use the button below to send it directly.`,
+          ? `${trimmedName}, পাঠানো নিশ্চিত হয়নি। আপনার WhatsApp ব্রিফ প্রস্তুত আছে—নিচের বাটনে ক্লিক করে পাঠান।`
+          : `Delivery unconfirmed. WhatsApp brief prepared for ${trimmedName}. Use the button below to send it directly.`,
       });
     }
   }
@@ -252,6 +220,8 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
             />
 
             <div className="contact-form-actions">
+              <p>{isBn ? 'পাঠালে স্টুডিও আপনার তথ্য সংরক্ষণ ও ইমেইলে পেতে পারে। WhatsApp আলাদাভাবে খুলবে।' :
+                'Submitting may save your brief and email it to the studio. WhatsApp opens separately.'}</p>
               <button className="primary-cta" type="submit" disabled={submitting}>
                 {submitting
                   ? isBn
@@ -259,7 +229,7 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
                     : 'Saving brief…'
                   : isBn
                     ? 'ব্রিফ পাঠান ও সংরক্ষণ করুন'
-                    : 'Save brief & prepare WhatsApp'}
+                    : 'Submit brief & prepare WhatsApp'}
               </button>
             </div>
           </form>
@@ -270,7 +240,7 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
                 {deliveryStatus?.message ??
                   (isBn
                     ? `${name.trim()}-এর জন্য WhatsApp ব্রিফ প্রস্তুত আছে।`
-                    : `WhatsApp brief prepared for ${name.trim()}.`)}
+                    : `Delivery unconfirmed. WhatsApp brief prepared for ${name.trim()}.`)}
               </span>
               <a
                 className="primary-cta"
@@ -289,71 +259,20 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
           className="contact-desk-sidebar"
           aria-label={isBn ? 'ঢাকা ইঞ্জিনিয়ারিং ডেস্ক সরাসরি যোগাযোগ' : 'Dhaka Engineering Desk direct contact'}
         >
-          <figure className="contact-desk-figure">
-            {!deskImgError ? (
-              <picture>
-                <source srcSet={FOUNDER_PORTRAIT_WEBP} type="image/webp" />
-                <img
-                  src={FOUNDER_PORTRAIT_SRC}
-                  alt={
-                    isBn
-                      ? 'ফাহাদ ইব্রাহিম — প্রতিষ্ঠাতা, Hope Theory Labs, ঢাকা'
-                      : 'Fahad Ibrahim — Founder, Hope Theory Labs in Dhaka'
-                  }
-                  className="contact-desk-img"
-                  loading="lazy"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                  onError={() => setDeskImgError(true)}
-                />
-              </picture>
-            ) : (
-              <div className="artifact-slide-fallback">
-                <span>Dhaka · Engineering Desk</span>
-                <strong>Hope Theory Labs</strong>
-              </div>
-            )}
-            <figcaption className="contact-desk-caption">
-              <span className="contact-desk-status">
-                <span
-                  className={`contact-desk-dot${dhakaStatus.isOnline ? ' is-online' : ''}`}
-                  aria-hidden="true"
-                />
-                {dhakaStatus.statusLabel}
-              </span>
-              <span>{dhakaStatus.dhakaTimeLabel}</span>
-            </figcaption>
-          </figure>
+
 
           <div className="contact-desk-body">
             <p className="eyebrow">
               {isBn ? 'সরাসরি ঢাকা ইঞ্জিনিয়ারিং ডেস্ক' : 'Direct Dhaka Engineering Desk'}
             </p>
             <h2 className="contact-desk-title">
-              {isBn
-                ? 'কোনো সেলস লেয়ার ছাড়াই সরাসরি নির্মাতাদের সাথে কথা বলুন।'
-                : 'Speak directly with the engineers who scope and ship the system.'}
+              {isBn ? '১৫ মিনিটে একটি কাজ নিয়ে কথা বলি।' : 'Let’s spend 15 minutes on one task.'}
             </h2>
             <p className="contact-desk-note">
-              {isBn
-                ? `${content.about.founder.name} (${content.about.founder.role}) প্রতিটি কারিগরি ব্রিফ নিজে রিভিউ করেন। সাধারণত একই কর্মদিবসে স্পষ্ট সময়সীমা ও পরবর্তী ধাপ জানানো হয়।`
-                : `${content.about.founder.name} (${content.about.founder.role}) reviews every technical brief directly. Expect a clear scope response, honest fit check, and next steps within one Dhaka business day.`}
+              {isBn ? 'কীভাবে কাজটি শুরু হয়, কোথায় আটকে যায় এবং কে অনুমোদন দেন তা জানান।' :
+                'Tell us how it starts, where it gets stuck and who approves the final step.'}
             </p>
-
-            <dl className="contact-desk-specs">
-              <div>
-                <dt>{isBn ? 'প্রতিক্রিয়ার সময়' : 'Response rhythm'}</dt>
-                <dd>{dhakaStatus.responseEstimate ?? dhakaStatus.detailLabel}</dd>
-              </div>
-              <div>
-                <dt>{isBn ? 'মালিকানা ও পেমেন্ট' : 'Ownership & billing'}</dt>
-                <dd>
-                  {isBn
-                    ? '১০০% ক্লায়েন্ট কোড ও ডোমেইন · ৫০/২৫/২৫ মাইলস্টোন'
-                    : '100% client code & cloud IP · 50 / 25 / 25 milestones'}
-                </dd>
-              </div>
-            </dl>
+            <p>{dhakaStatus.detailLabel}</p>
 
             <div className="contact-desk-actions">
               <a

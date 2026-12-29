@@ -3,9 +3,7 @@ import { whatsappLink } from '../content/types';
 export type Lang = 'en' | 'bn';
 
 export interface DhakaTeamStatus {
-  isOnline: boolean;
   statusLabel: string;
-  responseEstimate: string | null;
   detailLabel: string;
   dhakaTimeLabel: string;
   dayIndex: number; // 0 = Sun, 1 = Mon, ..., 6 = Sat
@@ -20,11 +18,6 @@ export interface WhatsAppQuickMessage {
   message: string;
 }
 
-// Dhaka studio working hours (Bangladesh Standard Time, UTC+6):
-// Sunday (0) through Thursday (4), 09:30 to 20:00 BST.
-const DHAKA_WORK_DAYS = new Set([0, 1, 2, 3, 4]);
-const DHAKA_OPEN_MINUTES = 9 * 60 + 30;
-const DHAKA_CLOSE_MINUTES = 20 * 60;
 const DHAKA_UTC_OFFSET_MS = 6 * 60 * 60 * 1000;
 
 const WEEKDAY_MAP: Record<string, number> = {
@@ -91,56 +84,28 @@ export function getDhakaTeamStatus(
 ): DhakaTeamStatus {
   const { dayIndex, hour, minute } = getDhakaClockParts(now);
   const minutesOfDay = hour * 60 + minute;
-  const isOnline =
-    DHAKA_WORK_DAYS.has(dayIndex) &&
-    minutesOfDay >= DHAKA_OPEN_MINUTES &&
-    minutesOfDay < DHAKA_CLOSE_MINUTES;
-
-  const dhakaTimeLabel = `${format12HourClock(hour, minute)} BST`;
-
-  if (lang === 'bn') {
-    const responseEstimate = isOnline ? '~৫ মিনিটে উত্তর' : null;
-    return {
-      isOnline,
-      statusLabel: isOnline ? 'অনলাইন' : 'অফলাইন',
-      responseEstimate,
-      detailLabel: isOnline
-        ? `অনলাইন · ~৫ মিনিটে উত্তর (${dhakaTimeLabel})`
-        : `এখন অফলাইন · পরবর্তী কর্মদিবসে উত্তর পাবেন (${dhakaTimeLabel})`,
-      dhakaTimeLabel,
-      dayIndex,
-      minutesOfDay,
-    };
-  }
-
-  const responseEstimate = isOnline ? 'Replies in ~5 mins' : null;
+  const dhakaTimeLabel = format12HourClock(hour, minute) + ' UTC+6';
+  const statusLabel = lang === 'bn' ? 'ঢাকার সময়' : 'Dhaka time';
   return {
-    isOnline,
-    statusLabel: isOnline ? 'Online' : 'Offline',
-    responseEstimate,
-    detailLabel: isOnline
-      ? `Online · Replies in ~5 mins (${dhakaTimeLabel})`
-      : `Offline now · Replies next Dhaka morning (${dhakaTimeLabel})`,
-    dhakaTimeLabel,
-    dayIndex,
-    minutesOfDay,
+    statusLabel, detailLabel: statusLabel + ' · ' + dhakaTimeLabel,
+    dhakaTimeLabel, dayIndex, minutesOfDay,
   };
 }
 
 export const WHATSAPP_QUICK_MESSAGES: readonly WhatsAppQuickMessage[] = [
   {
-    id: 'free-concept',
-    tag: { en: 'Websites', bn: 'ওয়েবসাইট' },
+    id: 'intro',
+    tag: { en: 'Retail', bn: 'খুচরা বিক্রি' },
     title: {
-      en: 'Request a free website concept',
-      bn: 'ফ্রি ওয়েবসাইট কনসেপ্ট চাই',
+      en: 'Request a 15-minute conversation',
+      bn: '১৫ মিনিট কথা বলতে চাই',
     },
     subtitle: {
-      en: 'See your business online before paying anything',
-      bn: 'পেমেন্টের আগে আপনার ব্যবসার কনসেপ্ট দেখুন',
+      en: 'Start with a retail order workflow',
+      bn: 'খুচরা অর্ডার নিয়ে আলোচনা করুন',
     },
     message:
-      "Hi Hope Theory Labs, I'd like a free website concept for my business.",
+      "Hi Hope Theory Labs, I'd like a 15-minute conversation about handling retail orders.",
   },
   {
     id: 'ai-automation',

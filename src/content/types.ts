@@ -42,7 +42,7 @@ export interface AssistantCopy {
   };
 }
 
-export type WorkCaseTag = 'Concept' | 'Shipped' | 'In progress' | 'কনসেপ্ট' | 'লাইভ' | 'চলমান';
+export type WorkCaseTag = 'Sample demo only' | 'Studio game' | 'Remake in review' | 'শুধু নমুনা ডেমো' | 'স্টুডিও গেম' | 'পর্যালোচনাধীন সংস্করণ' | 'Concept' | 'Shipped' | 'In progress' | 'কনসেপ্ট' | 'লাইভ' | 'চলমান';
 
 export interface WorkCaseStudy {
   slug: string;
@@ -183,7 +183,7 @@ export interface SiteContent {
     packagesIntro: string;
     customNote: string;
     tiers: PricingTier[];
-    earlyClientOffer: string;
+    scopeNote: string;
     payment: string;
     addOnsHeading: string;
     addOns: { label: string; price: string }[];

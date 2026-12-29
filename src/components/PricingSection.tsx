@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { convertBdtTextToDisplay, formatMoney } from '../utils/currency';
 import { calculatePackageBreakdown, type PackageName } from '../utils/siteLogic';
-import { CurrencyToggle, useCurrency } from './CurrencyProvider';
 import { useContent, useLang } from './LanguageProvider';
 import { SectionMarker } from './SectionMarker';
 import { WhatsAppCta } from './WhatsAppCta';
@@ -9,7 +8,7 @@ import { WhatsAppCta } from './WhatsAppCta';
 export function PricingSection({ isPageHeading = false }: { isPageHeading?: boolean }) {
   const { pricing } = useContent();
   const { lang } = useLang();
-  const { currency } = useCurrency();
+  const currency = 'BDT';
   const isBn = lang === 'bn';
   const [selectedTier, setSelectedTier] = useState<PackageName>('Counter');
   const [atCostDomain, setAtCostDomain] = useState(true);
@@ -23,10 +22,10 @@ export function PricingSection({ isPageHeading = false }: { isPageHeading?: bool
 
   const deliveryLabel = isBn
     ? selectedTier === 'Starter'
-      ? 'ডেলিভারি: প্রায় ৫ দিন · ১ বার রিভিশন · ১৫ দিন সাপোর্ট'
+      ? 'ডেলিভারি: প্রায় ৫ দিন · ১৫ দিন সাপোর্ট'
       : selectedTier === 'Counter'
-        ? 'ডেলিভারি: প্রায় ২ সপ্তাহ · ২ বার রিভিশন · ৩০ দিন ফ্রি ফিক্স সাপোর্ট'
-        : 'ডেলিভারি: প্রায় ৩–৪ সপ্তাহ · ৩ বার রিভিশন · ৬০ দিন সাপোর্ট'
+        ? 'ডেলিভারি: প্রায় ২ সপ্তাহ · ৩০ দিন সাপোর্ট'
+        : 'ডেলিভারি: প্রায় ৩–৪ সপ্তাহ · ৬০ দিন সাপোর্ট'
     : breakdown.deliverySummary;
 
   return (
@@ -43,7 +42,7 @@ export function PricingSection({ isPageHeading = false }: { isPageHeading?: bool
             <Heading id="pricing-heading">{pricing.heading}</Heading>
             <p className="pricing-intro">{pricing.intro}</p>
           </div>
-          <CurrencyToggle idPrefix="pricing" />
+          <span className="eyebrow">{isBn ? 'বাংলাদেশি টাকা' : 'Bangladeshi taka · BDT'}</span>
         </div>
 
         <nav
@@ -175,11 +174,11 @@ export function PricingSection({ isPageHeading = false }: { isPageHeading?: bool
                 <b>{formatMoney(breakdown.deposit50Bdt, currency)}</b>
               </div>
               <div className="pricing-est-metric">
-                <span>{isBn ? '২৫% অনুমোদনে' : '25% Approval'}</span>
+                <span>{isBn ? 'ডিজাইন অনুমোদনে ২৫%' : '25% design approval'}</span>
                 <b>{formatMoney(breakdown.approval25Bdt, currency)}</b>
               </div>
               <div className="pricing-est-metric">
-                <span>{isBn ? '২৫% লঞ্চে' : '25% Launch'}</span>
+                <span>{isBn ? 'লঞ্চের আগে ২৫%' : '25% before launch'}</span>
                 <b>{formatMoney(breakdown.launch25Bdt, currency)}</b>
               </div>
             </div>
@@ -187,14 +186,14 @@ export function PricingSection({ isPageHeading = false }: { isPageHeading?: bool
               <p className="pricing-est-delivery">{deliveryLabel}</p>
               <WhatsAppCta href={breakdown.whatsappHref} size="sm">
                 {isBn
-                  ? `WhatsApp-এ ${breakdown.tierName} নিশ্চিত করুন`
-                  : `Confirm ${breakdown.tierName} on WhatsApp`}
+                  ? `WhatsApp-এ ${breakdown.tierName} নিয়ে কথা বলুন`
+                  : `Ask about ${breakdown.tierName} on WhatsApp`}
               </WhatsAppCta>
             </div>
           </div>
 
           <div className="pricing-terms">
-            <p className="pricing-early-offer">{pricing.earlyClientOffer}</p>
+            <p className="pricing-early-offer">{pricing.scopeNote}</p>
             <p>{pricing.payment}</p>
             <h3 className="pricing-subhead">{pricing.addOnsHeading}</h3>
             <ul className="pricing-addons" role="list">

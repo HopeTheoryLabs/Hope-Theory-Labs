@@ -145,7 +145,7 @@
   object-fit: contain;
   border: 1px solid var(--hairline);
   border-radius: var(--radius-plate);
-  background: #090a0d;
+  background: #07090c;
 }
 
 .lightbox-fallback {
@@ -186,7 +186,7 @@
 .lightbox-nav-btn:focus-visible {
   border-color: var(--htl-brass-bright);
   background: var(--htl-brass-bright);
-  color: #090a0d;
+  color: #07090c;
 }
 
 .lightbox-nav-prev {
@@ -511,7 +511,7 @@
 .faq-trigger:hover .faq-plus {
   border-color: var(--htl-brass-bright);
   background: var(--htl-brass-bright);
-  color: #090a0d;
+  color: #07090c;
 }
 
 .faq-panel-wrap {
@@ -614,7 +614,7 @@
   display: grid;
   place-items: center;
   padding: 32px 24px;
-  background: var(--htl-night, #0b0b0d);
+  background: var(--htl-night, #07090c);
   color: var(--ink, #f2f0eb);
 }
 

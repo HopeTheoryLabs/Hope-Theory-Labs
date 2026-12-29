@@ -50,6 +50,7 @@ test.describe('Hope Theory Labs E2E & Accessibility', () => {
         await expect(page.locator('h1').first()).toBeVisible();
         await expect(page.locator('#main > div').first()).toHaveCSS('opacity', '1');
 
+        await expect(page.locator('#main')).not.toContainText(/first 10 clients|discount|60fps|AAA rating|replies in ~5|100% client|free website concept/i);
         const results = await new AxeBuilder({ page })
           .withTags(['wcag2a', 'wcag2aa'])
           .analyze();
@@ -117,7 +118,7 @@ test.describe('Hope Theory Labs E2E & Accessibility', () => {
     });
 
     await page.goto('/contact', { waitUntil: 'domcontentloaded' });
-    const submitBtn = page.getByRole('button', { name: /save brief & prepare whatsapp/i });
+    const submitBtn = page.getByRole('button', { name: /submit brief & prepare whatsapp/i });
     await expect(submitBtn).toBeVisible();
 
     // Empty submit triggers accessible validation alerts
@@ -150,7 +151,7 @@ test.describe('Hope Theory Labs E2E & Accessibility', () => {
     await page.goto('/blog', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.blog-card')).toHaveCount(5);
     await expect(page.getByRole('button', { name: /\+ new post/i })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /studio admin/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /studio admin/i })).toHaveCount(0);
   });
 
   test('AI assistant answers identity questions via guard without exposing vendor names', async ({ page }) => {
@@ -162,7 +163,7 @@ test.describe('Hope Theory Labs E2E & Accessibility', () => {
     await expect(page.locator('.asst-log')).toContainText(/Hope Theory Labs/i);
   });
 
-  test('pricing page displays all three website package prices, quoted-per-scope custom work, and first-10-clients offer', async ({
+  test('pricing page displays all three website package prices, quoted-per-scope custom work, without promotions', async ({
     page,
   }) => {
     await page.goto('/pricing', { waitUntil: 'domcontentloaded' });
@@ -170,12 +171,12 @@ test.describe('Hope Theory Labs E2E & Accessibility', () => {
     await expect(main).toContainText('৳10,000');
     await expect(main).toContainText('৳25,000');
     await expect(main).toContainText('৳45,000');
-    await expect(main).toContainText(/first 10 clients get a discount/i);
+    await expect(main).not.toContainText(/discount|first 10 clients/i);
     await expect(main).not.toContainText('15,000');
     await expect(main).not.toContainText(/200,000|315,000/);
   });
 
-  test('AI assistant answers discount questions with the first-10-clients offer and WhatsApp CTA', async ({
+  test('AI assistant answers discount questions with a WhatsApp referral only', async ({
     page,
   }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
@@ -184,7 +185,7 @@ test.describe('Hope Theory Labs E2E & Accessibility', () => {
     await input.fill('Do you offer a discount?');
     await page.getByRole('button', { name: /^send$/i }).click();
     const log = page.locator('.asst-log');
-    await expect(log).toContainText(/first 10 clients get a discount/i);
+    await expect(log).not.toContainText(/first 10 clients|clients get a discount/i);
     await expect(log).toContainText(/WhatsApp/i);
     await expect(log).not.toContainText('15,000');
   });
@@ -217,4 +218,65 @@ test.describe('Hope Theory Labs E2E & Accessibility', () => {
     await demo.getByRole('button', { name: /Settle full/i }).click();
     await expect(dueReadout).toContainText('৳0');
   });
+});
+
+test('staff check stock and size before approving a sample order', async ({ page }) => {
+  await page.goto('/');
+  const sample = page.locator('.retail-example');
+  const approve = sample.getByRole('button', { name: 'Approve as staff' });
+  await expect(approve).toBeDisabled();
+  await sample.getByText('Size L', { exact: true }).click();
+  await expect(approve).toBeDisabled();
+  await expect(sample.getByRole('status')).toContainText('Hold the order');
+  await sample.getByText('Size M', { exact: true }).click();
+  await approve.click();
+  await expect(sample.getByRole('status')).toContainText('ready to pack');
+  await sample.getByText('Reset', { exact: true }).click();
+  await expect(approve).toBeDisabled();
+  await switchLanguage(page, 'bn');
+  await expect(sample.getByRole('status')).toContainText('সাইজ');
+});
+
+test('unconfirmed delivery offers a manual WhatsApp handoff without claiming receipt', async ({ page }) => {
+  await page.route('**/api/lead', route => route.fulfill({ status: 503, json: { ok: false } }));
+  await page.goto('/contact');
+  await page.locator('input[name="name"]').fill('Sample');
+  await page.locator('input[name="contact"]').fill('sample@example.invalid');
+  await page.locator('textarea[name="need"]').fill('Prepare a sample retail order');
+  await page.locator('form button[type="submit"]').first().click();
+  await expect(page.locator('.contact-preview-box')).toContainText('Delivery unconfirmed');
+  await expect(page.locator('.contact-preview-box a[href*="wa.me"]')).toBeVisible();
+});
+
+test.describe('static recovery', () => {
+  test.use({ javaScriptEnabled: false });
+  test('contact remains available if scripts are disabled', async ({ page }) => {
+    await page.goto('/contact');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Contact');
+    await expect(page.locator('a[href^="mailto:"]')).toBeVisible();
+    await expect(page.locator('a[href^="https://wa.me/"]')).toHaveAttribute('href', /15-minute/);
+  });
+});
+
+test('phone header controls stay clear of the wordmark and open the WhatsApp menu', async ({ page, isMobile }) => {
+  if (!isMobile) {
+    await page.goto('/');
+    await expect(page.locator('.desktop-nav')).toBeVisible();
+    return;
+  }
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.asst-b')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const boxes = await Promise.all(['.site-wordmark', '.asst-b', '.floating-whatsapp', '.mobile-menu > summary']
+      .map(selector => page.locator(selector).boundingBox()));
+    for (let i = 0; i < boxes.length - 1; i++) {
+      expect(boxes[i]!.x + boxes[i]!.width).toBeLessThanOrEqual(boxes[i + 1]!.x);
+    }
+    await page.locator('.floating-whatsapp').click();
+    await expect(page.locator('#floating-whatsapp-menu')).toBeInViewport();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#floating-whatsapp-menu')).toHaveAttribute('aria-hidden', 'true');
+  }
 });

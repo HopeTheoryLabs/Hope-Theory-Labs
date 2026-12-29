@@ -156,13 +156,7 @@ export function StickyWhatsApp({
   const tooltipCopy = isBn ? 'ঢাকা স্টুডিওর সাথে সরাসরি কথা বলুন' : 'Direct line to Dhaka';
   const kickerCopy = isBn ? 'সরাসরি হোয়াটসঅ্যাপ' : 'Direct dispatch';
   const headingCopy = isBn ? 'সরাসরি ইঞ্জিনিয়ারদের সাথে।' : 'Direct to the studio.';
-  const availabilityCopy = dhakaStatus.isOnline
-    ? dhakaStatus.responseEstimate
-      ? `${dhakaStatus.statusLabel} · ${dhakaStatus.responseEstimate}`
-      : dhakaStatus.statusLabel
-    : isBn
-      ? 'এখন অফলাইন · পরবর্তী কর্মদিবসে উত্তর পাবেন'
-      : 'Offline now · Replies next Dhaka morning';
+  const availabilityCopy = dhakaStatus.statusLabel;
   const directNumberLabel = '01718463471';
 
   return (
@@ -202,9 +196,7 @@ export function StickyWhatsApp({
             </div>
             <p className="floating-whatsapp-menu-title">{headingCopy}</p>
             <p
-              className={`floating-whatsapp-menu-sub ${
-                dhakaStatus.isOnline ? 'is-online' : 'is-offline'
-              }`}
+              className={`floating-whatsapp-menu-sub `}
             >
               {availabilityCopy}
             </p>
@@ -290,13 +282,9 @@ export function StickyWhatsApp({
       >
         <span className="floating-whatsapp-tooltip-text">{tooltipCopy}</span>
         <span
-          className={`floating-whatsapp-tooltip-status ${
-            dhakaStatus.isOnline ? 'is-online' : 'is-offline'
-          }`}
+          className={`floating-whatsapp-tooltip-status `}
         >
-          {dhakaStatus.responseEstimate
-            ? `${dhakaStatus.statusLabel} · ${dhakaStatus.responseEstimate}`
-            : dhakaStatus.statusLabel}
+          {dhakaStatus.detailLabel}
         </span>
       </span>
 

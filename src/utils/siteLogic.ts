@@ -86,7 +86,7 @@ export function normalizeRoute(pathname: string): AppRoute {
 }
 
 const ROUTE_TITLES: Record<AppRoute, string> = {
-  '/': 'Hope Theory Labs — Forward-deployed AI & software engineering | Dhaka',
+  '/': 'Hope Theory Labs — AI-first studio & software engineering | Dhaka',
   '/approach': 'Approach & Living Platform — Hope Theory Labs',
   '/services': 'Services — Hope Theory Labs',
   '/work': 'Selected Work — Hope Theory Labs',
@@ -99,10 +99,10 @@ const ROUTE_TITLES: Record<AppRoute, string> = {
 };
 
 const WORK_SLUG_TITLES: Record<string, string> = {
-  shonchoy: 'Shonchoy (সঞ্চয়) · In progress — Hope Theory Labs',
+  shonchoy: 'Shonchoy (সঞ্চয়) · Sample demo only | Hope Theory Labs',
   'rollers-republic': 'Rollers Republic · Concept — Hope Theory Labs',
-  emberfall: 'EMBERFALL · Shipped — Hope Theory Labs',
-  'hope-theory-labs-site': 'Hope Theory Labs · Shipped — Hope Theory Labs',
+  emberfall: 'EMBERFALL · Studio game | Hope Theory Labs',
+  'hope-theory-labs-site': 'Hope Theory Labs · Remake in review',
 };
 
 export function getPageTitle(route: AppRoute, workSlug?: string | null): string {
@@ -152,9 +152,9 @@ export interface PackageBreakdown {
 }
 
 const PACKAGE_PRICES: Record<PackageName, { base: number; delivery: string }> = {
-  Starter: { base: 10000, delivery: 'About 5 days · 1 revision round · 15 days support' },
-  Counter: { base: 25000, delivery: 'About 2 weeks · 2 revision rounds · 30 days of fixes free' },
-  Showroom: { base: 45000, delivery: 'About 3–4 weeks · 3 revision rounds · 60 days support' },
+  Starter: { base: 10000, delivery: 'About 5 days · 15 days support' },
+  Counter: { base: 25000, delivery: 'About 2 weeks · 30 days support' },
+  Showroom: { base: 45000, delivery: 'About 3–4 weeks · 60 days support' },
 };
 
 export function calculatePackageBreakdown(

@@ -159,7 +159,7 @@ export function ArchitectureDiagram({
         <>
           <NodeBox x={36} y={90} w={164} h={96} kicker="01 · On-floor" title="Team Discovery" sub="Live ops shadowing" />
           <NodeBox x={228} y={90} w={164} h={96} kicker="02 · Spec" title="Workflow Map" sub="Bottlenecks & metrics" accent="blue" />
-          <NodeBox x={420} y={90} w={164} h={96} kicker="03 · Build" title="Embedded Ship" sub="Production code weekly" accent="gold" />
+          <NodeBox x={420} y={90} w={164} h={96} kicker="03 · Build" title="Embedded Ship" sub="Working prototype" accent="gold" />
           <NodeBox x={612} y={90} w={156} h={96} kicker="04 · Ownership" title="Handoff & Keys" sub="Repo, docs, training" accent="teal" />
 
           <line x1="200" y1="138" x2="224" y2="138" stroke={STROKE_GOLD} strokeWidth="1.5" markerEnd={`url(#${prefix}-arrow)`} />
@@ -180,7 +180,7 @@ export function ArchitectureDiagram({
             REAL-USAGE FEEDBACK
           </text>
 
-          <NodeBox x={36} y={300} w={732} h={96} kicker="GUARANTEE" title="Your team owns every repository, cloud account, and API key from day one" sub="No proprietary lock-in · Written acceptance checkpoints before each milestone" accent="base" />
+          <NodeBox x={36} y={300} w={732} h={96} kicker="HANDOVER" title="Agree on who manages each account" sub="Repository · Cloud account · Domain · Support" accent="base" />
         </>
       )}
 
@@ -197,7 +197,7 @@ export function ArchitectureDiagram({
           <line x1="500" y1="162" x2="550" y2="127" stroke={STROKE_GOLD} strokeWidth="1.4" markerEnd={`url(#${prefix}-arrow)`} />
           <line x1="500" y1="202" x2="550" y2="237" stroke={STROKE_GOLD} strokeWidth="1.4" markerEnd={`url(#${prefix}-arrow)`} />
 
-          <NodeBox x={36} y={312} w={728} h={86} kicker="VERIFICATION PIPELINE" title="Automated tests, type safety, and staging sign-off before deployment" sub="Every screen and endpoint verified against your workflow before go-live" />
+          <NodeBox x={36} y={312} w={728} h={86} kicker="VERIFICATION PIPELINE" title="Automated tests, type safety, and staging sign-off before deployment" sub="Define acceptance checks for the agreed workflow" />
         </>
       )}
 
@@ -217,7 +217,7 @@ export function ArchitectureDiagram({
           <NodeBox x={36} y={208} w={224} h={86} kicker="Audit Trail" title="Logged Decisions" sub="Prompts, sources & edits" />
 
           <line x1="294" y1="251" x2="264" y2="251" stroke="#637287" strokeWidth="1.3" markerEnd={`url(#${prefix}-arrow-muted)`} />
-          <NodeBox x={36} y={322} w={732} h={78} kicker="SAFETY RULE" title="Models draft and classify — your staff approve high-impact actions" sub="Zero silent auto-sends on finance, customer replies, or compliance records" />
+          <NodeBox x={36} y={322} w={732} h={78} kicker="SAFETY RULE" title="Models draft and classify — your staff approve high-impact actions" sub="Require review before sending a customer reply or authorising payment" />
         </>
       )}
 
@@ -253,8 +253,8 @@ export function ArchitectureDiagram({
 
       {id === 'ai-audit' && (
         <>
-          <NodeBox x={36} y={88} w={218} h={102} kicker="Week 1 · Interviews" title="Workflow Discovery" sub="Where hours & errors pool" />
-          <NodeBox x={36} y={214} w={218} h={102} kicker="Week 1 · Inspection" title="Data Readiness" sub="Access, format & gaps" accent="blue" />
+          <NodeBox x={36} y={88} w={218} h={102} kicker="Interviews" title="Workflow Discovery" sub="Where hours & errors pool" />
+          <NodeBox x={36} y={214} w={218} h={102} kicker="Inspection" title="Data Readiness" sub="Access, format & gaps" accent="blue" />
 
           {/* 2x2 Matrix visual */}
           <rect x={294} y={88} width={250} height={228} rx={10} fill={BOX_FILL} stroke={STROKE_GOLD} strokeWidth="1.3" />
@@ -309,7 +309,7 @@ export function ArchitectureDiagram({
       {id === 'work-shonchoy' && (
         <>
           <NodeBox x={36} y={84} w={206} h={112} kicker="Counter · Bangla UI" title="Walk-In Cash Sale" sub="No customer signup needed" accent="gold" />
-          <NodeBox x={294} y={84} w={212} h={112} kicker="Single Transaction" title="Atomic Ledger Write" sub="Receipt + Stock −1 + Dues" accent="blue" />
+          <NodeBox x={294} y={84} w={212} h={112} kicker="Sample record" title="Sample sale" sub="Receipt + Stock −1 + Dues" accent="blue" />
           <NodeBox x={558} y={84} w={210} h={112} kicker="Asia/Dhaka · Close" title="Day-End Report" sub="Sales vs. Cash Received" accent="teal" />
 
           <line x1="242" y1="140" x2="290" y2="140" stroke={STROKE_GOLD} strokeWidth="1.5" markerEnd={`url(#${prefix}-arrow)`} />
@@ -318,23 +318,23 @@ export function ArchitectureDiagram({
           {/* Sample receipt verification panel */}
           <rect x={36} y={232} width={732} height={164} rx={10} fill={BOX_FILL} stroke="#263140" />
           <text x="56" y="260" fill={STROKE_GOLD} fontFamily="JetBrains Mono, monospace" fontSize="10.5" letterSpacing="1.5">
-            VERIFIED MOBILE BROWSER TEST · SAMPLE RECORDS (IN PROGRESS)
+            SAMPLE RECORDS ONLY · DEMONSTRATION
           </text>
           <text x="56" y="294" fill={INK_MAIN} fontFamily="Instrument Sans, sans-serif" fontSize="15" fontWeight="500">
             1 Cash Sale  →  1 Printable Receipt  +  Stock Decremented Once  +  Balanced Day-End Total
           </text>
           <text x="56" y="324" fill={INK_MUTED} fontFamily="Instrument Sans, sans-serif" fontSize="13">
-            Partial customer dues tracked separately from cash-in-drawer so shopkeepers close in minutes instead of reconciling notebooks.
+            Compare cash received against the outstanding customer balance.
           </text>
           <text x="56" y="366" fill={STROKE_TEAL} fontFamily="JetBrains Mono, monospace" fontSize="11">
-            NEXT MILESTONE: HOSTED SIGN-IN &amp; BACKUP RECOVERY VERIFICATION
+            FOR DEMONSTRATION ONLY · NO LIVE SHOP DATA
           </text>
         </>
       )}
 
       {id === 'work-rollers-republic' && (
         <>
-          <NodeBox x={36} y={96} w={172} h={104} kicker="01 · Browse" title="Mobile Catalog" sub="Fast load on 4G" />
+          <NodeBox x={36} y={96} w={172} h={104} kicker="01 · Browse" title="Mobile Catalog" sub="Browse on mobile" />
           <NodeBox x={236} y={96} w={172} h={104} kicker="02 · Select" title="Zero-Login Cart" sub="Tap to add items" accent="blue" />
           <NodeBox x={436} y={96} w={172} h={104} kicker="03 · Prefill" title="WhatsApp Link" sub="Clean itemised text" accent="gold" />
           <NodeBox x={636} y={96} w={132} h={104} kicker="04 · Fulfil" title="COD Dispatch" sub="Dhaka delivery" accent="teal" />
@@ -343,36 +343,36 @@ export function ArchitectureDiagram({
           <line x1="408" y1="148" x2="432" y2="148" stroke={STROKE_GOLD} strokeWidth="1.5" markerEnd={`url(#${prefix}-arrow)`} />
           <line x1="608" y1="148" x2="632" y2="148" stroke={STROKE_GOLD} strokeWidth="1.5" markerEnd={`url(#${prefix}-arrow)`} />
 
-          <NodeBox x={36} y={248} w={732} h={132} kicker="WHY WHATSAPP + COD FOR DHAKA RETAIL" title="Matches how customers already buy — without losing orders in DMs" sub="Structured order messages arrive straight on the shop owner's WhatsApp with exact SKUs and quantities" accent="base" />
+          <NodeBox x={36} y={248} w={732} h={132} kicker="DESIGN EXAMPLE" title="Check quantities before sending" sub="The sample cart shows what an editable order could look like." accent="base" />
         </>
       )}
 
       {id === 'work-emberfall' && (
         <>
-          <NodeBox x={36} y={88} w={172} h={98} kicker="Simulation" title="60fps Game Loop" sub="Fixed timestep physics" accent="gold" />
+          <NodeBox x={36} y={88} w={172} h={98} kicker="Simulation" title="Game loop" sub="Fixed timestep physics" accent="gold" />
           <NodeBox x={236} y={88} w={172} h={98} kicker="Renderer" title="HTML5 Canvas 2D" sub="Procedural sprites & FX" />
-          <NodeBox x={436} y={88} w={172} h={98} kicker="Audio" title="Web Audio Synth" sub="Zero external MP3s" accent="blue" />
+          <NodeBox x={436} y={88} w={172} h={98} kicker="Audio" title="Web Audio Synth" sub="Sound effects" accent="blue" />
           <NodeBox x={636} y={88} w={132} h={98} kicker="Offline" title="PWA Cache" sub="Service Worker" accent="teal" />
 
           <line x1="208" y1="137" x2="232" y2="137" stroke={STROKE_GOLD} strokeWidth="1.5" markerEnd={`url(#${prefix}-arrow)`} />
           <line x1="408" y1="137" x2="432" y2="137" stroke={STROKE_GOLD} strokeWidth="1.5" markerEnd={`url(#${prefix}-arrow)`} />
           <line x1="608" y1="137" x2="632" y2="137" stroke={STROKE_GOLD} strokeWidth="1.5" markerEnd={`url(#${prefix}-arrow)`} />
 
-          <NodeBox x={36} y={238} w={732} h={146} kicker="SHIPPED STUDIO PRODUCT · PLAYABLE IN BROWSER" title="Instant load, zero install wall, full offline play after the first visit" sub="Built to prove lean client-side rendering, crisp input latency, and resilient PWA caching on everyday phones and laptops" />
+          <NodeBox x={36} y={238} w={732} h={146} kicker="GAME DESIGN EXAMPLE" title="Browser controls and visual feedback" sub="Try the game on your own device to assess responsiveness." />
         </>
       )}
 
       {id === 'work-hope-theory-labs-site' && (
         <>
           <NodeBox x={36} y={86} w={218} h={96} kicker="Experience Layer" title="WebGL Intelligence Core" sub="Three.js + static fallback" accent="gold" />
-          <NodeBox x={290} y={86} w={220} h={96} kicker="Application Shell" title="Multi-Page React SPA" sub="9 routes · EN / বাংলা" />
+          <NodeBox x={290} y={86} w={220} h={96} kicker="Application Shell" title="Multi-Page React SPA" sub="EN / বাংলা" />
           <NodeBox x={546} y={86} w={222} h={96} kicker="Editorial CMS" title="Markdown Journal" sub="CRUD · Filter · Carousel" accent="blue" />
 
           <line x1="254" y1="134" x2="286" y2="134" stroke={STROKE_GOLD} strokeWidth="1.5" markerEnd={`url(#${prefix}-arrow)`} />
           <line x1="510" y1="134" x2="542" y2="134" stroke={STROKE_GOLD} strokeWidth="1.5" markerEnd={`url(#${prefix}-arrow)`} />
 
           <NodeBox x={36} y={230} w={348} h={146} kicker="Server · Express & Vercel API" title="/api/chat & /api/lead" sub="Grounded KB + price guardrails · Resend alerts & Firestore" accent="teal" />
-          <NodeBox x={420} y={230} w={348} h={146} kicker="Quality & Privacy" title="Zero Cookies · Verified A11y" sub="Unit tests · Keyboard nav · Reduced-motion support" />
+          <NodeBox x={420} y={230} w={348} h={146} kicker="Quality & Privacy" title="Design checks" sub="Unit tests · Keyboard nav · Reduced-motion support" />
 
           <line x1="400" y1="182" x2="240" y2="226" stroke={STROKE_GOLD} strokeWidth="1.3" markerEnd={`url(#${prefix}-arrow)`} />
           <line x1="400" y1="182" x2="560" y2="226" stroke={STROKE_GOLD} strokeWidth="1.3" markerEnd={`url(#${prefix}-arrow)`} />

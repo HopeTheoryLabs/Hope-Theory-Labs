@@ -155,7 +155,7 @@ export function buildProposalDossier(input: ProposalBriefInput): ExecutivePropos
   if (kpis.length === 0) {
     kpis.push(
       { label: isBn ? 'পেমেন্ট কাঠামো' : 'Milestone Billing', value: '50 / 25 / 25' },
-      { label: isBn ? 'সোর্স কোড মালিকানা' : 'Client IP Ownership', value: '100%' },
+      { label: isBn ? 'মালিকানা' : 'Ownership', value: isBn ? 'চুক্তি অনুযায়ী' : 'By agreement' },
     );
   }
 
@@ -191,26 +191,26 @@ export function buildProposalDossier(input: ProposalBriefInput): ExecutivePropos
 
   const guarantees = isBn
     ? [
-        '১০০% সোর্স কোড, GitHub রিপোজিটরি, ডোমেইন ও ক্লাউড অ্যাকাউন্ট মালিকানা প্রথম দিন থেকেই আপনার।',
-        '৫০% শুরুতে · ২৫% স্টেজিং অনুমোদনে · ২৫% প্রোডাকশন লঞ্চে — কোনো লুকানো চার্জ নেই।',
+        'চুক্তিতে মালিকানা ও অ্যাক্সেস ঠিক করুন।',
+        'ওয়েবসাইট প্যাকেজের পেমেন্ট ৫০/২৫/২৫।',
         'সরাসরি সিনিয়র ইঞ্জিনিয়ারদের সাথে কাজ; গুরুত্বপূর্ণ AI অ্যাকশনে মানুষের অনুমোদন বিল্ট-ইন।',
       ]
     : [
-        '100% client ownership of GitHub repositories, domains, cloud accounts, and API keys from day one.',
-        'Transparent 50% kickoff / 25% staging approval / 25% production launch milestone billing.',
-        'Direct builder-to-builder collaboration with Fahad Ibrahim and our Dhaka engineering team—zero account layers.',
+        'Agree on ownership and access in the written scope.',
+        'Website packages use 50% at kickoff, 25% at design approval and 25% before launch.',
+        'Identify who approves actions involving customers or money.',
       ];
 
   const kickoffSteps = isBn
     ? [
-        '২৫ মিনিটের ডিসকভারি ও ওয়ার্কফ্লো রিভিউ কল (WhatsApp বা Google Meet)।',
+        '১৫ মিনিটের ডিসকভারি ও ওয়ার্কফ্লো রিভিউ কল (WhatsApp বা Google Meet)।',
         'লিখিত স্থির-মাইলস্টোন স্কোপ ডকুমেন্ট ও আর্কিটেকচার ব্লুপ্রিন্ট অনুমোদন।',
-        'প্রথম সপ্তাহেই আপনার বাস্তব টুল ও ডেটায় কার্যকর প্রুফ-অব-ভ্যালু পাইলট শুরু।',
+        'নমুনা ডেটা দিয়ে পাইলটের সময়সূচি নির্ধারণ।',
       ]
     : [
-        '25-minute technical discovery call to inspect real workflows, data sources, and guardrails.',
+        '15-minute introductory conversation to inspect real workflows, data sources, and guardrails.',
         'Written fixed-milestone scope specification and system architecture sign-off.',
-        'Week 1 build kickoff on a live proof-of-value pilot integrated with your real operational tools.',
+        'Agree a pilot schedule using sample data.',
       ];
 
   const whatsappText = isBn
@@ -303,7 +303,7 @@ export function buildProposalMarkdown(dossier: ExecutiveProposalDossier): string
     lines.push('');
   }
 
-  lines.push(`## ${isBn ? 'ইঞ্জিনিয়ারিং নিশ্চয়তা' : 'Studio Operating Guarantees'}`);
+  lines.push(`## ${isBn ? 'আলোচনার বিষয়' : 'Terms to confirm'}`);
   for (const g of dossier.guarantees) {
     lines.push(`- ${g}`);
   }
@@ -421,7 +421,7 @@ export function buildProposalHtmlDocument(dossier: ExecutiveProposalDossier): st
     ${roiSectionHtml}
     ${scopeSectionHtml}
     <section>
-      <h2>${escapeHtml(isBn ? 'ইঞ্জিনিয়ারিং নিশ্চয়তা' : 'Studio Operating Guarantees')}</h2>
+      <h2>${escapeHtml(isBn ? 'আলোচনার বিষয়' : 'Terms to confirm')}</h2>
       <ul>${dossier.guarantees.map((g) => `<li>${escapeHtml(g)}</li>`).join('')}</ul>
     </section>
     <section>

@@ -206,16 +206,16 @@ export function ServicesDetailPage({ onNavigate }: ServicesDetailPageProps) {
                 <dt>{isBn ? 'স্থির-মূল্যের ওয়েবসাইট প্যাকেজ' : 'Fixed-Price Website Packages'}</dt>
                 <dd>
                   {isBn
-                    ? 'Starter (৳10,000), Counter (৳25,000), এবং Showroom (৳45,000) — আমাদের প্রথম ১০ জন ক্লায়েন্ট ডিসকাউন্ট পাবেন।'
-                    : 'Starter (৳10,000), Counter (৳25,000), and Showroom (৳45,000). Our first 10 clients get a discount; the amount is discussed with each client.'}
+                    ? 'Starter ৳10,000, Counter ৳25,000 ও Showroom ৳45,000।'
+                    : 'Starter ৳10,000, Counter ৳25,000 and Showroom ৳45,000.'}
                 </dd>
               </div>
               <div>
-                <dt>{isBn ? '১০০% কোড ও ডোমেইন মালিকানা' : '100% Ownership Guarantee'}</dt>
+                <dt>{isBn ? 'ওয়েবসাইটের পেমেন্ট' : 'Website payments'}</dt>
                 <dd>
                   {isBn
-                    ? '৫০/২৫/২৫ পেমেন্ট কাঠামো এবং প্রথম দিন থেকেই আপনার নিজস্ব GitHub, ডোমেইন ও ক্লাউড অ্যাকাউন্টে সম্পূর্ণ নিয়ন্ত্রণ।'
-                    : '50 / 25 / 25 milestone billing with full ownership of repositories, cloud accounts, and domains from day one.'}
+                    ? 'শুরুতে ৫০%, ডিজাইন অনুমোদনে ২৫%, লঞ্চের আগে ২৫%।'
+                    : '50% to start, 25% at design approval and 25% before launch.'}
                 </dd>
               </div>
             </dl>

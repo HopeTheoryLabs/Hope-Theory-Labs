@@ -88,8 +88,8 @@ export function CurrencyToggle({ idPrefix = 'global' }: { idPrefix?: string }) {
       {currency === 'USD' && (
         <span className="currency-rate-note">
           {isBn
-            ? `আনুমানিক হার: $1 ≈ ৳${INDICATIVE_BDT_PER_USD}`
-            : `Indicative: $1 ≈ ৳${INDICATIVE_BDT_PER_USD}`}
+            ? `শুধু উদাহরণ · বিল টাকায় · $1 ≈ ৳${INDICATIVE_BDT_PER_USD}`
+            : `Example only, billed in BDT · $1 ≈ ৳${INDICATIVE_BDT_PER_USD}`}
         </span>
       )}
     </div>

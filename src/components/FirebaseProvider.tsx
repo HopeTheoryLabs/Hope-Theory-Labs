@@ -104,7 +104,6 @@ export function FirebaseProvider({ children }: { children: ReactNode }) {
           import('../lib/googlePicker'),
         ]);
         if (cancelled) return;
-        void firebaseMod.testFirestoreConnection();
         unsubRef.current?.();
         unsubRef.current = onAuthStateChanged(firebaseMod.auth, (nextUser) => {
           if (cancelled) return;

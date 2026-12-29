@@ -1,78 +1,49 @@
-# Hope Theory Labs Website (`hopetheorylabs-site`)
+# Hope Theory Labs website
 
-Production web application for **Hope Theory Labs** — a forward-deployed AI and software engineering studio based in Dhaka, Bangladesh (`https://hopetheorylabs.vercel.app`).
+Review candidate for the company site at [HopeTheoryLabs/Hope-Theory-Labs](https://github.com/HopeTheoryLabs/Hope-Theory-Labs). The [current website](https://hopetheorylabs.vercel.app) has a separate production source. This repository does not establish which build is serving that address.
 
-Built with **Vite 8**, **React 19**, **TypeScript**, **Tailwind CSS v4**, **Motion**, **Three.js**, **Express**, and **Firebase Firestore / Google Auth** with full English and Bangla (`EN / বাংলা`) localization.
+The public experience introduces the Dhaka AI studio, demonstrates a retail order check with synthetic records and invites a 15-minute conversation. The English and Bangla interface includes a five-note English journal. Cloud services are optional for local evaluation.
 
-## Key Capabilities
+## Run locally
 
-- **Multi-route architecture** (`/`, `/approach`, `/services`, `/work`, `/work/:slug`, `/pricing`, `/blog`, `/about`, `/contact`, and `/404`) with static pre-rendered per-route SEO metadata and JSON-LD.
-- **Full EN / বাংলা parity** across all pages, metadata, and interactive tools.
-- **Interactive tools**: AI Workflow Sandbox, Dhaka AI ROI Calculator, Interactive Project Scope & Timeline Builder, 50/25/25 Website Package Estimator, Global BDT / USD Currency Toggle, Contact Brief Context Continuity, Rollers Republic phone cart demo, Shonchoy Bangla retail ledger demo, Architecture Diagrams & Lightbox, Command Palette (`⌘K`), optional Web Audio tactile feedback, and Bilingual FAQ.
-- **Studio Journal & Client Leads**: Firebase Firestore persistence with hardened `firestore.rules`, Google Auth studio admin controls, newsletter signups, and optional Resend email alerts.
-- **AI Studio Assistant**: Server-side `/api/chat` with Groq primary + Gemini failover (12s upstream timeout), grounded FAQ fallback, identity/pricing guards, and optional Cal.com booking link.
+Use Node 24, npm 11 and a POSIX shell. Install the full dependency set for the build and Node server. The server uses the TypeScript loader from devDependencies.
 
-## Requirements
-
-- **Node.js** `>= 22` and **npm** `>= 10`
-- Optional: **Java (JDK 11+)** and **Firebase CLI** to run local Firestore security rules unit tests against the Firestore emulator.
-
-## Quick Start
-
-```bash
+```sh
 npm ci
-cp .env.example .env
 npm run dev
 ```
 
-The development server runs at `http://localhost:3000`.
+Open [localhost](http://localhost:3000). Leave all settings empty for testing. The assistant falls back to reviewed answers. The journal uses bundled content. Studio sign-in, newsletter and Firestore are unavailable. Without delivery services a brief can be opened manually in WhatsApp. Only use sample data.
 
-## Scripts
+## Verify a production build
 
-| Script | Purpose |
-| --- | --- |
-| `npm run dev` | Start Express + Vite middleware dev server on port `3000` |
-| `npm run build` | Build production client bundle and pre-render per-route SEO HTML |
-| `npm start` | Serve built production bundle via Express (`NODE_ENV=production`) |
-| `npm run typecheck` | Run strict TypeScript check (`tsc --noEmit`) |
-| `npm run lint` | Run ESLint across TypeScript, React, and Firestore rules |
-| `npm run lint:rules` | Lint `firestore.rules` with `@firebase/eslint-plugin-security-rules` |
-| `npm test` | Run deterministic unit tests (`node:test` via `tsx`) |
-| `npm run test:invariants` | Verify assistant pricing catalog, WhatsApp links, design tokens, and SEO route parity |
-| `npm run test:rules` | Run Firestore security rules unit tests (requires Firestore emulator) |
-| `npm run test:e2e` | Run Playwright end-to-end and axe-core accessibility tests |
-
-## Environment Variables
-
-See `.env.example` for all supported variables:
-
-- `GEMINI_API_KEY`: Server-side Gemini API key (failover for `/api/chat`).
-- `GROQ_API_KEY`: Optional Groq API key (primary provider for `/api/chat`).
-- `RESEND_API_KEY`: Optional Resend API key for lead notification emails from `/api/lead`.
-- `RESEND_FROM_EMAIL`: Verified sender address for Resend alerts.
-- `LEAD_NOTIFY_EMAIL`: Destination inbox for lead notifications (defaults to `hopetheorylabs@gmail.com`).
-- `VITE_CALCOM_URL`: Optional Cal.com booking URL shown in the assistant drawer.
-- `APP_URL`: Canonical public origin (defaults to `https://hopetheorylabs.vercel.app`).
-- `TRUST_PROXY`: Optional Express `trust proxy` hop count (defaults to `1`).
-- `ALLOW_IFRAME_EMBED`: Set to `true` only when embedding inside a trusted preview iframe (production defaults to `frame-ancestors 'none'` and `X-Frame-Options: DENY`).
-- `PORT`: Server port for Express deployments (defaults to `3000`).
-
-> **Note on Rate Limiting**: Both `/api/chat` and `/api/lead` enforce sliding-window rate limits using an in-memory store keyed on the hashed client IP (`req.ip`). On multi-instance or serverless deployments (such as Vercel Functions or multi-replica Cloud Run), limits apply per warm instance; pair with edge/KV rate limiting (e.g., Upstash Redis or Vercel WAF) if strict global enforcement is required.
-
-## Deployment
-
-### Vercel (Primary Target — `hopetheorylabs.vercel.app`)
-
-This repository includes `vercel.json` and serverless functions under `api/chat.ts` and `api/lead.ts` sharing the exact backend handlers used by `server.ts`.
-
-1. Connect the repository in Vercel with Framework Preset **Vite** (`npm run build`, output directory `dist`).
-2. Configure server environment variables (`GROQ_API_KEY`, `GEMINI_API_KEY`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `LEAD_NOTIFY_EMAIL`, `APP_URL`, and optional `VITE_CALCOM_URL`) in Vercel Project Settings.
-3. Deploy — static pre-rendered routes (`dist/<route>/index.html`), SPA fallback rewrites, security headers, and `/api/*` functions are configured automatically via `vercel.json`.
-
-### Node / Express Server
-
-```bash
-npm ci
-npm run build
-NODE_ENV=production npm start
+```sh
+npm run verify
+npm audit --omit=dev
+npx playwright install chromium
+NODE_ENV=production PORT=3000 npm start
 ```
+
+In a second shell, with the local server running, run the following checks. Rules tests use a local emulator, Java 25 and a pinned Firebase CLI. The first run needs access to download tools. Never point tests at a live project.
+
+```sh
+BASE_URL=http://127.0.0.1:3000 npm run test:e2e
+npm run test:rules
+```
+
+Use a clean environment for tests. Leave email, cloud and AI providers disabled. Static Vite preview alone cannot serve the API. See [release checks](docs/RELEASE.md) for manual sign-off, production configuration and rollback.
+
+## Find the right code
+
+| Concern | Starting point |
+| --- | --- |
+| Routing, public sections and language | src/App.tsx, src/content, src/components/LanguageProvider.tsx |
+| Retail sample and labels | src/components/RetailOrder.tsx, src/components/ShonchoyMiniDemo.tsx |
+| Website prices and staged amounts | src/content/en.ts, src/content/bn.ts, src/utils/siteLogic.ts |
+| Contact and assistant | src/utils/deliverLead.ts, src/lib/assistant/kb.ts, src/lib/api/handlers.ts |
+| Node and Vercel entry points | server.ts, api/chat.ts, api/lead.ts, vercel.json |
+| Metadata, sitemap and script-free summaries | scripts/prerender-seo.ts, src/utils/serverHelpers.ts, public/sitemap.xml |
+| Optional cloud data | src/lib/cloudSettings.ts, src/lib/firestoreStore.ts, firestore.rules, firestore.indexes.json |
+| Build and review | .github/workflows/ci.yml, tests, src/utils/*.test.ts |
+
+Read the [claims register](docs/CLAIMS.md), [contribution guide](CONTRIBUTING.md) and [privacy notes](SECURITY.md) before changing content or data handling.
