@@ -25,6 +25,9 @@ export const FACTS = {
   steps: en.howItWorks.steps
     .map((step, index) => `${index + 1}. ${step.label}: ${step.description}`)
     .join(' '),
+  work: `${en.work.heading} ${en.work.intro}`,
+  verba:
+    'Verba is Hope Theory Labs’ live voice interpreter for hospitality and tourism teams (hotels, guesthouses, tour operators). It supports 19 languages, 5 UI locales including Bangla and Arabic RTL, Face-to-Face Counter Mode, Full-Screen Show Card, and 67 offline phrases. Live at https://verba-htl.vercel.app/ and detailed at /verba. Early pilot Starter Pack is $10 USD (local Bangladesh payment confirmed on demo).',
   concept: `${en.work.heading} ${en.work.intro}`,
   stages: `${en.story.methodText} ${en.story.shiftText}`,
   flow: en.story.flowItems.map((item) => `${item.title}: ${item.text}`).join('; '),
@@ -33,6 +36,7 @@ export const FACTS = {
 
 export const FACTS_LINES: readonly string[] = [
   `Studio: ${FACTS.studio}`,
+  `Verba: ${FACTS.verba}`,
   `Websites: ${FACTS.website}`,
   `What a website includes: ${FACTS.whatYouGet}`,
   `Price: ${FACTS.pricing}`,
@@ -161,6 +165,12 @@ const RULES: Rule[] = [
     test: /discount|offer|deal|promo|coupon|rebate|percent\s*off|%\s*off|special\s*rate|reduced\s*rate|early[- ]?(?:client|bird)|first\s*10|f[o]unding|ডিসকাউন্ট|ছাড়|ছাড়|অফার|ফ[া]উন্ডিং|কম\s*দাম/i,
     reply: DISCOUNT_REPLY,
     replyBn: DISCOUNT_REPLY_BN,
+  },
+  {
+    id: 'verba',
+    test: /\bverba\b|voice\s*interpret|live\s*translat|hospitality|hotel|tour\s*operator|ভার্বা|ভয়েস\s*ইন্টারপ্রেটার|হোটেল/i,
+    reply: `Verba is our live voice interpreter for hotels, guesthouses, and tour operators across 19 languages, with Face-to-Face Counter Mode and offline phrasebooks. Explore it at https://verba-htl.vercel.app/ or /verba, or message us on WhatsApp (${WHATSAPP_DISPLAY}) to book a short demo for the $10 Starter Pack.`,
+    replyBn: `Verba হলো হোটেল, গেস্টহাউস ও ট্যুর অপারেটরদের জন্য আমাদের ১৯টি ভাষার লাইভ ভয়েস ইন্টারপ্রেটার, যেখানে ফেস-টু-ফেস কাউন্টার মোড ও অফলাইন ফ্রেজবুক আছে। https://verba-htl.vercel.app/ বা /verba দেখুন, অথবা ডেমো ও $10 Starter Pack-এর জন্য WhatsApp করুন (${WHATSAPP_DISPLAY})।`,
   },
   {
     id: 'contact',

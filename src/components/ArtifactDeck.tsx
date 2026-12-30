@@ -1,4 +1,5 @@
 import { useState, type MouseEvent } from 'react';
+import verbaStudioImg from '../assets/images/work_verba_studio.jpg';
 import shonchoyDeskImg from '../assets/images/work_shonchoy_desk_1797711405066.jpg';
 import rollersMobileImg from '../assets/images/work_rollers_mobile_1797711406054.jpg';
 import emberfallArcadeImg from '../assets/images/work_emberfall_arcade_1797711406962.jpg';
@@ -9,6 +10,11 @@ import { formatSlideCounter, stepDeckSlide, type Lang } from '../utils/editorial
 import { ArchitectureDiagram } from './ArchitectureDiagram';
 
 const PROJECT_VISUALS: Record<string, { src: string; altEn: string; altBn: string }> = {
+  verba: {
+    src: verbaStudioImg,
+    altEn: 'Verba live voice interpreter studio console displayed on a smartphone and tablet resting on a warm walnut hotel front desk',
+    altBn: 'হোটেল ফ্রন্ট-ডেস্কে স্মার্টফোন ও ট্যাবলেটে Verba লাইভ ভয়েস ইন্টারপ্রেটার স্টুডিও কনসোল',
+  },
   shonchoy: {
     src: shonchoyDeskImg,
     altEn: 'Shonchoy Bangla retail POS tablet resting on a warm walnut shop counter',

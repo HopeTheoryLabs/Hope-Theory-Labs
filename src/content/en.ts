@@ -347,9 +347,29 @@ export const en: SiteContent = {
     eyebrow: 'Work',
     heading: 'Explore our work.',
     intro:
-      "Explore a sample retail workflow, a storefront concept, a browser game and this website.",
-    honestyNote: "Examples illustrate design decisions. They do not represent customer results or endorsements.",
+      "Explore Verba (our live voice interpreter), a sample retail workflow, a storefront concept, a browser game and this website.",
+    honestyNote: "Examples illustrate shipped engineering and design decisions. They do not represent customer endorsements.",
     cases: [
+      {
+        slug: 'verba',
+        title: 'Verba',
+        tag: 'Shipped',
+        discipline: 'Live voice AI · Hospitality',
+        summary:
+          'Live two-way voice interpreter built by Hope Theory Labs for hotels, guesthouses, tour operators, and international teams — spoken translations, live captions, Face-to-Face Counter Mode, and offline phrasebooks across 19 languages.',
+        problem:
+          'Typing into phone translators stalls front-desk check-ins and tours, while noisy lobbies and spotty Wi-Fi break fragile consumer apps.',
+        demonstrates:
+          'End-to-end production AI audio engineering: browser WebAudio DSP noise-gating, stateless HMAC-SHA256 WebSocket tickets, per-user Firestore rules, 171 automated CI checks, and hospitality-ready Face-to-Face and offline workflows.',
+        deliverables: [
+          'Two-way spoken interpretation and live captions across 19 languages with 5 UI locales (EN, BN, ES, JA, AR RTL)',
+          'Face-to-Face Counter Mode, Full-Screen Show Card, and Polite/Casual register controls for hospitality teams',
+          '9 offline phrasebook packs (67 everyday expressions) with service-worker caching for low-signal tours',
+          'Hardened security proxy (Firebase RS256 auth, single-use WS tickets, rate limits, CSP/HSTS) live at verba-htl.vercel.app',
+        ],
+        link: { href: 'https://verba-htl.vercel.app/', label: 'Explore Verba live' },
+        secondaryLink: { href: 'https://github.com/HopeTheoryLabs/Verba-', label: 'View source on GitHub' },
+      },
       {
         slug: 'shonchoy',
         title: 'Shonchoy (সঞ্চয়)',
@@ -532,6 +552,7 @@ export const en: SiteContent = {
       { label: 'Services', href: '/services' },
       { label: 'Approach', href: '/approach' },
       { label: 'Work', href: '/work' },
+      { label: 'Verba', href: '/verba' },
       { label: 'Pricing', href: '/pricing' },
       { label: 'Journal', href: '/blog' },
       { label: 'About', href: '/about' },

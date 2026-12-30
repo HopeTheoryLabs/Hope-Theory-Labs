@@ -744,6 +744,16 @@ export function WorkCaseDetail({
                   {item.link.label}
                 </a>
               )}
+              {item.slug === 'verba' && (
+                <a
+                  className="text-link"
+                  href="/verba"
+                  onClick={(e) => handleNav('/verba', e)}
+                >
+                  {isBn ? 'হসপিটালিটি লঞ্চ পেজ দেখুন' : 'Hospitality launch page'}{' '}
+                  <span aria-hidden="true">›</span>
+                </a>
+              )}
               {item.secondaryLink && (
                 <a
                   className="text-link"

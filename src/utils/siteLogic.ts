@@ -5,6 +5,7 @@ export type AppRoute =
   | '/approach'
   | '/services'
   | '/work'
+  | '/verba'
   | '/pricing'
   | '/blog'
   | '/about'
@@ -20,6 +21,7 @@ export interface ParsedRoute {
 export const SITE_ORIGIN = 'https://hopetheorylabs.vercel.app';
 
 export const KNOWN_WORK_SLUGS = [
+  'verba',
   'shonchoy',
   'rollers-republic',
   'emberfall',
@@ -31,6 +33,7 @@ export const INDEXABLE_APP_ROUTES: readonly Exclude<AppRoute, '/404'>[] = [
   '/approach',
   '/services',
   '/work',
+  '/verba',
   '/pricing',
   '/blog',
   '/about',
@@ -43,6 +46,7 @@ export const SITEMAP_ROUTES: readonly string[] = [
   '/services',
   '/work',
   ...KNOWN_WORK_SLUGS.map((slug) => `/work/${slug}`),
+  '/verba',
   '/pricing',
   '/blog',
   '/about',
@@ -70,6 +74,7 @@ export function parseRoute(pathname: string): ParsedRoute {
     clean === '/approach' ||
     clean === '/services' ||
     clean === '/work' ||
+    clean === '/verba' ||
     clean === '/pricing' ||
     clean === '/blog' ||
     clean === '/about' ||
@@ -90,6 +95,7 @@ const ROUTE_TITLES: Record<AppRoute, string> = {
   '/approach': 'Approach & Living Platform — Hope Theory Labs',
   '/services': 'Services — Hope Theory Labs',
   '/work': 'Selected Work — Hope Theory Labs',
+  '/verba': 'Verba — Live Voice Interpreter for Hospitality & Tourism | Hope Theory Labs',
   '/pricing': 'Services & Website Packages — Hope Theory Labs',
   '/blog': 'Studio Journal — Hope Theory Labs',
   '/about': 'About — Hope Theory Labs',
@@ -99,6 +105,7 @@ const ROUTE_TITLES: Record<AppRoute, string> = {
 };
 
 const WORK_SLUG_TITLES: Record<string, string> = {
+  verba: 'Verba · Live voice interpreter | Hope Theory Labs',
   shonchoy: 'Shonchoy (সঞ্চয়) · Sample demo only | Hope Theory Labs',
   'rollers-republic': 'Rollers Republic · Concept — Hope Theory Labs',
   emberfall: 'EMBERFALL · Studio game | Hope Theory Labs',

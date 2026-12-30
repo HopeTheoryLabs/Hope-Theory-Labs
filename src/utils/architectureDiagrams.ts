@@ -5,6 +5,7 @@ export type ArchitectureDiagramId =
   | 'enterprise-systems-data'
   | 'ai-audit'
   | 'managed-engineering'
+  | 'work-verba'
   | 'work-shonchoy'
   | 'work-rollers-republic'
   | 'work-emberfall'
@@ -77,9 +78,18 @@ export const SERVICE_DIAGRAMS: Record<string, DiagramMeta> = {
 };
 
 export const WORK_DIAGRAMS: Record<string, DiagramMeta> = {
+  verba: {
+    id: 'work-verba',
+    code: 'CASE / 01',
+    label: 'System blueprint',
+    title: 'Verba — Live voice interpreter & stateless WebSocket architecture',
+    caption:
+      'Browser WebAudio DSP (512 ms pre-roll, adaptive noise gate, half-duplex echo guard) streams PCM audio over authenticated single-use HMAC-SHA256 WebSocket tickets to Gemini Live, with offline phrasebooks and per-user Firestore history.',
+    specs: ['19 languages · 5 UI locales', 'HMAC-SHA256 WS tickets & quotas', 'Offline PWA · 67 phrases'],
+  },
   shonchoy: {
     id: 'work-shonchoy',
-    code: 'CASE / 01',
+    code: 'CASE / 02',
     label: 'System blueprint',
     title: 'Shonchoy (সঞ্চয়) — Bangla retail ledger & day-end flow',
     caption:
@@ -88,7 +98,7 @@ export const WORK_DIAGRAMS: Record<string, DiagramMeta> = {
   },
   'rollers-republic': {
     id: 'work-rollers-republic',
-    code: 'CASE / 02',
+    code: 'CASE / 03',
     label: 'System blueprint',
     title: 'Rollers Republic — Mobile catalog to WhatsApp COD flow',
     caption:
@@ -97,7 +107,7 @@ export const WORK_DIAGRAMS: Record<string, DiagramMeta> = {
   },
   emberfall: {
     id: 'work-emberfall',
-    code: 'CASE / 03',
+    code: 'CASE / 04',
     label: 'Engine blueprint',
     title: 'EMBERFALL — HTML5 Canvas & offline PWA architecture',
     caption:
@@ -106,7 +116,7 @@ export const WORK_DIAGRAMS: Record<string, DiagramMeta> = {
   },
   'hope-theory-labs-site': {
     id: 'work-hope-theory-labs-site',
-    code: 'CASE / 04',
+    code: 'CASE / 05',
     label: 'System blueprint',
     title: 'Hope Theory Labs — Studio platform & WebGL architecture',
     caption:
