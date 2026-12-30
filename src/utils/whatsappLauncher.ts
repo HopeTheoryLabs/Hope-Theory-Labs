@@ -95,17 +95,31 @@ export function getDhakaTeamStatus(
 export const WHATSAPP_QUICK_MESSAGES: readonly WhatsAppQuickMessage[] = [
   {
     id: 'intro',
-    tag: { en: 'Retail', bn: 'খুচরা বিক্রি' },
+    tag: { en: 'Retail & Ops', bn: 'খুচরা ও অপারেশনস' },
     title: {
       en: 'Request a 15-minute conversation',
       bn: '১৫ মিনিট কথা বলতে চাই',
     },
     subtitle: {
-      en: 'Start with a retail order workflow',
-      bn: 'খুচরা অর্ডার নিয়ে আলোচনা করুন',
+      en: 'Start with a retail order or internal workflow',
+      bn: 'খুচরা অর্ডার বা দৈনন্দিন ওয়ার্কফ্লো নিয়ে আলোচনা করুন',
     },
     message:
       "Hi Hope Theory Labs, I'd like a 15-minute conversation about handling retail orders.",
+  },
+  {
+    id: 'verba-demo',
+    tag: { en: 'Verba · $10 Pack', bn: 'Verba · $10 প্যাক' },
+    title: {
+      en: 'Book a 5-minute Verba voice demo',
+      bn: '৫ মিনিটের Verba ভয়েস ডেমো বুক করুন',
+    },
+    subtitle: {
+      en: 'Live interpreter for hotels & tours · 19 languages',
+      bn: 'হোটেল ও ট্যুরের লাইভ ভয়েস অনুবাদ · ১৯টি ভাষা',
+    },
+    message:
+      "Hi Hope Theory Labs, I'd like a 5-minute demo of Verba and the $10 Starter Pack.",
   },
   {
     id: 'ai-automation',
@@ -115,8 +129,8 @@ export const WHATSAPP_QUICK_MESSAGES: readonly WhatsAppQuickMessage[] = [
       bn: 'এআই ইন্টিগ্রেশন বা ওয়ার্কফ্লো অটোমেশন',
     },
     subtitle: {
-      en: 'Gemini agents, document parsing, or Workspace sync',
-      bn: 'জেমিনি এজেন্ট, ডকুমেন্ট পার্সিং বা ওয়ার্কস্পেস সিঙ্ক',
+      en: 'Document parsing, human-approved workflows & tools',
+      bn: 'ডকুমেন্ট পার্সিং, মানুষের অনুমোদনসহ ওয়ার্কফ্লো ও টুলস',
     },
     message:
       "Hi Hope Theory Labs, I'd like to discuss AI integration or workflow automation for our team.",
@@ -129,25 +143,11 @@ export const WHATSAPP_QUICK_MESSAGES: readonly WhatsAppQuickMessage[] = [
       bn: 'কাস্টম ওয়েব বা মোবাইল অ্যাপ তৈরি',
     },
     subtitle: {
-      en: 'Portals, internal tools, ERP/CRM connectors & APIs',
-      bn: 'পোর্টাল, ইন্টারনাল টুলস, ERP/CRM বা API সিস্টেম',
+      en: 'Portals, storefronts, ERP/CRM connectors & APIs',
+      bn: 'পোর্টাল, স্টোরফ্রন্ট, ERP/CRM বা API সিস্টেম',
     },
     message:
       "Hi Hope Theory Labs, I'd like to scope a custom web or mobile software project.",
-  },
-  {
-    id: 'ai-audit',
-    tag: { en: 'Discovery', bn: 'ডিসকভারি' },
-    title: {
-      en: 'Book a quick discovery call or AI Audit',
-      bn: 'ডিসকভারি কল বা এআই অডিট বুক করুন',
-    },
-    subtitle: {
-      en: 'Talk directly with our Dhaka engineering leads',
-      bn: 'আমাদের ঢাকা ইঞ্জিনিয়ারিং টিমের সাথে সরাসরি কথা বলুন',
-    },
-    message:
-      "Hi Hope Theory Labs, I'd like to schedule a discovery call or AI Audit with your Dhaka team.",
   },
 ];
 

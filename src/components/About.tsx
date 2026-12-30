@@ -1,6 +1,7 @@
 import { type MouseEvent } from 'react';
 import { useContent, useLang } from './LanguageProvider';
 import { SectionMarker } from './SectionMarker';
+import { StudioMonogramPlate } from './StudioMonogramPlate';
 
 
 interface AboutProps {
@@ -35,10 +36,7 @@ export function About({ isPageHeading = false, onNavigate }: AboutProps) {
             <Heading id="about-heading">{content.about.heading}</Heading>
             <p>{content.about.text}</p>
           </div>
-          <figure className="about-studio-figure">
-            <img src="/icon.svg" alt="" width="180" height="180" loading="lazy" />
-            <figcaption>Hope Theory Labs · {isBn ? 'ঢাকা' : 'Dhaka'}</figcaption>
-          </figure>
+          <StudioMonogramPlate lang={lang} variant="feature" className="about-studio-figure" />
         </div>
       </div>
 

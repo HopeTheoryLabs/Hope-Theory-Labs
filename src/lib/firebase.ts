@@ -1,15 +1,9 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import { firebaseEnabled, resolvedFirebaseConfig } from './cloudSettings';
 
-const firebaseConfig = {
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
-  firestoreDatabaseId: import.meta.env.VITE_FIREBASE_DATABASE_ID,
-};
-if (!firebaseConfig.projectId || !firebaseConfig.apiKey || !firebaseConfig.appId) {
+if (!firebaseEnabled) {
   throw new Error('Firebase is not configured for this build.');
 }
 
@@ -19,10 +13,10 @@ export const GOOGLE_PICKER_SCOPES = [
   'https://www.googleapis.com/auth/drive.metadata.readonly',
 ] as const;
 
-export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+export const app = getApps().length ? getApp() : initializeApp(resolvedFirebaseConfig);
 export const db = getFirestore(
   app,
-  (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId || '(default)',
+  resolvedFirebaseConfig.firestoreDatabaseId || '(default)',
 );
 export const auth = getAuth(app);
 
@@ -48,11 +42,66 @@ export enum OperationType {
   WRITE = 'write',
 }
 
-export function handleFirestoreError(
-  _error: unknown, operationType: OperationType, _path: string | null,
-): never {
-  throw new Error('Firestore operation failed: ' + operationType);
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId: string | undefined;
+    email: string | null | undefined;
+    emailVerified: boolean | undefined;
+    isAnonymous: boolean | undefined;
+    tenantId: string | null | undefined;
+    providerInfo: {
+      providerId: string;
+      displayName: string | null;
+      email: string | null;
+      photoUrl: string | null;
+    }[];
+  };
 }
+
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null,
+): never {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid,
+      email: auth.currentUser?.email,
+      emailVerified: auth.currentUser?.emailVerified,
+      isAnonymous: auth.currentUser?.isAnonymous,
+      tenantId: auth.currentUser?.tenantId,
+      providerInfo:
+        auth.currentUser?.providerData.map((provider) => ({
+          providerId: provider.providerId,
+          displayName: provider.displayName,
+          email: provider.email,
+          photoUrl: provider.photoURL,
+        })) || [],
+    },
+    operationType,
+    path,
+  };
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+async function testConnection(): Promise<void> {
+  if (typeof window === 'undefined') return;
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.error('Please check your Firebase configuration.');
+    }
+    // Permission errors on the sentinel probe are expected and confirm reachability.
+  }
+}
+
+void testConnection();
 
 export function emailToSubscriberDocId(normalizedEmail: string): string {
   let hash = 2166136261;

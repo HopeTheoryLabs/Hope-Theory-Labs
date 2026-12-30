@@ -2,8 +2,10 @@ import { deliverLead } from '../utils/deliverLead';
 import { useState, type FormEvent } from 'react';
 import { buildContactWhatsAppHref, validateContactBrief } from '../utils/siteLogic';
 import { getDhakaTeamStatus } from '../utils/whatsappLauncher';
+import { whatsappFor } from '../content/types';
 import { useContent, useLang } from './LanguageProvider';
 import { SectionMarker } from './SectionMarker';
+import { StudioMonogramPlate } from './StudioMonogramPlate';
 
 
 export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) {
@@ -259,7 +261,7 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
           className="contact-desk-sidebar"
           aria-label={isBn ? 'ঢাকা ইঞ্জিনিয়ারিং ডেস্ক সরাসরি যোগাযোগ' : 'Dhaka Engineering Desk direct contact'}
         >
-
+          <StudioMonogramPlate lang={lang} variant="compact" className="contact-desk-monogram" />
 
           <div className="contact-desk-body">
             <p className="eyebrow">
@@ -272,7 +274,7 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
               {isBn ? 'কীভাবে কাজটি শুরু হয়, কোথায় আটকে যায় এবং কে অনুমোদন দেন তা জানান।' :
                 'Tell us how it starts, where it gets stuck and who approves the final step.'}
             </p>
-            <p>{dhakaStatus.detailLabel}</p>
+            <p className="contact-desk-clock">{dhakaStatus.detailLabel}</p>
 
             <div className="contact-desk-actions">
               <a
@@ -282,6 +284,14 @@ export function Contact({ isPageHeading = false }: { isPageHeading?: boolean }) 
                 rel="noopener noreferrer"
               >
                 {content.contact.whatsappCta}
+              </a>
+              <a
+                className="text-link"
+                href={whatsappFor('a 5-minute demo of Verba and the $10 Starter Pack')}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {isBn ? 'Verba ৫ মিনিটের ডেমো ($10 প্যাক) ›' : 'Book a 5-min Verba demo ($10 Pack) ›'}
               </a>
               <a className="text-link" href={`mailto:${content.contact.email}`}>
                 {content.contact.email}

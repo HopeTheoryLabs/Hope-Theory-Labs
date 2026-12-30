@@ -149,12 +149,9 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
     user,
     authReady,
     isAdmin,
-    signingIn,
     authError,
     activateFirebaseAuth,
-    signInAdmin,
     signOutAdmin,
-    clearAuthError,
   } = useFirebaseAuth();
 
   useEffect(() => {
@@ -543,26 +540,7 @@ export function BlogSection({ onNavigate, isPageHeading = false }: BlogSectionPr
                   Sign out
                 </button>
               </>
-            ) : (
-              <button
-                type="button"
-                hidden={!firebaseEnabled}
-                className="blog-admin-signin"
-                onClick={() => {
-                  clearAuthError();
-                  void signInAdmin();
-                }}
-                disabled={signingIn}
-              >
-                {signingIn
-                  ? isBn
-                    ? 'সাইন-ইন হচ্ছে…'
-                    : 'Signing in…'
-                  : isBn
-                    ? 'স্টুডিও অ্যাডমিন'
-                    : 'Studio admin'}
-              </button>
-            )}
+            ) : null}
           </div>
         </div>
 

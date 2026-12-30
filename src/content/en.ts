@@ -9,6 +9,7 @@ export const en: SiteContent = {
       { label: 'Services', href: '/services' },
       { label: 'Approach', href: '/approach' },
       { label: 'Work', href: '/work' },
+      { label: 'Verba', href: '/verba' },
       { label: 'Pricing', href: '/pricing' },
       { label: 'Journal', href: '/blog' },
     ],
@@ -482,6 +483,7 @@ export const en: SiteContent = {
     nameLabel: 'Your name',
     typeLabel: 'What kind of work?',
     typeOptions: [
+      'Verba voice interpreter demo ($10 Starter Pack)',
       'Forward-deployed engineering',
       'Custom software, web or mobile',
       'AI integration or automation',

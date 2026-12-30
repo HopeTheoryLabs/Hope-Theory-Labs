@@ -5,10 +5,12 @@ import {
   getPostCategory,
   INITIAL_BLOG_POSTS,
 } from '../utils/blogLogic';
+import { whatsappFor } from '../content/types';
 import { ArtifactDeck } from './ArtifactDeck';
 import { CapabilityProofDrawer } from './CapabilityProofDrawer';
 import { useContent, useLang } from './LanguageProvider';
 import { SectionMarker } from './SectionMarker';
+import { StudioMonogramPlate } from './StudioMonogramPlate';
 import { WhatsAppCta } from './WhatsAppCta';
 
 
@@ -141,6 +143,41 @@ export function HomeOverview({ onNavigate, onPrefetch }: HomeOverviewProps) {
             </a>
           </div>
 
+          <div className="verba-home-spotlight" aria-label={isBn ? 'Verba লাইভ প্রোডাক্ট' : 'Verba live product spotlight'}>
+            <div className="verba-home-spotlight-copy">
+              <p className="verba-home-spotlight-kicker">
+                {isBn ? 'VERBA · লাইভ প্রোডাক্ট · $10 স্টার্টার প্যাক' : 'VERBA · LIVE PRODUCT · $10 STARTER PACK'}
+              </p>
+              <h3>
+                {isBn
+                  ? 'হোটেল, ট্যুর ও ভেন্যুর জন্য লাইভ দ্বিমুখী ভয়েস ইন্টারপ্রেটার।'
+                  : 'Live two-way voice interpretation for hotels, tours, and venues.'}
+              </h3>
+              <p>
+                {isBn
+                  ? '১৯টি ভাষা, ফেস-টু-ফেস কাউন্টার মোড ও ৬৭টি অফলাইন ফ্রেজ—কোনো অ্যাপ ইনস্টল ছাড়াই ব্রাউজারে চলে।'
+                  : '19 spoken languages, Face-to-Face Counter Mode, and 67 offline phrases — running directly in the browser.'}
+              </p>
+            </div>
+            <div className="verba-home-spotlight-actions">
+              <WhatsAppCta
+                href={whatsappFor('Verba hospitality pilot ($10 Starter Pack) and a 5-minute demo')}
+                size="sm"
+              >
+                {isBn ? '৫ মিনিটের Verba ডেমো বুক করুন' : 'Book 5-min Verba demo'}
+              </WhatsAppCta>
+              <a
+                href="/verba"
+                className="paper-link"
+                onMouseEnter={() => prefetch('/verba')}
+                onFocus={() => prefetch('/verba')}
+                onClick={(e) => handleNav(e, '/verba')}
+              >
+                {isBn ? 'Verba বিস্তারিত দেখুন' : 'Explore Verba'} <span aria-hidden="true">›</span>
+              </a>
+            </div>
+          </div>
+
           <ul className="home-artifact-grid" role="list">
             {work.cases.map((item) => (
               <li key={item.slug}>
@@ -159,10 +196,7 @@ export function HomeOverview({ onNavigate, onPrefetch }: HomeOverviewProps) {
       {/* 3. Studio approach */}
       <div id="dhaka-studio-proof" className="home-overview-inner home-overview-after-paper scene-copy">
         <div className="founder-proof-block">
-          <figure className="founder-proof-media">
-            <img src="/icon.svg" alt="" width="180" height="180" loading="lazy" />
-            <figcaption>Hope Theory Labs · {isBn ? 'ঢাকা' : 'Dhaka'}</figcaption>
-          </figure>
+          <StudioMonogramPlate lang={lang} variant="feature" className="founder-proof-media" />
 
           <div className="founder-proof-copy">
             <p className="eyebrow">

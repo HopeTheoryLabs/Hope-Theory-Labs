@@ -1,3 +1,5 @@
+import { firebaseEnabled } from '../lib/cloudSettings';
+
 type Brief = {
   name: string;
   contact: string;
@@ -13,7 +15,7 @@ type Channels = {
 };
 
 async function storeBrief(brief: Brief) {
-  if (!import.meta.env?.VITE_FIREBASE_PROJECT_ID) return false;
+  if (!firebaseEnabled) return false;
   const { submitLeadToFirestore } = await import('../lib/firestoreStore');
   return submitLeadToFirestore(brief);
 }

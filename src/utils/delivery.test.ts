@@ -16,6 +16,9 @@ test('email succeeds independently of database failure', async () => {
 test('database succeeds independently of mail failure', async () => {
   assert.deepEqual(await deliverLead(sample, { save: async () => true, send: fail }), { saved: true, notified: false });
 });
+test('dual-channel delivery confirms both Firestore save and email notification together', async () => {
+  assert.deepEqual(await deliverLead(sample, { save: async () => true, send: accepted }), { saved: true, notified: true });
+});
 test('a hanging provider cannot hide another acknowledgement', async () => {
   assert.deepEqual(await deliverLead(sample, { save: stall, send: accepted, timeoutMs: 25 }), { saved: false, notified: true });
   assert.deepEqual(await deliverLead(sample, { save: async () => true, send: stall, timeoutMs: 25 }), { saved: true, notified: false });

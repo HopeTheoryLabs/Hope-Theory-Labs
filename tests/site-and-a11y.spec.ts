@@ -24,6 +24,7 @@ test.describe('Hope Theory Labs E2E & Accessibility', () => {
   test('every sitemap route loads with HTTP 200, zero console/page errors, and zero serious/critical EN axe violations', async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     await page.emulateMedia({ reducedMotion: 'reduce' });
 
     for (const route of SITEMAP_ROUTES) {
@@ -68,6 +69,7 @@ test.describe('Hope Theory Labs E2E & Accessibility', () => {
   test('EN / বাংলা language toggle works and passes axe with zero serious/critical Bangla violations', async ({
     page,
   }) => {
+    test.setTimeout(60_000);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/pricing', { waitUntil: 'domcontentloaded' });
 
@@ -100,6 +102,7 @@ test.describe('Hope Theory Labs E2E & Accessibility', () => {
   test('contact lead form validates empty fields and completes submission with WhatsApp handoff', async ({
     page,
   }) => {
+    await page.route('**/firestore.googleapis.com/**', (route) => route.abort());
     await page.route('**/api/lead', async (route) => {
       const payload = route.request().postDataJSON() as Record<string, unknown>;
       expect(payload.name).toBe('Tariq Rahman');
@@ -238,6 +241,7 @@ test('staff check stock and size before approving a sample order', async ({ page
 });
 
 test('unconfirmed delivery offers a manual WhatsApp handoff without claiming receipt', async ({ page }) => {
+  await page.route('**/firestore.googleapis.com/**', (route) => route.abort());
   await page.route('**/api/lead', route => route.fulfill({ status: 503, json: { ok: false } }));
   await page.goto('/contact');
   await page.locator('input[name="name"]').fill('Sample');

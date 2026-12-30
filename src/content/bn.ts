@@ -9,6 +9,7 @@ export const bn: SiteContent = {
       { label: 'সেবাসমূহ', href: '/services' },
       { label: 'আমাদের পদ্ধতি', href: '/approach' },
       { label: 'কাজ', href: '/work' },
+      { label: 'Verba', href: '/verba' },
       { label: 'মূল্যতালিকা', href: '/pricing' },
       { label: 'জার্নাল', href: '/blog' },
     ],
@@ -482,6 +483,7 @@ export const bn: SiteContent = {
     nameLabel: 'আপনার নাম',
     typeLabel: 'কী ধরনের কাজ?',
     typeOptions: [
+      'Verba ভয়েস ইন্টারপ্রেটার ডেমো ($10 স্টার্টার প্যাক)',
       'ফরওয়ার্ড-ডিপ্লয়েড ইঞ্জিনিয়ারিং',
       'কাস্টম সফটওয়্যার, ওয়েব বা মোবাইল',
       'AI ইন্টিগ্রেশন বা অটোমেশন',
