@@ -25,6 +25,7 @@
 @import "./styles/admin-bangla.css";
 @import "./styles/studio-upgrades.css";
 @import "./styles/editorial-craft.css";
+@import "./styles/verba-showcase.css";
 
 /* Keep both conversation controls out of the reading area on phones. */
 @media (max-width: 640px) {

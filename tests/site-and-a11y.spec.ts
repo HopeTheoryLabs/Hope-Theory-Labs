@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { SITEMAP_ROUTES } from '../src/utils/siteLogic';
 
-const BANGLA_A11Y_ROUTES = ['/', '/services', '/work', '/pricing', '/contact'] as const;
+const BANGLA_A11Y_ROUTES = ['/', '/services', '/work', '/verba', '/pricing', '/contact'] as const;
 
 async function switchLanguage(page: Page, target: 'bn' | 'en') {
   const mobileMenu = page.locator('.mobile-menu > summary');

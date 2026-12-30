@@ -30,6 +30,7 @@ const loadExperience = () => import('./components/experience/Experience');
 const loadServices = () => import('./components/FeatureGrid');
 const loadPricing = () => import('./components/PricingSection');
 const loadWork = () => import('./components/WorkSection');
+const loadVerba = () => import('./components/VerbaPage');
 const loadStudio = () => import('./components/StudioDashboard');
 const loadNotFound = () => import('./components/NotFound');
 
@@ -43,6 +44,7 @@ const ServicesDetailPage = lazy(() =>
 const PricingSection = lazy(() => loadPricing().then((m) => ({ default: m.PricingSection })));
 const WorkSection = lazy(() => loadWork().then((m) => ({ default: m.WorkSection })));
 const WorkCaseDetail = lazy(() => loadWork().then((m) => ({ default: m.WorkCaseDetail })));
+const VerbaPage = lazy(() => loadVerba().then((m) => ({ default: m.VerbaPage })));
 const StudioDashboard = lazy(() => loadStudio().then((m) => ({ default: m.StudioDashboard })));
 const NotFound = lazy(() => loadNotFound().then((m) => ({ default: m.NotFound })));
 
@@ -53,6 +55,7 @@ const ROUTE_PREFETCHERS: Partial<Record<AppRoute, () => Promise<unknown>>> = {
   '/services': loadServices,
   '/pricing': loadPricing,
   '/work': loadWork,
+  '/verba': loadVerba,
 };
 
 const prefetchedRoutes = new Set<AppRoute>();
@@ -84,6 +87,7 @@ const HASH_TO_ROUTE: Record<string, { route: AppRoute; scrollId?: string }> = {
   faq: { route: '/', scrollId: 'faq' },
   services: { route: '/services' },
   work: { route: '/work' },
+  verba: { route: '/verba' },
   pricing: { route: '/pricing' },
   blog: { route: '/blog' },
   about: { route: '/about' },
@@ -375,6 +379,14 @@ function Shell() {
               ) : (
                 <WorkSection isPageHeading onNavigate={navigate} />
               )}
+            </Suspense>
+          </div>
+        )}
+
+        {route === '/verba' && (
+          <div key="verba" className="route-panel">
+            <Suspense fallback={<RouteFallback />}>
+              <VerbaPage onNavigate={navigate} />
             </Suspense>
           </div>
         )}

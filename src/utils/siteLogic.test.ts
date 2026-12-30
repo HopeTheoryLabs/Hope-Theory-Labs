@@ -69,6 +69,7 @@ test('parseRoute and normalizeRoute map valid routes, /work/:slug, and /404 clea
   assert.equal(normalizeRoute('/approach/'), '/approach');
   assert.equal(normalizeRoute('/services/'), '/services');
   assert.equal(normalizeRoute('/work'), '/work');
+  assert.equal(normalizeRoute('/verba'), '/verba');
   assert.equal(normalizeRoute('/pricing'), '/pricing');
   assert.equal(normalizeRoute('/blog'), '/blog');
   assert.equal(normalizeRoute('/contact'), '/contact');
@@ -76,12 +77,15 @@ test('parseRoute and normalizeRoute map valid routes, /work/:slug, and /404 clea
   assert.equal(normalizeRoute('/studio/'), '/studio');
   assert.equal(normalizeRoute('/unknown'), '/404');
 
+  assert.deepEqual(parseRoute('/work/verba'), { route: '/work', workSlug: 'verba' });
   assert.deepEqual(parseRoute('/work/shonchoy'), { route: '/work', workSlug: 'shonchoy' });
   assert.deepEqual(parseRoute('/work/rollers-republic/'), { route: '/work', workSlug: 'rollers-republic' });
   assert.deepEqual(parseRoute('/work/nonexistent'), { route: '/404', workSlug: null });
 
   assert.match(getPageTitle('/approach'), /Approach/);
   assert.match(getPageTitle('/work'), /Selected Work/);
+  assert.match(getPageTitle('/verba'), /Verba/);
+  assert.match(getPageTitle('/work', 'verba'), /Verba/);
   assert.match(getPageTitle('/work', 'shonchoy'), /Shonchoy/);
   assert.match(getPageTitle('/studio'), /Studio Leads/);
   assert.match(getPageTitle('/404'), /Not Found/);
@@ -162,6 +166,16 @@ test('assistant KB FAQ matching, bilingual Bangla replies, identity guard, and p
   assert.equal(bnPriceMatch.id, 'price');
   assert.match(bnPriceMatch.reply, /৳10,000/);
   assert.match(bnPriceMatch.reply, /[\u0980-\u09FF]/);
+
+  const verbaMatch = matchFaq('Tell me about Verba for hotels');
+  assert.equal(verbaMatch.id, 'verba');
+  assert.match(verbaMatch.reply, /verba-htl\.vercel\.app/);
+  assert.match(verbaMatch.reply, /\$10 Starter Pack/);
+
+  const bnVerbaMatch = matchFaq('হোটেলের জন্য ভার্বা কীভাবে কাজ করে?');
+  assert.equal(bnVerbaMatch.id, 'verba');
+  assert.match(bnVerbaMatch.reply, /verba-htl\.vercel\.app/);
+  assert.match(bnVerbaMatch.reply, /[\u0980-\u09FF]/);
 
   const discountMatch = matchFaq('Do you have a discount or early offer?');
   assert.equal(discountMatch.id, 'discount');

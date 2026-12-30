@@ -306,6 +306,23 @@ export function ArchitectureDiagram({
         </>
       )}
 
+      {id === 'work-verba' && (
+        <>
+          <NodeBox x={36} y={84} w={210} h={102} kicker="Client · WebAudio DSP" title="Studio Console PWA" sub="512 ms pre-roll · 32-band FFT" accent="gold" />
+          <NodeBox x={294} y={84} w={212} h={102} kicker="Server · Auth & Quotas" title="Stateless Edge Proxy" sub="RS256 JWT · HMAC WS tickets" accent="blue" />
+          <NodeBox x={554} y={84} w={214} h={102} kicker="Realtime AI · Audio" title="Gemini Live Audio" sub="19 languages · spoken reply" accent="teal" />
+
+          <line x1="246" y1="135" x2="290" y2="135" stroke={STROKE_GOLD} strokeWidth="1.5" markerEnd={`url(#${prefix}-arrow)`} />
+          <line x1="506" y1="135" x2="550" y2="135" stroke={STROKE_GOLD} strokeWidth="1.5" markerEnd={`url(#${prefix}-arrow)`} />
+
+          <NodeBox x={36} y={226} w={348} h={160} kicker="Hospitality & Offline Surfaces" title="Face-to-Face · Show Card · Phrasebook" sub="9 offline packs (67 phrases) · EN / BN / ES / JA / AR RTL" accent="base" />
+          <NodeBox x={416} y={226} w={352} h={160} kicker="Verification & Security" title="171 CI Checks · Audited Rules" sub="Firebase Firestore owner-scoped history · CSP & HSTS · 41 KB gz" accent="teal" />
+
+          <line x1="140" y1="186" x2="140" y2="222" stroke="#637287" strokeWidth="1.3" strokeDasharray="4 4" markerEnd={`url(#${prefix}-arrow-muted)`} />
+          <line x1="400" y1="186" x2="520" y2="222" stroke={STROKE_GOLD} strokeWidth="1.3" markerEnd={`url(#${prefix}-arrow)`} />
+        </>
+      )}
+
       {id === 'work-shonchoy' && (
         <>
           <NodeBox x={36} y={84} w={206} h={112} kicker="Counter · Bangla UI" title="Walk-In Cash Sale" sub="No customer signup needed" accent="gold" />

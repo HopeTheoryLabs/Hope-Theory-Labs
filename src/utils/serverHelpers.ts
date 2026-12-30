@@ -19,7 +19,9 @@ const ROUTE_DESCRIPTIONS: Record<AppRoute, string> = {
   '/services':
     'Six engineering capabilities from Hope Theory Labs: Forward-deployed engineering, custom web & mobile apps, AI integration, enterprise data systems, AI Audit, and managed engineering.',
   '/work':
-    'Honest case studies from Hope Theory Labs — Shonchoy retail operations, Rollers Republic mobile commerce concept, EMBERFALL browser game, and our studio platform.',
+    'Honest case studies from Hope Theory Labs — Verba live voice interpreter, Shonchoy retail operations, Rollers Republic mobile commerce concept, EMBERFALL browser game, and our studio platform.',
+  '/verba':
+    'Verba by Hope Theory Labs — live voice interpretation for hotels, guesthouses, tour operators, and hospitality teams across 19 languages with Face-to-Face Counter Mode and offline phrasebooks.',
   '/pricing':
     'Scoped bespoke AI and software engineering alongside transparent fixed-price Taka website packages (Starter ৳10,000, Counter ৳25,000, Showroom ৳45,000) with a 50/25/25 milestone estimator.',
   '/blog':
@@ -39,6 +41,7 @@ const ROUTE_TITLES: Record<AppRoute, string> = {
   '/approach': 'Approach & Living Platform — Hope Theory Labs',
   '/services': 'Services — Hope Theory Labs',
   '/work': 'Selected Work — Hope Theory Labs',
+  '/verba': 'Verba — Live Voice Interpreter for Hospitality & Tourism | Hope Theory Labs',
   '/pricing': 'Services & Website Packages — Hope Theory Labs',
   '/blog': 'Studio Journal — Hope Theory Labs',
   '/about': 'About — Hope Theory Labs',
@@ -126,6 +129,32 @@ export function resolveRouteSeo(pathname: string, origin = 'https://hopetheoryla
               text: item.answer,
             },
           })),
+        },
+      ],
+    };
+  } else if (parsed.route === '/verba') {
+    jsonLd = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        baseServiceSchema,
+        {
+          '@type': 'SoftwareApplication',
+          name: 'Verba by Hope Theory Labs',
+          applicationCategory: 'BusinessApplication',
+          operatingSystem: 'Web, iOS, Android (PWA)',
+          url: 'https://verba-htl.vercel.app/',
+          image: `${cleanOrigin}/og.png`,
+          description,
+          creator: {
+            '@type': 'Organization',
+            name: 'Hope Theory Labs',
+          },
+          offers: {
+            '@type': 'Offer',
+            name: 'Verba Hospitality Starter Pack',
+            price: '10',
+            priceCurrency: 'USD',
+          },
         },
       ],
     };
